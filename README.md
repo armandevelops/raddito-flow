@@ -2,7 +2,7 @@
 
 Image compressor, WordPress uploader and media cleanup in one page.
 
-- **Open the app:** https://armanthecreator.github.io/raddito-flow/
+- **Open the app:** https://armandevelops.github.io/raddito-flow/
 - **WordPress plugin:** use **Get Guard ZIP** in the app, install it once, then choose **Enable auto-updates** on the Plugins page.
 
 Site logins stay encrypted in your own browser. Never add logins or backup files to this repository.

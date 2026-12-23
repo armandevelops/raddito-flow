@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Raddito Flow Media Guard
  * Description: Checks this site's image references for Raddito Flow. Only authorized administrators can review, trash and restore images, or permanently delete images already in Flow Trash. Updates come from the Raddito Flow page on GitHub.
- * Version: 1.2.0
- * Update URI: https://armanthecreator.github.io/raddito-flow/guard/
+ * Version: 1.2.1
+ * Update URI: https://armandevelops.github.io/raddito-flow/guard/
  * Requires PHP: 7.4
  * Requires at least: 6.2
  * License: GPL-2.0-or-later
@@ -388,8 +388,8 @@ final class Raddito_Flow_Media_Guard_15 {
 
 // Offers new versions through the normal WordPress update screens. WordPress decides when to check and install.
 final class Raddito_Flow_Guard_Updates {
-    const HOST = 'armanthecreator.github.io';
-    const BASE = 'https://armanthecreator.github.io/raddito-flow/guard/';
+    const HOST = 'armandevelops.github.io';
+    const BASE = 'https://armandevelops.github.io/raddito-flow/guard/';
     const SLUG = 'raddito-flow-guard';
 
     // A fixed user agent, because the WordPress default would send this site's address.
@@ -413,7 +413,7 @@ final class Raddito_Flow_Guard_Updates {
         if($file!==plugin_basename(__FILE__))return $update;
         $m=self::manifest();
         if(!$m)return $update;
-        return array('slug'=>self::SLUG,'version'=>$m['version'],'url'=>'https://github.com/armanthecreator/raddito-flow',
+        return array('slug'=>self::SLUG,'version'=>$m['version'],'url'=>'https://github.com/armandevelops/raddito-flow',
             'package'=>$m['package'],'sha256'=>$m['sha256'],'requires'=>$m['requires'],'requires_php'=>$m['requires_php'],'tested'=>$m['tested']);
     }
     // Downloads the ZIP and refuses it unless it matches the checksum that came with the update notice.
@@ -437,7 +437,7 @@ final class Raddito_Flow_Guard_Updates {
         $m=self::manifest();
         if(!$m)return new WP_Error('flow_update','Update details are not available right now.');
         return (object)array('name'=>'Raddito Flow Media Guard','slug'=>self::SLUG,'version'=>$m['version'],'author'=>'Raddito Flow',
-            'homepage'=>'https://github.com/armanthecreator/raddito-flow','requires'=>$m['requires'],'requires_php'=>$m['requires_php'],'tested'=>$m['tested'],
+            'homepage'=>'https://github.com/armandevelops/raddito-flow','requires'=>$m['requires'],'requires_php'=>$m['requires_php'],'tested'=>$m['tested'],
             'download_link'=>$m['package'],'sections'=>array('changelog'=>'<p>'.nl2br(esc_html($m['changes'])).'</p>'));
     }
 }
