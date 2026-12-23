@@ -21,6 +21,7 @@ final class Raddito_Flow_AI_Screen {
         // Switching off also ends every connection, so nothing comes back when it is switched on again.
         if($do==='off'){update_option(Raddito_Flow_AI::SWITCH,'0');Raddito_Flow_AI::disconnect_user(0);$done='off';}
         if($do==='disconnect'&&isset($_POST['key'])&&is_string($_POST['key'])&&Raddito_Flow_AI::disconnect(wp_unslash($_POST['key'])))$done='gone';
+        if($do==='widen'&&isset($_POST['key'])&&is_string($_POST['key'])&&Raddito_Flow_AI::widen(wp_unslash($_POST['key'])))$done='wide';
         wp_safe_redirect(admin_url('admin.php?page='.self::SLUG.($done?'&done='.$done:'')));
         exit;
     }
@@ -83,7 +84,7 @@ final class Raddito_Flow_AI_Screen {
     public static function page() {
         $on=Raddito_Flow_AI::on();$blocked=Raddito_Flow_AI::blocked();
         $done=isset($_GET['done'])&&is_string($_GET['done'])?$_GET['done']:'';
-        $messages=array('on'=>'AI connection is on. Choose your AI app below.','off'=>'AI connection is off and every app is disconnected.','gone'=>'The app is disconnected.');
+        $messages=array('on'=>'AI connection is on. Choose your AI app below.','off'=>'AI connection is off and every app is disconnected.','gone'=>'The app is disconnected.','wide'=>'The app can now also change menus, the header and footer and the site details.');
         ?><style>
 .rf-ai{max-width:860px;margin:24px 20px 40px 0;font-size:14px;line-height:1.6;color:#171927}.rf-ai h1{font-size:24px;font-weight:650;margin:0 0 4px}.rf-ai h2{font-size:17px;margin:0 0 12px}.rf-ai h3{font-size:14px;margin:18px 0 4px}
 .rf-ai p{font-size:14px;margin:0 0 12px}.rf-ai .rf-box{background:#fff;border:1px solid #e2e5ed;border-radius:12px;padding:22px;margin-top:18px}.rf-ai ol{margin:14px 0 14px 20px}.rf-ai li{margin-bottom:7px}
@@ -91,7 +92,7 @@ final class Raddito_Flow_AI_Screen {
 .rf-btn{white-space:nowrap;font:600 13px/1 inherit;font-family:inherit;padding:11px 15px;border:1px solid #d5d9e4;border-radius:8px;background:#fff;color:#171927;cursor:pointer}.rf-btn:hover{background:#f6f7fb}.rf-btn.main{background:#4f45f1;border-color:#4f45f1;color:#fff}.rf-btn.main:hover{background:#4037d8}.rf-btn.red{color:#b32d40}
 .rf-ai button:focus-visible{outline:3px solid #a9a4ff;outline-offset:2px}.rf-copy{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.rf-copy code{flex:1;min-width:0;overflow-wrap:anywhere;background:#f3f4fb;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.5}.rf-copy .rf-btn{flex:none;min-width:72px}
 .rf-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #e2e5ed;margin-bottom:18px}.rf-tabs button{border:0;background:none;padding:10px 14px;font:550 14px/1.2 inherit;font-family:inherit;color:#5d6579;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}.rf-tabs [aria-selected=true]{color:#4f45f1;border-color:#4f45f1}
-.rf-ai .rf-hint{color:#5d6579;font-size:13px}.rf-note{background:#f1f0ff;border-radius:10px;padding:12px 15px;margin-top:16px}.rf-note.bad{background:#fff1f2;color:#8c2333}.rf-ai table{width:100%;border-collapse:collapse}.rf-ai th{text-align:left;font-weight:600;color:#5d6579;font-size:12.5px;padding:0 10px 8px 0}.rf-ai td{border-top:1px solid #eceef4;padding:11px 10px 11px 0;vertical-align:middle;overflow-wrap:anywhere}.rf-ai td:last-child{padding-right:0}
+.rf-ai .rf-hint{color:#5d6579;font-size:13px}.rf-note{background:#f1f0ff;border-radius:10px;padding:12px 15px;margin-top:16px}.rf-note.bad{background:#fff1f2;color:#8c2333}.rf-ai table{width:100%;border-collapse:collapse}.rf-ai th{text-align:left;font-weight:600;color:#5d6579;font-size:12.5px;padding:0 10px 8px 0}.rf-ai td{border-top:1px solid #eceef4;padding:11px 10px 11px 0;vertical-align:middle;overflow-wrap:anywhere}.rf-ai td:last-child{padding-right:0}.rf-ai td.rf-more{border-top:0;padding-top:0}
 @media(max-width:600px){.rf-ai{margin-right:10px}.rf-ai .rf-box{padding:16px}.rf-ai .rf-wide{display:none}.rf-copy{flex-direction:column}}
 </style><div class="rf-ai"><h1>AI connection</h1><p>Let an AI app build and change your Elementor pages. You approve each app, and you can disconnect it here at any time.</p><?php
         if(isset($messages[$done])&&($done!=='on'||$on))echo '<div class="rf-note" role="status">'.esc_html($messages[$done]).'</div>';
@@ -120,6 +121,11 @@ final class Raddito_Flow_AI_Screen {
                     echo '<tr><td><b>'.esc_html($c['app']).'</b></td><td>'.($c['level']==='edit'?'View and edit':'View only').'</td><td class="rf-wide">'.esc_html($user?$user->display_name:'—').'</td><td>'.esc_html(self::ago((int)$c['used'])).'</td><td>';
                     self::form('disconnect','Disconnect','red',$key);
                     echo '</td></tr>';
+                    if($c['level']==='edit'&&empty($c['site'])){
+                        echo '<tr><td colspan="5" class="rf-more"><div class="rf-row"><div><p>You approved this app before it could change menus, the header and footer, or the site title, tagline, homepage and icon.</p></div>';
+                        self::form('widen','Allow these too','main',$key);
+                        echo '</div></td></tr>';
+                    }
                 }
                 echo '</tbody></table>';
             }
@@ -131,7 +137,7 @@ final class Raddito_Flow_AI_Screen {
             foreach(array_slice($log,0,20) as $row)echo '<tr><td>'.esc_html($row['what']).'</td><td class="rf-wide">'.esc_html($row['app']).'</td><td>'.esc_html(self::ago((int)$row['at'])).'</td></tr>';
             echo '</tbody></table><p class="rf-hint" style="margin-top:12px">To undo a change, ask the AI app to restore the earlier version, or open History in Elementor.</p></div>';
         }
-        echo '<div class="rf-box"><h2>What an AI app can do</h2><p><b>View only:</b> read pages (drafts too), templates, forms, menus, global styles and the image list.</p><p><b>View and edit:</b> also create and change pages, saved sections and forms, publish pages, change global styles and add images. Every design change keeps an earlier version when the site keeps revisions.</p><p style="margin:0"><b>Never:</b> delete pages, install plugins, change files or users, run code, or read form entries and passwords.</p></div></div>';
+        echo '<div class="rf-box"><h2>What an AI app can do</h2><p><b>View only:</b> read pages (drafts too), templates, forms, menus, global styles and the image list.</p><p><b>View and edit:</b> also create and change pages, saved sections, forms, menus and the Jeg Kit header and footer, publish them, change global styles, the site title, tagline, homepage and icon, and add images. Every design change keeps an earlier version when the site keeps revisions.</p><p style="margin:0"><b>Never:</b> delete pages, install plugins, change files or users, run code, or read form entries and passwords.</p></div></div>';
         if(!$on)return;
         ?><script>(function(){
 var root=document.querySelector('.rf-ai'),tabs=[].slice.call(root.querySelectorAll('[role=tab]'));

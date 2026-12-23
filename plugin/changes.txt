@@ -1,3 +1,4 @@
+AI apps with "View and edit" can now upload image files directly, write menus, make and publish the Jeg Kit header and footer, hide a page title, and set the site title, tagline, homepage and icon. For an app that you approved earlier, click "Allow these too" once under Raddito Flow → AI connection. Uploading images works without it.
 Fixed: Site setup keeps what you typed after Apply, also when a menu is still locked. The Menus step now says when the pages have to be made first.
 AI apps can read the site basics and the page list while Elementor is off.
 Fixed: AI apps could not find the sign-in when WordPress is installed in a subfolder.

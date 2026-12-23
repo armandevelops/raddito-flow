@@ -810,7 +810,7 @@ final class Raddito_Flow_Setup {
             $now=$menu?self::menuText($have):'Not on the site';
             $list[]=self::change('menu-'.sanitize_title($name),'Menus',$name,$now,self::menuText($want),array(
                 'tick'=>$fresh||!$have,'note'=>$have&&!$fresh?'This replaces the menu that is there now. Items that stay keep their settings.':'',
-                'blocked'=>$missing?'No published page fits: '.implode(', ',$missing).'. Make it in step 3, Pages, or publish it if it is a draft. You can also write the address after a line, such as '.$missing[0].' | about-us.':'',
+                'blocked'=>$missing?'No published page fits: '.implode(', ',$missing).'. Make it under Pages first, or publish it if it is a draft. You can also write the address after a line, such as '.$missing[0].' | about-us.':'',
                 'run'=>static function() use ($name,$want){self::build($name,$want);}));
             if($main){
                 $auto=in_array($menu?$menu->term_id:0,array_map('intval',(array)(((array)get_option('nav_menu_options'))['auto_add']??array())),true);
@@ -838,18 +838,44 @@ final class Raddito_Flow_Setup {
         }
         if(!empty($in['shells'])){
             foreach(array('jkit-header'=>'Header — Main','jkit-footer'=>'Footer — Main') as $type=>$title){
-                $p=post_type_exists($type)?get_posts(array('post_type'=>$type,'post_status'=>array('publish','draft','private','pending'),'numberposts'=>1)):array();
-                $next=$p?$p[0]->post_title:$title.', empty draft';
+                $p=self::shell($type);
+                $next=$p?$p->post_title:$title.', empty draft';
                 $list[]=self::change($type,'Header and footer',$type==='jkit-header'?'Header template':'Footer template',$p?$next:'None',$next,array(
                     'blocked'=>!post_type_exists($type)?'Jeg Kit has to be active first. Do step 1.':(self::elementor()?'':'Elementor has to be active first. Do step 1.'),
-                    'note'=>'Stays a draft, so visitors do not get an empty '.($type==='jkit-header'?'header':'footer').'. Design it, then publish it.','run'=>static function() use ($type,$title){
-                        // A published Jeg Kit template without conditions shows on every page, even when it is empty.
-                        $id=wp_insert_post(array('post_title'=>$title,'post_type'=>$type,'post_status'=>'draft','meta_input'=>array('_elementor_edit_mode'=>'builder','_elementor_template_type'=>'page','_elementor_data'=>'[]','_wp_page_template'=>'elementor_canvas','jkit-condition'=>array())),true);
-                        if(is_wp_error($id))self::stop('WordPress could not create this template.',503);
-                    }));
+                    'note'=>'Stays a draft, so visitors do not get an empty '.($type==='jkit-header'?'header':'footer').'. Design it, then publish it.','run'=>static function() use ($type,$title){self::add_shell($type,$title);}));
             }
         }
         return $list;
+    }
+    // The AI connection writes menus with the same code and the same checks as this screen.
+    public static function menu_text($menu) {
+        return self::written(self::current($menu));
+    }
+    // $place is header, footer or ''. Returns whether the menu now has that place in the theme.
+    public static function write_menu($name,$lines,$place) {
+        if(!current_user_can('edit_theme_options'))self::stop('Your login cannot edit menus.',403);
+        $input=array('menus'=>array(array('name'=>$name,'lines'=>$lines,'main'=>$place==='header')));
+        $picks=array();$placed=false;
+        foreach(self::changes('menus',$input) as $id=>$c){
+            $spot=strpos($id,'place-')===0;
+            if($spot&&$place===''||!$spot&&strpos($id,'menu-')!==0)continue;
+            if($c['state']==='blocked')self::stop($c['note']);
+            if($spot)$placed=true;
+            if($c['state']==='change')$picks[$id]=$c['token'];
+        }
+        if($picks)foreach(self::apply('menus',$input,$picks)['failed'] as $f)self::stop($f['label'].': '.$f['why']);
+        return $placed;
+    }
+    // Jeg Kit's free version has room for one header and one footer.
+    public static function shell($type) {
+        $p=post_type_exists($type)?get_posts(array('post_type'=>$type,'post_status'=>array('publish','draft','private','pending'),'numberposts'=>1)):array();
+        return $p?$p[0]:null;
+    }
+    // A published Jeg Kit template without conditions shows on every page, even when it is empty.
+    public static function add_shell($type,$title) {
+        $id=wp_insert_post(array('post_title'=>wp_slash($title),'post_type'=>$type,'post_status'=>'draft','meta_input'=>array('_elementor_edit_mode'=>'builder','_elementor_template_type'=>'page','_elementor_data'=>'[]','_wp_page_template'=>'elementor_canvas','jkit-condition'=>array())),true);
+        if(is_wp_error($id))self::stop('WordPress could not create this template.',503);
+        return (int)$id;
     }
     private static function build($name,$want) {
         if(!current_user_can('edit_theme_options'))self::stop('Your login cannot edit menus.',403);

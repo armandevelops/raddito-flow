@@ -7,6 +7,7 @@ final class Raddito_Flow_AI {
     const SWITCH = 'raddito_flow_ai';
     const CONNECTION = 'rf_ai_conn_';
     const CODE = 'rf_ai_code_';
+    const UPLOAD = 'rf_ai_up_';
     const LOG = 'rf_ai_log';
     const CONSENT = 'raddito_flow_ai_consent';
     const HOUR = 3600;
@@ -64,7 +65,7 @@ final class Raddito_Flow_AI {
         if(!self::on()||self::blocked())return;
         $routes=array(
             'mcp'=>array('GET, POST, DELETE','mcp'),'register'=>array('POST','register'),'authorize'=>array('GET','authorize'),
-            'token'=>array('POST','token'),'revoke'=>array('POST','revoke'),'resource'=>array('GET','metadata'),'jwks'=>array('GET','metadata'),
+            'token'=>array('POST','token'),'revoke'=>array('POST','revoke'),'upload'=>array('POST','upload'),'resource'=>array('GET','metadata'),'jwks'=>array('GET','metadata'),
             '\.well-known/(?:oauth-authorization-server|openid-configuration)'=>array('GET','metadata')
         );
         foreach($routes as $path=>$route){
@@ -150,7 +151,7 @@ final class Raddito_Flow_AI {
         return $list;
     }
     private static function sweep() {
-        foreach(array(self::CODE,self::CONNECTION) as $prefix){
+        foreach(array(self::CODE,self::CONNECTION,self::UPLOAD) as $prefix){
             foreach(self::all($prefix) as $name=>$record)if($record['until']<time())self::drop($name);
         }
     }
@@ -170,8 +171,18 @@ final class Raddito_Flow_AI {
     public static function disconnect($key) {
         return preg_match('/^[a-f0-9]{16}$/D',$key)&&self::drop(self::CONNECTION.$key);
     }
+    // Connections approved before version 2.2.4 agreed to less. An administrator adds the rest with one click.
+    public static function widen($key) {
+        if(!preg_match('/^[a-f0-9]{16}$/D',$key))return false;
+        for($try=0;$try<4;$try++){
+            $found=self::read(self::CONNECTION.$key);
+            if(!$found||$found[0]['level']!=='edit')return false;
+            if(self::swap(self::CONNECTION.$key,$found[1],array('site'=>1)+$found[0]))return true;
+        }
+        return false;
+    }
     public static function disconnect_user($user) {
-        foreach(array(self::CODE,self::CONNECTION) as $prefix){
+        foreach(array(self::CODE,self::CONNECTION,self::UPLOAD) as $prefix){
             foreach(self::all($prefix) as $name=>$record)if(!$user||(int)$record['user']===(int)$user)self::drop($name);
         }
     }
@@ -287,7 +298,7 @@ final class Raddito_Flow_AI {
         self::sweep();
         $code=self::secret();
         if(!self::add(self::CODE.hash('sha256',$code),array('user'=>get_current_user_id(),'app'=>$label,'client'=>hash('sha256',$q['client_id']),'redirect'=>$q['redirect_uri'],
-            'challenge'=>$q['code_challenge'],'level'=>$edit&&($_POST['level']??'')==='edit'?'edit':'read','until'=>time()+300)))wp_die('The approval could not be saved. Try again.','',array('response'=>503));
+            'challenge'=>$q['code_challenge'],'level'=>$edit&&($_POST['level']??'')==='edit'?'edit':'read','site'=>1,'until'=>time()+300)))wp_die('The approval could not be saved. Try again.','',array('response'=>503));
         self::back($q['redirect_uri'],$q['state'],array('code'=>$code));
     }
     private static function same($resource) {
@@ -315,7 +326,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         foreach($q as $key=>$value)echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
         if(!$known)echo '<div class="warn"><p>Raddito Flow does not know this address. Continue only if you started this connection yourself.</p><label><input type="checkbox" name="known" value="1" required><span>I started this and I know '.esc_html($host).'</span></label></div>';
         elseif($local)echo '<p>Continue only if you just started this from an app on this computer.</p>';
-        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>Can build and change pages, sections, forms and global styles, publish pages and add images. Changes to a published page go live at once.</span></label>';
+        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>Can build and change pages, sections, forms, menus, the header and footer and global styles, publish them, add images, and change the site title, tagline, homepage and icon. Changes to anything published go live at once.</span></label>';
         echo '<label><input type="radio" name="level" value="read"'.($edit?'':' checked').'><span><b>View only</b>Can read designs, menus, styles and the image list, drafts included. Cannot change anything.</span></label>';
         ?><div class="row"><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></form>
 <small>It can never delete pages, install plugins, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</small>
@@ -350,7 +361,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
             $proof=rtrim(strtr(base64_encode(hash('sha256',$value('code_verifier'),true)),'+/','-_'),'=');
             if($code['until']<time()||!hash_equals($code['client'],$client)||!hash_equals($code['redirect'],$value('redirect_uri'))||!hash_equals($code['challenge'],$proof))return self::refuse('invalid_grant','The code does not match this request.');
             $key=bin2hex(random_bytes(8));
-            $record=array('user'=>$code['user'],'app'=>$code['app'],'client'=>$code['client'],'level'=>$code['level'],'made'=>time(),'used'=>0);
+            $record=array('user'=>$code['user'],'app'=>$code['app'],'client'=>$code['client'],'level'=>$code['level'],'site'=>$code['site']??0,'made'=>time(),'used'=>0);
             $tokens=self::tokens($record,$key);
             if(!self::add(self::CONNECTION.$key,$record))return self::refuse('server_error','The connection could not be saved.',503);
             return self::reply($tokens);
@@ -406,7 +417,44 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
             $record['used']=time();
             self::swap(self::CONNECTION.$token[0],$raw,$record);
         }
-        return array($record,true);
+        return array($record+array('key'=>$token[0]),true);
+    }
+
+    // ---- Image files from the AI app ----
+    // A file is too large to pass through a chat. The app asks for a ticket with start_image_upload and sends
+    // each file here itself. The ticket adds images and nothing else, and ends with its connection.
+
+    public static function ticket($connection) {
+        self::sweep();
+        $key=bin2hex(random_bytes(8));$secret=self::secret();
+        if(!self::add(self::UPLOAD.$key,array('user'=>$connection['user'],'connection'=>$connection['key'],'secret'=>hash('sha256',$secret),'left'=>100,'until'=>time()+1200)))return '';
+        return 'rfu.'.$key.'.'.$secret;
+    }
+    public static function upload($request) {
+        $token=preg_match('/^Bearer\s+(\S+)$/iD',trim((string)$request->get_header('authorization')),$m)?self::split($m[1],'rfu'):null;
+        $ticket=null;
+        // Several files can arrive at once, and each one uses up a place.
+        for($try=0;$token&&$try<25;$try++){
+            $found=self::read(self::UPLOAD.$token[0]);
+            if(!$found||!hash_equals($found[0]['secret'],$token[1])||$found[0]['until']<time())break;
+            if($found[0]['left']<1)return self::refuse('used_up','This upload address has taken all its files. Call start_image_upload again.',429);
+            if(self::swap(self::UPLOAD.$token[0],$found[1],array('left'=>$found[0]['left']-1)+$found[0])){$ticket=$found[0];break;}
+            usleep(random_int(5000,40000));
+        }
+        $found=$ticket?self::read(self::CONNECTION.$ticket['connection']):null;
+        if(!$found||$found[0]['until']<time()||$found[0]['level']!=='edit')return self::refuse('invalid_token','This upload address is not valid any more. Call start_image_upload again.',401);
+        wp_set_current_user((int)$found[0]['user']);
+        if(!Raddito_Flow_Media_Guard_15::allowed()){
+            wp_set_current_user(0);
+            return self::refuse('invalid_token','The user who approved this connection is not an administrator any more.',401);
+        }
+        $file=$request->get_file_params()['file']??null;
+        if(!is_array($file)||!is_string($file['tmp_name']??null)||(int)$file['error']!==UPLOAD_ERR_OK){
+            $big=is_array($file)?in_array($file['error'],array(UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE),true):!$request->get_body_params()&&(int)($_SERVER['CONTENT_LENGTH']??0)>wp_max_upload_size();
+            return $big?self::refuse('too_large','This server takes files up to '.size_format(wp_max_upload_size()).'.',413):self::refuse('no_file','Send one image as multipart/form-data in the field "file".');
+        }
+        list($out,$ok)=Raddito_Flow_AI_Tools::receive($file,(array)$request->get_body_params(),$found[0]);
+        return $ok?self::reply($out,201):self::refuse('not_added',$out,422);
     }
 
     // ---- MCP over Streamable HTTP ----
