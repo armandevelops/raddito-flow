@@ -1,0 +1,8 @@
+{
+  "version": "1.2.0",
+  "sha256": "e74504424aee9d8da1557355871514d94be2da4fdbef74539d6edef22929929c",
+  "requires": "6.2",
+  "requires_php": "7.4",
+  "tested": "7.2",
+  "changes": "Media Guard now updates from the WordPress Plugins page."
+}

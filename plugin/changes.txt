@@ -1,0 +1,1 @@
+Media Guard now updates from the WordPress Plugins page.
