@@ -1,6 +1,6 @@
 {
   "version": "2.1.0",
-  "sha256": "98a0ade62dbad7b29923e25008a9d6fdc99c6555ea4e38dc35832fe29f5e108e",
+  "sha256": "996497678fed4f31d083063cbed9bf7f2bd182605d336ee8baeeb135aeb4c651",
   "requires": "6.2",
   "requires_php": "7.4",
   "tested": "7.2",

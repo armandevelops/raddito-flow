@@ -810,7 +810,7 @@ final class Raddito_Flow_Setup {
             $now=$menu?self::menuText($have):'Not on the site';
             $list[]=self::change('menu-'.sanitize_title($name),'Menus',$name,$now,self::menuText($want),array(
                 'tick'=>$fresh||!$have,'note'=>$have&&!$fresh?'This replaces the menu that is there now. Items that stay keep their settings.':'',
-                'blocked'=>$missing?'No published page fits: '.implode(', ',$missing).'. Make the page in step 3, or write the address after a line, such as '.$missing[0].' | about-us.':'',
+                'blocked'=>$missing?'No published page fits: '.implode(', ',$missing).'. Make or publish the page first, or write the address after a line, such as '.$missing[0].' | about-us.':'',
                 'run'=>static function() use ($name,$want){self::build($name,$want);}));
             if($main){
                 $auto=in_array($menu?$menu->term_id:0,array_map('intval',(array)(((array)get_option('nav_menu_options'))['auto_add']??array())),true);
