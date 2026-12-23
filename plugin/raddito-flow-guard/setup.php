@@ -30,7 +30,7 @@ final class Raddito_Flow_Setup {
         $routes=array(
             'setup'=>array('GET',static function(){return self::form();},false),
             'setup/check'=>array('GET',static function(){return array('checks'=>self::check());},false),
-            'setup/plan'=>array('POST',static function($body){return array('changes'=>self::plan((string)($body['section']??''),(array)($body['input']??array())));},false),
+            'setup/plan'=>array('POST',static function($body){return array('changes'=>array_values(self::plan((string)($body['section']??''),(array)($body['input']??array()))));},false),
             'setup/apply'=>array('POST',static function($body){return self::apply((string)($body['section']??''),(array)($body['input']??array()),(array)($body['picks']??array()));},true)
         );
         foreach($routes as $path=>$route){
@@ -272,13 +272,14 @@ final class Raddito_Flow_Setup {
         }
         $ok=activate_plugin($file);
         if(is_wp_error($ok))self::stop(wp_strip_all_tags($ok->get_error_message()));
-        // Elementor would otherwise take the next admin page to its welcome screen.
-        delete_transient('elementor_activation_redirect');
+        // The next admin page would otherwise jump to a welcome wizard in the middle of this setup. Both wizards stay reachable from their own menus.
+        if($slug==='elementor'){delete_transient('elementor_activation_redirect');delete_option('elementor_onboarding_pending');}
+        if($slug==='jeg-elementor-kit')add_option('jkit_wizard_action_complete',true);
     }
 
     /* Step 2: Elementor global styles */
 
-    // #RRGGBB, or #RRGGBBAA when it is see-through. Null when it is not a colour.
+    // #RRGGBB, or #RRGGBBAA when it is see-through. Null when it is not a color.
     private static function hex($value) {
         $v=strtoupper(trim((string)$value));
         if($v==='')return '';
@@ -294,7 +295,7 @@ final class Raddito_Flow_Setup {
     }
     private static function color($in,$key,$name) {
         $hex=self::hex(self::text($in,$key,60));
-        if($hex===null)self::stop($name.': write the colour like #1A2B3C.',400);
+        if($hex===null)self::stop($name.': write the color like #1A2B3C.',400);
         return $hex;
     }
     private static function number($in,$key,$name,$min,$max) {
@@ -393,7 +394,7 @@ final class Raddito_Flow_Setup {
     private static function same($a,$b) {
         return self::font($a)===self::font($b);
     }
-    // A preset of the same exact colour, System colours first.
+    // A preset of the same exact color, System colors first.
     private static function preset($s,$hex) {
         foreach(array('system_colors','custom_colors') as $list)foreach($s[$list] as $row)if(self::hex($row['color']??'')===$hex)return $row;
         return null;
@@ -476,7 +477,7 @@ final class Raddito_Flow_Setup {
             $add('color-'.$id,'Global Colors',$name,$colorRow('system_colors',$id),static function(&$s) use ($id,$hex,$name){
                 $r=self::row($s,'system_colors',$id);
                 if($r)$s['system_colors'][$r[1]]['color']=$hex;else $s['system_colors'][]=array('_id'=>$id,'title'=>$name,'color'=>$hex);
-            },array('note'=>$designs?'Used wherever a design is linked to this colour.':''));
+            },array('note'=>$designs?'Used wherever a design is linked to this color.':''));
         }
         $custom=static function($title,$hex,$group,$tick=true) use (&$w,$add,$colorRow){
             if(self::preset($w,$hex))return;
@@ -489,12 +490,12 @@ final class Raddito_Flow_Setup {
             },array('tick'=>$tick));
         };
         foreach(array_slice((array)($in['extra']??array()),0,60) as $c){
-            $title=sanitize_text_field(self::text((array)$c,'title',80));$hex=self::color((array)$c,'color',$title?:'Extra colour');
+            $title=sanitize_text_field(self::text((array)$c,'title',80));$hex=self::color((array)$c,'color',$title?:'Extra color');
             if($hex==='')continue;
-            if($title==='')self::stop('Give the colour '.$hex.' a name.',400);
+            if($title==='')self::stop('Give the color '.$hex.' a name.',400);
             $custom($title,$hex,'Global Colors');
         }
-        if(!empty($in['utility']))foreach(self::UTILITY as $title=>$hex)$custom($title,$hex,'See-through colours');
+        if(!empty($in['utility']))foreach(self::UTILITY as $title=>$hex)$custom($title,$hex,'See-through colors');
         // 5. Global Fonts
         $known=array_change_key_case(\Elementor\Fonts::get_fonts());$roles=array();
         $want=array();
@@ -566,20 +567,20 @@ final class Raddito_Flow_Setup {
         $st=(array)($in['styles']??array());
         $c=static function($key,$name) use ($st){return self::color($st,$key,$name);};
         $n=static function($key,$name,$max=200) use ($st){return self::number($st,$key,$name,0,$max);};
-        $paint('body-color','Text and links','Body text colour','body_color',$c('text','Body text colour'));
+        $paint('body-color','Text and links','Body text color','body_color',$c('text','Body text color'));
         if(isset($roles['body']))$link('body-font','Text and links','Body font','body_typography',$roles['body']);
         $paint('background','Text and links','Page background','body_background_color',$c('background','Page background'),array('body_background_background'=>'classic'));
-        $heading=$c('heading','Heading colour');
+        $heading=$c('heading','Heading color');
         foreach(array('h1','h2','h3','h4','h5','h6') as $h){
             if(isset($roles[$h]))$link($h.'-font','Headings',strtoupper($h).' font',$h.'_typography',$roles[$h]);
-            $paint($h.'-color','Headings',strtoupper($h).' colour',$h.'_color',$heading);
+            $paint($h.'-color','Headings',strtoupper($h).' color',$h.'_color',$heading);
         }
-        $paint('link-color','Text and links','Link colour','link_normal_color',$c('link','Link colour'));
-        $paint('link-hover','Text and links','Link hover colour','link_hover_color',$c('linkHover','Link hover colour'));
+        $paint('link-color','Text and links','Link color','link_normal_color',$c('link','Link color'));
+        $paint('link-hover','Text and links','Link hover color','link_hover_color',$c('linkHover','Link hover color'));
         if(isset($roles['button']))$link('button-font','Buttons','Button font','button_typography',$roles['button']);
-        $paint('button-text','Buttons','Text colour','button_text_color',$c('buttonText','Button text'));
+        $paint('button-text','Buttons','Text color','button_text_color',$c('buttonText','Button text'));
         $paint('button-bg','Buttons','Background','button_background_color',$c('buttonBg','Button background'),array('button_background_background'=>'classic'));
-        $paint('button-hover-text','Buttons','Hover text colour','button_hover_text_color',$c('buttonHoverText','Button hover text'));
+        $paint('button-hover-text','Buttons','Hover text color','button_hover_text_color',$c('buttonHoverText','Button hover text'));
         $paint('button-hover-bg','Buttons','Hover background','button_hover_background_color',$c('buttonHoverBg','Button hover background'),array('button_hover_background_background'=>'classic'));
         $pad=static function($id,$group,$label,$key,$y,$x) use ($dims){
             if($y===null&&$x===null)return;
@@ -590,19 +591,19 @@ final class Raddito_Flow_Setup {
         $pad('button-padding','Buttons','Padding','button_padding',$n('buttonY','Button padding'),$n('buttonX','Button padding'));
         $edge=static function($id,$group,$label,$name,$width,$hex) use ($dims,$paint){
             if($width!==null)$dims($id.'-width',$group,$label.' width',$name.'_width',self::sides($width,$width,'px'),array($name.'_border'=>$width?'solid':'none'));
-            $paint($id.'-color',$group,$label.' colour',$name.'_color',$hex,$width===null?array():array($name.'_border'=>$width?'solid':'none'));
+            $paint($id.'-color',$group,$label.' color',$name.'_color',$hex,$width===null?array():array($name.'_border'=>$width?'solid':'none'));
         };
-        $edge('button-border','Buttons','Border','button_border',$n('buttonBorder','Button border',40),$c('buttonBorderColor','Button border colour'));
+        $edge('button-border','Buttons','Border','button_border',$n('buttonBorder','Button border',40),$c('buttonBorderColor','Button border color'));
         if(isset($roles['body'])&&!empty($st['forms'])){
             $link('label-font','Forms','Label font','form_label_typography',$roles['body']);
             $link('field-font','Forms','Field font','form_field_typography',$roles['body']);
         }
-        $paint('label-color','Forms','Label colour','form_label_color',$c('label','Label colour'));
-        $paint('field-text','Forms','Field text colour','form_field_text_color',$c('fieldText','Field text'));
+        $paint('label-color','Forms','Label color','form_label_color',$c('label','Label color'));
+        $paint('field-text','Forms','Field text color','form_field_text_color',$c('fieldText','Field text'));
         $paint('field-bg','Forms','Field background','form_field_background_color',$c('fieldBg','Field background'));
         $border=$n('fieldBorder','Field border',40);
-        $edge('field-border','Forms','Border','form_field_border',$border,$c('fieldBorderColor','Field border colour'));
-        $edge('field-focus','Forms','Focus border','form_field_focus_border',$c('fieldFocus','Field focus colour')===''?null:$border,$c('fieldFocus','Field focus colour'));
+        $edge('field-border','Forms','Border','form_field_border',$border,$c('fieldBorderColor','Field border color'));
+        $edge('field-focus','Forms','Focus border','form_field_focus_border',$c('fieldFocus','Field focus color')===''?null:$border,$c('fieldFocus','Field focus color'));
         $round('field-radius','Forms','form_field_border_radius',$n('fieldRadius','Field radius',999));
         $pad('field-padding','Forms','Padding','form_field_padding',$n('fieldY','Field padding'),$n('fieldX','Field padding'));
         // 7. Layout
@@ -637,7 +638,7 @@ final class Raddito_Flow_Setup {
         foreach($s['__globals__'] as $key=>$ref){
             if(!preg_match('#^globals/(colors|typography)\?id=([\w-]+)$#D',(string)$ref,$m)||!isset($s[$key]))continue;
             $lists=$m[1]==='colors'?array('system_colors','custom_colors'):array('system_typography','custom_typography');
-            if(!self::row($s,$lists,$m[2])&&($raw['__globals__'][$key]??'')!==$ref)self::stop('A style needs a Global '.($m[1]==='colors'?'Color':'Font').' that is not ticked. Tick the new colours and fonts too.',400);
+            if(!self::row($s,$lists,$m[2])&&($raw['__globals__'][$key]??'')!==$ref)self::stop('A style needs a Global '.($m[1]==='colors'?'Color':'Font').' that is not ticked. Tick the new colors and fonts too.',400);
         }
         foreach(array('custom_colors','custom_typography','__globals__') as $key)if(!$s[$key]&&!isset($raw[$key]))unset($s[$key]);
         if($raw)_wp_put_post_revision($id);
@@ -880,7 +881,7 @@ final class Raddito_Flow_Setup {
         $fresh=self::fresh();
         $zone=(string)get_option('timezone_string');
         $out=array('fresh'=>$fresh,'designs'=>self::designs(),'elementor'=>self::elementor(),'zones'=>timezone_identifiers_list(),
-            'site'=>array('title'=>wp_specialchars_decode((string)get_option('blogname'),ENT_QUOTES),'tagline'=>wp_specialchars_decode((string)get_option('blogdescription'),ENT_QUOTES),'timezone'=>$zone?:($fresh?'Asia/Dhaka':'')));
+            'basics'=>array('title'=>wp_specialchars_decode((string)get_option('blogname'),ENT_QUOTES),'tagline'=>wp_specialchars_decode((string)get_option('blogdescription'),ENT_QUOTES),'timezone'=>$zone?:($fresh?'Asia/Dhaka':'')));
         $front=get_option('show_on_front')==='page'?get_post((int)get_option('page_on_front')):null;
         $lines=array();
         foreach(array('home'=>'Home','blog'=>'Blog','blog-details'=>'Blog Details','404-error'=>'404 | 404-error') as $slug=>$line)$lines[]=$slug==='home'&&$front&&$front->post_name!=='home'?$front->post_title.' | '.$front->post_name:$line;
@@ -983,17 +984,17 @@ final class Raddito_Flow_Setup {
     private static function checkStyles($add) {
         $s=self::settings(self::kit());$g='Global styles';$left=array();
         foreach(self::FACTORY as $id=>$hex){$r=self::row($s,'system_colors',$id);if(!$r||in_array(self::hex($r[2]['color']??''),array('',$hex),true))$left[]=self::COLORS[$id];}
-        $add($g,'Brand colours in the four System Colors',!$left,'Still Elementor\'s own: '.implode(', ',$left).'.');
+        $add($g,'Brand colors in the four System Colors',!$left,'Still Elementor\'s own: '.implode(', ',$left).'.');
         $left=array();
         foreach(self::UTILITY as $title=>$hex)if(!self::preset($s,$hex))$left[]=$title;
-        $add($g,'See-through colours',!$left,'Missing: '.implode(', ',$left).'.');
+        $add($g,'See-through colors',!$left,'Missing: '.implode(', ',$left).'.');
         $seen=array();$double=array();
         foreach(array('system_colors','custom_colors') as $l)foreach($s[$l] as $row){
             $hex=self::hex($row['color']??'');
             if(!$hex)continue;
             if($l==='custom_colors'&&isset($seen[$hex]))$double[]=$row['title'].' is the same as '.$seen[$hex];else $seen[$hex]=(string)$row['title'];
         }
-        $add($g,'No colour saved twice',!$double,implode(', ',$double).'.');
+        $add($g,'No color saved twice',!$double,implode(', ',$double).'.');
         $left=array();$bad=array();$rows=array_merge($s['system_typography'],$s['custom_typography']);$double=array();$seen=array();
         foreach(self::SYSTEM as $role=>$id){$r=self::row($s,'system_typography',$id);if(!$r||self::font($r[2])['size']==='')$left[]=self::ROLES[$role];}
         $add($g,'H1 to H4 in the four System Fonts',!$left,'No size yet: '.implode(', ',$left).'.');
@@ -1011,7 +1012,7 @@ final class Raddito_Flow_Setup {
         $add($g,'Body, headings and buttons use Global Fonts',!$left,'Not linked: '.implode(', ',$left).'.');
         $left=array();
         foreach(array('body_color'=>'Body','h1_color'=>'H1','h2_color'=>'H2','h3_color'=>'H3','h4_color'=>'H4','h5_color'=>'H5','h6_color'=>'H6','link_normal_color'=>'Link','link_hover_color'=>'Link hover','button_text_color'=>'Button text','button_background_color'=>'Button background') as $key=>$name)if(self::colorText($s,$key)==='Not set'||strpos(self::colorText($s,$key),'A deleted')===0)$left[]=$name;
-        $add($g,'Text, link and button colours',!$left,'Not set: '.implode(', ',$left).'.');
+        $add($g,'Text, link and button colors',!$left,'Not set: '.implode(', ',$left).'.');
         $width=self::size($s['container_width']??null)?:'1140px';
         $add($g,'Content width 1280px',$width==='1280px','Now '.$width.'.');
         $gap=$s['space_between_widgets']??array();
@@ -1035,7 +1036,8 @@ final class Raddito_Flow_Setup {
     }
     private static function checkMenus($add) {
         $g='Menus';$menu=wp_get_nav_menu_object('Primary Menu')?:wp_get_nav_menu_object((int)(get_nav_menu_locations()['menu-1']??0));
-        $add($g,'Primary Menu',(bool)$menu,'There is no Primary Menu yet.');
+        if(!$menu)foreach(wp_get_nav_menus() as $m)if(!$menu&&preg_match('/primary|main|header/i',$m->name))$menu=$m;
+        $add($g,'Main menu',(bool)$menu,'There is no Primary Menu yet.');
         foreach(wp_get_nav_menus() as $m){
             $broken=array();$count=array();$pages=0;$items=self::current($m);
             foreach($items as $n=>$i){

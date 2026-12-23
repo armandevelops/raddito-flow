@@ -389,13 +389,13 @@ label.mediaChoice{cursor:pointer}
 .paint{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;margin-top:4px}
 .paint input[type=color]{width:30px;height:36px;padding:2px;border:1px solid #d9dce7;border-radius:8px;background:#fff;cursor:pointer}
 .paint.none input[type=color]{opacity:.35}
-.setupForm .paint input:not([type=color]){margin:0}
+.setupForm .paint input:not([type=checkbox]):not([type=color]){margin:0}
 .extraRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px;gap:12px;align-items:end;margin-top:12px;max-width:440px}
 .extraRow .icon,.fontRow .icon{height:36px;width:30px;color:var(--sub)}
 .extraRow .icon svg,.fontRow .icon svg{width:15px;height:15px}
-.fontRow{display:grid;grid-template-columns:86px minmax(110px,1.6fr) 62px 62px 62px 70px 70px 84px 26px;gap:7px;align-items:center;padding:5px 0}
+.fontRow{display:grid;grid-template-columns:76px minmax(96px,1fr) 104px 54px 54px 60px 64px 92px 24px;gap:7px;align-items:center;padding:5px 0}
 .fontRow>strong{font-size:12.5px;font-weight:620}
-.setupForm .fontRow input,.setupForm .fontRow select{margin:0;padding:0 7px}
+.setupForm .fontRow input:not([type=checkbox]):not([type=color]),.setupForm .fontRow select{margin:0;padding:0 7px}.setupForm .fontRow select{padding:0 3px}
 .fontHead{font-size:11px;color:var(--sub);padding-bottom:2px}
 .menuCard{border-top:1px solid var(--line);padding:16px 0 4px}
 .menuCard:first-child{border-top:0;padding-top:0}
@@ -412,8 +412,10 @@ label.mediaChoice{cursor:pointer}
 .planItem small{display:block;font-size:12px;line-height:1.55;color:var(--sub);margin-top:3px;white-space:pre-line;overflow-wrap:anywhere;letter-spacing:0}
 .planItem small.next{color:var(--ink)}
 .planItem small.warn{color:#99450a}
-.planTwo{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-.planTwo span{display:block;font-size:11px;color:var(--sub);font-weight:600}
+.planItem>div{min-width:0}
+.planLine{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) 14px minmax(0,8fr);gap:10px;align-items:start}
+.planLine small{margin:0;line-height:1.5}
+.planLine>i svg{width:13px;height:13px;margin-top:3px;color:#9298ae}
 #planPanel details{border-top:1px solid var(--line);padding:14px 20px}
 #planPanel summary{cursor:pointer;font-size:12.5px;font-weight:570}
 #planPanel details p{font-size:12px;line-height:1.7;margin-top:8px}
@@ -431,7 +433,7 @@ label.mediaChoice{cursor:pointer}
  .fields.three,.fields.four{grid-template-columns:repeat(2,minmax(0,1fr))}
  .steps button{flex:none}.steps button b{display:none}
  .setupForm{padding:2px 13px 16px}
- .planItem{padding:12px 13px}.planTwo{grid-template-columns:minmax(0,1fr);gap:6px}
+ .planItem{padding:12px 13px}.planLine{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr)}.planLine strong{grid-column:1/-1}
 }
 @media(max-width:430px){.fields.three,.fields.two{grid-template-columns:minmax(0,1fr)}}
 </style>
@@ -589,11 +591,11 @@ label.mediaChoice{cursor:pointer}
     <ul class="setupList"><li>Hello World, Sample Page, the default comment and the Privacy Policy draft go to Trash.</li><li>Hello Elementor, Elementor, Jeg Kit and MetForm are installed from WordPress.org and activated.</li><li>Permalinks use the post name, and search engines are asked to stay away while you build.</li><li>Elementor stays on V3, with Default Colors and Default Fonts off.</li></ul>
    </div>
    <div class="panel setupForm" data-for="design">
-    <h3>Colours</h3>
+    <h3>Colors</h3>
     <p class="hint">Copy the values from Figma. Empty fields are left alone.</p>
     <div class="fields four" id="brandColors"></div>
     <div id="extraColors"></div>
-    <button class="text" id="addColor"><i data-i="plus"></i>Add a colour</button>
+    <button class="text" id="addColor"><i data-i="plus"></i>Add a color</button>
     <label class="option"><input type="checkbox" id="utility" checked>Add Transparent and White and Black at 10, 20, 30, 50 and 70%</label>
     <h3>Fonts</h3>
     <p class="hint">Sizes in px. With a mobile size the font grows smoothly with clamp(). Without one it stays fixed in rem. Line height and spacing: 64, 120% or 1.2em.</p>
@@ -2285,11 +2287,11 @@ window.addEventListener('pagehide',()=>{
 /* Site setup. The server plans every change; this page only shows the plan and sends back what is ticked. */
 const setup={form:null,step:'site',plan:null}
 const stepNames={site:'Basics',design:'Global styles',pages:'Pages',menus:'Menus',check:'Check'}
-const styleFields={text:'Body text',heading:'Headings',background:'Page background',link:'Link',linkHover:'Link hover',buttonText:'Text',buttonBg:'Background',buttonHoverText:'Hover text',buttonHoverBg:'Hover background',buttonBorderColor:'Border colour',buttonBorder:'#Border (px)',buttonRadius:'#Radius (px)',buttonY:'#Padding top (px)',buttonX:'#Padding side (px)',label:'Label',fieldText:'Field text',fieldBg:'Field background',fieldBorderColor:'Border colour',fieldFocus:'Focus border',fieldBorder:'#Border (px)',fieldRadius:'#Radius (px)',fieldY:'#Padding top (px)',fieldX:'#Padding side (px)'}
+const styleFields={text:'Body text',heading:'Headings',background:'Page background',link:'Link',linkHover:'Link hover',buttonText:'Text',buttonBg:'Background',buttonHoverText:'Hover text',buttonHoverBg:'Hover background',buttonBorderColor:'Border color',buttonBorder:'#Border (px)',buttonRadius:'#Radius (px)',buttonY:'#Padding top (px)',buttonX:'#Padding side (px)',label:'Label',fieldText:'Field text',fieldBg:'Field background',fieldBorderColor:'Border color',fieldFocus:'Focus border',fieldBorder:'#Border (px)',fieldRadius:'#Radius (px)',fieldY:'#Padding top (px)',fieldX:'#Padding side (px)'}
 const weights=[['100','Thin'],['200','ExtraLight'],['300','Light'],['400','Regular'],['500','Medium'],['600','SemiBold'],['700','Bold'],['800','ExtraBold'],['900','Black']]
 function labelled(text,...parts){const l=node('label','',text);l.append(...parts);return l}
 function field(value='',hint='',name=''){const n=node('input','');n.value=value??'';n.placeholder=hint;n.spellcheck=false;if(name)n.setAttribute('aria-label',name);return n}
-// A colour can be typed or picked. The picker knows no transparency, so it only follows the text.
+// A color can be typed or picked. The picker knows no transparency, so it only follows the text.
 function paint(name,value='',hint='#'){
  const box=node('span','paint'),pick=node('input',''),text=field(value,hint,name);pick.type='color';pick.tabIndex=-1;pick.setAttribute('aria-label','Pick '+name)
  const follow=()=>{const m=/^#?([\da-f]{3}|[\da-f]{6})(?:[\da-f]{2})?$/i.exec(text.value.trim());box.classList.toggle('none',!m);if(m)pick.value='#'+(m[1].length===3?m[1].replace(/./g,'$&$&'):m[1]).toLowerCase()}
@@ -2297,9 +2299,9 @@ function paint(name,value='',hint='#'){
  follow();box.append(pick,text);box.input=text;return box
 }
 function extraColor(c={}){
- const row=node('div','extraRow'),name=field(c.title,'Such as Light grey'),value=paint('Colour value',c.color)
+ const row=node('div','extraRow'),name=field(c.title,'Such as Light grey'),value=paint('Color value',c.color)
  row.read=()=>({title:name.value,color:value.input.value})
- row.append(labelled('Name',name),labelled('Colour',value),button('icon','x','Remove from this list',()=>{row.remove();dropPlan()}))
+ row.append(labelled('Name',name),labelled('Color',value),button('icon','x','Remove from this list',()=>{row.remove();dropPlan()}))
  $('extraColors').append(row);return name
 }
 function fontRow(f={}){
@@ -2307,7 +2309,7 @@ function fontRow(f={}){
  if(custom)title.className='fontTitle'
  const family=field(f.family,'Font, such as Sora',who+' font');family.className='family'
  const weight=node('select','');weight.setAttribute('aria-label',who+' weight');weight.add(new Option('Weight',''));for(const [v,t] of weights)weight.add(new Option(v+' '+t,v));weight.value=f.weight||''
- const size=field(f.size,'Desktop',who+' desktop size'),min=field(f.min,'Mobile',who+' mobile size'),line=field(f.line,'Line',who+' line height'),spacing=field(f.spacing,'Spacing',who+' letter spacing')
+ const size=field(f.size,'px',who+' desktop size'),min=field(f.min,'px',who+' mobile size'),line=field(f.line,'',who+' line height'),spacing=field(f.spacing,'',who+' letter spacing')
  size.inputMode=min.inputMode='decimal'
  const form=node('select','');form.setAttribute('aria-label',who+' letters');for(const [v,t] of [['','As typed'],['uppercase','UPPER'],['capitalize','Title'],['lowercase','lower']])form.add(new Option(t,v));form.value=f.transform||''
  row.read=()=>({role:f.role||'',title:custom?title.value:f.title,family:family.value,weight:weight.value,size:size.value,min:min.value,line:line.value,spacing:spacing.value,transform:form.value,style:f.style||''})
@@ -2325,8 +2327,8 @@ function menuCard(m){
 }
 function fillSetup(){
  const f=setup.form,d=f.design
- $('siteTitle').value=f.site.title;$('siteTagline').value=f.site.tagline
- $('siteZone').replaceChildren(new Option('Leave as it is',''),...f.zones.map(z=>new Option(z.replaceAll('_',' '),z)));$('siteZone').value=f.site.timezone
+ $('siteTitle').value=f.basics.title;$('siteTagline').value=f.basics.tagline
+ $('siteZone').replaceChildren(new Option('Leave as it is',''),...f.zones.map(z=>new Option(z.replaceAll('_',' '),z)));$('siteZone').value=f.basics.timezone
  $('pageList').value=f.pages.list;$('homePage').value=f.pages.home;$('pageStatus').value=f.pages.status
  $('menuCards').replaceChildren();f.menus.forEach(menuCard)
  if(!d)return
@@ -2375,13 +2377,13 @@ function grouped(list,draw){
 function planItem(c){
  const fixed=c.state==='blocked',el=node(fixed?'div':'label','planItem'+(fixed?' fixed':'')),body=node('div','')
  if(fixed)el.append(icon('lock-keyhole'));else{const box=node('input','');box.type='checkbox';box.checked=c.tick;box.onchange=()=>{c.tick=box.checked;countPlan()};el.append(box)}
- body.append(node('strong','',c.label))
- if(!fixed){
-  const two=node('div','planTwo')
-  for(const [t,v,cls] of [['Now',c.now,''],['After',c.next,'next']]){const s=node('div','');s.append(node('span','',t),node('small',cls,v));two.append(s)}
-  body.append(two)
+ const name=node('strong','',c.label)
+ if(fixed)body.append(name)
+ else{
+  const row=node('div','planLine'),now=node('small','',c.now),next=node('small','next',c.next)
+  now.title='Now';next.title='After';row.append(name,now,icon('arrow-right'),next);body.append(row)
  }
- if(c.note)body.append(node('small','warn',c.note))
+ if(c.note)body.append(node('small',fixed||c.risky||/not list/.test(c.note)?'warn':'',c.note))
  el.append(body);return el
 }
 function drawPlan(){
@@ -2404,6 +2406,7 @@ async function previewSetup(){
  progress('Comparing with this site…')
  const reply=await flow('setup/plan',{section,input})
  if(!Array.isArray(reply.changes))throw Error('The answer from this site could not be read.')
+ for(const c of reply.changes)c.risky=c.state==='change'&&!c.tick
  setup.plan={section,input,changes:reply.changes};drawPlan()
 }
 $('setupPreview').onclick=()=>task(async()=>{
@@ -2413,7 +2416,7 @@ $('setupPreview').onclick=()=>task(async()=>{
  await previewSetup();window.scrollTo(0,0)
 })
 $('setupApply').onclick=()=>task(async()=>{
- const {section,input,changes}=setup.plan,picked=changes.filter(c=>c.state==='change'&&c.tick),care=picked.filter(c=>c.note)
+ const {section,input,changes}=setup.plan,picked=changes.filter(c=>c.state==='change'&&c.tick),care=picked.filter(c=>c.risky)
  const uses=section==='design'&&setup.form.designs?'\n\n'+setup.form.designs+(setup.form.designs===1?' published design uses':' published designs use')+' these global styles.':''
  if(!await ask('Apply '+picked.length+(picked.length===1?' change?':' changes?'),'This changes '+boot.site+uses+(care.length?'\n\nCheck again: '+care.map(c=>c.label).join(', ')+'.':''),'Apply'))return
  // Downloads run one at a time, so a slow server does not run out of time.
@@ -2449,7 +2452,8 @@ async function runCheck(){
  progress('Checking this site…')
  const list=(await flow('setup/check')).checks,bad=list.filter(c=>c.ok===false).length,ask=list.filter(c=>c.ok===null).length
  $('checkBadge').textContent=bad?bad+(bad===1?' thing to fix':' things to fix'):ask?'Fine, '+ask+' to look at':'All good'
- const order=[...new Set(list.map(c=>c.group))];list.sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group))
+ for(const c of list)if(c.ok===false)c.group='To fix'
+ const order=['To fix',...new Set(list.map(c=>c.group))];list.sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group))
  $('checkRows').replaceChildren(grouped(list,c=>{
   const el=node('div','planItem fixed '+(c.ok===true?'good':c.ok===null?'':'bad')),body=node('div','')
   el.append(icon(c.ok===true?'circle-check':c.ok===null?'info':'circle-alert'));body.append(node('strong','',c.label));if(c.detail)body.append(node('small',c.ok===false?'warn':'',c.detail));el.append(body);return el
