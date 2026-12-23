@@ -142,8 +142,10 @@ var done=function(ok){b.textContent=ok?'Copied':'Select it';setTimeout(function(
 if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(function(){done(true)},function(){done(false)});else done(false)});
 // Knocks without a login and with a made-up token, as an AI app would. A healthy site refuses both in its own words.
 var test=document.getElementById('rf-test');if(!test)return;
+// Some hosts block every address with .well-known in it, and AI apps read the sign-in details there.
+function discover(){return fetch(<?php echo wp_json_encode(Raddito_Flow_AI::url('.well-known/openid-configuration'),JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES); ?>,{credentials:'omit',cache:'no-store'}).then(function(r){return r.json()}).then(function(j){if(!j.jwks_uri)throw 0;return 'The address works. AI apps can sign in.'}).catch(function(){return 'The host blocks the .well-known address, so AI apps cannot find the sign-in. Ask your host to allow it.'})}
 fetch(<?php echo wp_json_encode(Raddito_Flow_AI::url(),JSON_HEX_TAG|JSON_HEX_AMP|JSON_UNESCAPED_SLASHES); ?>,{method:'POST',credentials:'omit',cache:'no-store',headers:{'Content-Type':'application/json',Authorization:'Bearer test'},body:'{}'}).then(function(r){return r.json().then(function(j){
-if(r.status===401&&j.error==='invalid_token')return 'The address works. AI apps can sign in.';
+if(r.status===401&&j.error==='invalid_token')return r.headers.get('WWW-Authenticate')?discover():'The server removes the WWW-Authenticate header, so AI apps cannot find the sign-in. Ask your host to let it through.';
 if(r.status===401&&j.error==='unauthorized')return 'The server removes the sign-in header, so AI apps cannot stay connected. Ask your host to pass the Authorization header to PHP.';
 return 'The address gives an unexpected answer ('+r.status+'). A security plugin or the host may block it.'})}).catch(function(){return 'The address does not answer correctly. A security plugin or the host may block it.'}).then(function(text){test.textContent=text});
 })()</script><?php

@@ -52,13 +52,19 @@ final class Raddito_Flow_AI {
             'code_challenge_methods_supported'=>array('S256'),'authorization_response_iss_parameter_supported'=>true);
     }
 
+    // When WordPress sits in a subfolder, the root addresses below never reach it. Apps then read this answer under
+    // the plugin's own path, and refuse it without these OpenID fields. No ID tokens are issued, so the key list is empty.
+    private static function openid() {
+        return self::server()+array('jwks_uri'=>self::url('jwks'),'subject_types_supported'=>array('public'),'id_token_signing_alg_values_supported'=>array('RS256'));
+    }
+
     // ---- Routes ----
 
     public static function routes() {
         if(!self::on()||self::blocked())return;
         $routes=array(
             'mcp'=>array('GET, POST, DELETE','mcp'),'register'=>array('POST','register'),'authorize'=>array('GET','authorize'),
-            'token'=>array('POST','token'),'revoke'=>array('POST','revoke'),'resource'=>array('GET','metadata'),
+            'token'=>array('POST','token'),'revoke'=>array('POST','revoke'),'resource'=>array('GET','metadata'),'jwks'=>array('GET','metadata'),
             '\.well-known/(?:oauth-authorization-server|openid-configuration)'=>array('GET','metadata')
         );
         foreach($routes as $path=>$route){
@@ -79,7 +85,7 @@ final class Raddito_Flow_AI {
         $answers=array(
             '/.well-known/oauth-protected-resource'.self::path(self::url())=>self::resource(),
             '/.well-known/oauth-authorization-server'.self::path(self::url(''))=>self::server(),
-            '/.well-known/openid-configuration'.self::path(self::url(''))=>self::server()
+            '/.well-known/openid-configuration'.self::path(self::url(''))=>self::openid()
         );
         if(!isset($answers[$path]))return;
         nocache_headers();
@@ -87,7 +93,10 @@ final class Raddito_Flow_AI {
         wp_send_json($answers[$path],200,JSON_UNESCAPED_SLASHES);
     }
     public static function metadata($request) {
-        return self::reply(substr($request->get_route(),-9)==='/resource'?self::resource():self::server());
+        $route=basename($request->get_route());
+        if($route==='resource')return self::reply(self::resource());
+        if($route==='jwks')return self::reply(array('keys'=>array()));
+        return self::reply($route==='openid-configuration'?self::openid():self::server());
     }
     // Some security plugins close the REST API to visitors. An AI app has no WordPress login, so this
     // plugin's own AI addresses stay open for it. They accept nothing without their own token.
