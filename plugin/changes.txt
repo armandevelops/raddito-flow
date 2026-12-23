@@ -1,1 +1,1 @@
-Raddito Flow is now one plugin. The compressor, uploads and media cleanup open from Raddito Flow in the admin menu, with no separate page or Application Password. New: Template export copies finished Elementor designs into Envato Template Kit, matches screenshots and fills in image sources.
+New: AI connection. Claude, ChatGPT, Muse and OpenCode can build and change Elementor pages on your site over MCP. It is off until you turn it on under Raddito Flow → AI connection, and you approve and disconnect each app yourself.

@@ -1,0 +1,475 @@
+<?php
+defined('ABSPATH') || exit;
+
+// Lets an AI app work on this site over MCP. Off until an administrator turns it on.
+// This file holds the sign-in (OAuth 2.1 with PKCE) and the MCP endpoint. The actions themselves are in ai-tools.php.
+final class Raddito_Flow_AI {
+    const SWITCH = 'raddito_flow_ai';
+    const CONNECTION = 'rf_ai_conn_';
+    const CODE = 'rf_ai_code_';
+    const LOG = 'rf_ai_log';
+    const CONSENT = 'raddito_flow_ai_consent';
+    const HOUR = 3600;
+    // A connection that is not used for this long has to be approved again.
+    const IDLE = 5184000;
+    const MODERN = '2026-07-28';
+    const LEGACY = array('2025-11-25','2025-06-18','2025-03-26');
+    // Where each AI app returns after sign-in. Any other address gets a warning on the approval screen.
+    const APPS = array('claude.ai'=>'Claude','claude.com'=>'Claude','chatgpt.com'=>'ChatGPT','muse.ai'=>'Muse','meta.ai'=>'Muse');
+
+    // ---- Switch and addresses ----
+
+    public static function on() {
+        return get_option(self::SWITCH)==='1';
+    }
+    // Why this site cannot be connected yet. '' means that it can.
+    public static function blocked() {
+        if(!get_option('permalink_structure'))return 'Choose any structure except Plain in Settings → Permalinks first.';
+        if(!self::secure())return 'This site must open with https:// first, so that the sign-in stays private.';
+        return '';
+    }
+    private static function secure() {
+        return wp_parse_url(self::url(),PHP_URL_SCHEME)==='https'||self::local();
+    }
+    public static function local() {
+        return self::loopback((string)wp_parse_url(home_url(),PHP_URL_HOST));
+    }
+    private static function loopback($host) {
+        return in_array(strtolower($host),array('localhost','127.0.0.1','[::1]'),true);
+    }
+    public static function url($path='mcp') {
+        return rest_url(Raddito_Flow_Media_Guard_15::API.'/ai'.($path===''?'':'/'.$path));
+    }
+    private static function resource() {
+        return array('resource'=>self::url(),'authorization_servers'=>array(self::url('')),'scopes_supported'=>array('read','edit'),
+            'bearer_methods_supported'=>array('header'),'resource_name'=>html_entity_decode(get_bloginfo('name'),ENT_QUOTES,'UTF-8').' (Raddito Flow)');
+    }
+    private static function server() {
+        return array('issuer'=>self::url(''),'authorization_endpoint'=>self::url('authorize'),'token_endpoint'=>self::url('token'),
+            'registration_endpoint'=>self::url('register'),'revocation_endpoint'=>self::url('revoke'),'scopes_supported'=>array('read','edit'),
+            'response_types_supported'=>array('code'),'response_modes_supported'=>array('query'),'grant_types_supported'=>array('authorization_code','refresh_token'),
+            'token_endpoint_auth_methods_supported'=>array('none'),'revocation_endpoint_auth_methods_supported'=>array('none'),
+            'code_challenge_methods_supported'=>array('S256'),'authorization_response_iss_parameter_supported'=>true);
+    }
+
+    // ---- Routes ----
+
+    public static function routes() {
+        if(!self::on()||self::blocked())return;
+        $routes=array(
+            'mcp'=>array('GET, POST, DELETE','mcp'),'register'=>array('POST','register'),'authorize'=>array('GET','authorize'),
+            'token'=>array('POST','token'),'revoke'=>array('POST','revoke'),'resource'=>array('GET','metadata'),
+            '\.well-known/(?:oauth-authorization-server|openid-configuration)'=>array('GET','metadata')
+        );
+        foreach($routes as $path=>$route){
+            // These addresses are open on purpose. Each one checks its own token, code or signed client.
+            register_rest_route(Raddito_Flow_Media_Guard_15::API,'/ai/'.$path,array(
+                'methods'=>$route[0],'permission_callback'=>'__return_true','show_in_index'=>false,'callback'=>array(__CLASS__,$route[1])
+            ));
+        }
+    }
+    private static function path($url) {
+        return rtrim((string)wp_parse_url($url,PHP_URL_PATH),'/');
+    }
+    // The discovery addresses from RFC 8414 and RFC 9728 sit at the root of the domain, outside the REST API.
+    // Only those that end in this plugin's own path are answered, so another plugin's sign-in is left alone.
+    public static function discovery() {
+        $path=self::path((string)($_SERVER['REQUEST_URI']??''));
+        if(strpos($path,'/.well-known/')!==0||!self::on()||self::blocked())return;
+        $answers=array(
+            '/.well-known/oauth-protected-resource'.self::path(self::url())=>self::resource(),
+            '/.well-known/oauth-authorization-server'.self::path(self::url(''))=>self::server(),
+            '/.well-known/openid-configuration'.self::path(self::url(''))=>self::server()
+        );
+        if(!isset($answers[$path]))return;
+        nocache_headers();
+        header('Access-Control-Allow-Origin: *');
+        wp_send_json($answers[$path],200,JSON_UNESCAPED_SLASHES);
+    }
+    public static function metadata($request) {
+        return self::reply(substr($request->get_route(),-9)==='/resource'?self::resource():self::server());
+    }
+    // Some security plugins close the REST API to visitors. An AI app has no WordPress login, so this
+    // plugin's own AI addresses stay open for it. They accept nothing without their own token.
+    public static function open($result) {
+        $route=isset($GLOBALS['wp'])?(string)($GLOBALS['wp']->query_vars['rest_route']??''):'';
+        return strpos($route,'/'.Raddito_Flow_Media_Guard_15::API.'/ai/')===0&&self::on()?true:$result;
+    }
+    private static function reply($body,$status=200,$headers=array()) {
+        $response=new WP_REST_Response($body,$status);
+        $response->header('Cache-Control','no-store');
+        foreach($headers as $name=>$value)$response->header($name,$value);
+        return $response;
+    }
+    private static function refuse($error,$text,$status=400) {
+        return self::reply(array('error'=>$error,'error_description'=>$text),$status);
+    }
+
+    // ---- Storage ----
+    // Codes and connections are read and written directly, because a cached copy could bring a used code
+    // or a removed connection back. Values are JSON, and secrets are kept as hashes only.
+
+    private static function encode($record) {
+        return wp_json_encode($record,JSON_UNESCAPED_SLASHES);
+    }
+    private static function read($name) {
+        global $wpdb;
+        $raw=$wpdb->get_var($wpdb->prepare("SELECT option_value FROM {$wpdb->options} WHERE option_name=%s",$name));
+        $record=is_string($raw)?json_decode($raw,true):null;
+        return is_array($record)?array($record,$raw):null;
+    }
+    private static function add($name,$record) {
+        global $wpdb;
+        return 1===$wpdb->insert($wpdb->options,array('option_name'=>$name,'option_value'=>self::encode($record),'autoload'=>'no'));
+    }
+    // Writes only if nothing else changed the record since it was read. A removed record therefore stays removed.
+    private static function swap($name,$raw,$record) {
+        global $wpdb;
+        return 1===$wpdb->query($wpdb->prepare("UPDATE {$wpdb->options} SET option_value=%s WHERE option_name=%s AND option_value=%s",self::encode($record),$name,$raw));
+    }
+    private static function drop($name) {
+        global $wpdb;
+        return 1===$wpdb->delete($wpdb->options,array('option_name'=>$name));
+    }
+    private static function all($prefix) {
+        global $wpdb;
+        $list=array();
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT option_name,option_value FROM {$wpdb->options} WHERE option_name LIKE %s ORDER BY option_id DESC",$wpdb->esc_like($prefix).'%'),ARRAY_A) as $row){
+            $record=json_decode($row['option_value'],true);
+            if(is_array($record))$list[$row['option_name']]=$record;
+        }
+        return $list;
+    }
+    private static function sweep() {
+        foreach(array(self::CODE,self::CONNECTION) as $prefix){
+            foreach(self::all($prefix) as $name=>$record)if($record['until']<time())self::drop($name);
+        }
+    }
+    private static function secret($bytes=32) {
+        return rtrim(strtr(base64_encode(random_bytes($bytes)),'+/','-_'),'=');
+    }
+
+    // ---- Connections, for the settings screen ----
+
+    public static function connections() {
+        $list=array();
+        foreach(self::all(self::CONNECTION) as $name=>$record){
+            if($record['until']>=time())$list[substr($name,strlen(self::CONNECTION))]=$record;
+        }
+        return $list;
+    }
+    public static function disconnect($key) {
+        return preg_match('/^[a-f0-9]{16}$/D',$key)&&self::drop(self::CONNECTION.$key);
+    }
+    public static function disconnect_user($user) {
+        foreach(array(self::CODE,self::CONNECTION) as $prefix){
+            foreach(self::all($prefix) as $name=>$record)if(!$user||(int)$record['user']===(int)$user)self::drop($name);
+        }
+    }
+    // A new password means that old access should end, for AI apps as well.
+    public static function password($user,$old) {
+        $now=get_userdata($user);
+        if($now&&$old&&$now->user_pass!==$old->user_pass)self::disconnect_user($user);
+    }
+    public static function log($connection,$what,$status) {
+        $list=json_decode((string)get_option(self::LOG,''),true);
+        $list=is_array($list)?$list:array();
+        array_unshift($list,array('at'=>time(),'app'=>$connection['app'],'what'=>$what,'ok'=>$status));
+        update_option(self::LOG,self::encode(array_slice($list,0,60)),false);
+    }
+    public static function history() {
+        $list=json_decode((string)get_option(self::LOG,''),true);
+        return is_array($list)?$list:array();
+    }
+
+    // ---- Client registration (RFC 7591) ----
+    // The client ID is a signed copy of what the app registered. Nothing is stored,
+    // so requests from strangers cannot fill the database.
+
+    private static function sign($data) {
+        return substr(hash_hmac('sha256','raddito-flow-ai|'.home_url('/').'|'.$data,wp_salt('auth')),0,40);
+    }
+    // https for online apps, and http only for an app on the user's own computer.
+    private static function valid_redirect($uri) {
+        if(!is_string($uri)||strlen($uri)>400||preg_match('/[\x00-\x20\x7f"<>\\\\]/',$uri))return false;
+        $p=wp_parse_url($uri);
+        if(!$p||empty($p['scheme'])||empty($p['host'])||isset($p['fragment'])||isset($p['user'])||isset($p['pass']))return false;
+        return $p['scheme']==='https'||($p['scheme']==='http'&&self::loopback($p['host']));
+    }
+    public static function register($request) {
+        $body=$request->get_json_params();
+        $uris=is_array($body)?($body['redirect_uris']??null):null;
+        if(!is_array($uris)||!$uris||count($uris)>5)return self::refuse('invalid_redirect_uri','Send one to five redirect_uris.');
+        foreach($uris as $uri)if(!self::valid_redirect($uri))return self::refuse('invalid_redirect_uri','A redirect URI must use https, or http on this computer.');
+        $name=is_string($body['client_name']??null)?mb_substr(sanitize_text_field($body['client_name']),0,40):'';
+        $data=rtrim(strtr(base64_encode(self::encode(array('n'=>$name,'r'=>array_values($uris),'x'=>self::secret(6)))),'+/','-_'),'=');
+        return self::reply(array('client_id'=>$data.'.'.self::sign($data),'client_id_issued_at'=>time(),'client_name'=>$name,'redirect_uris'=>array_values($uris),
+            'grant_types'=>array('authorization_code','refresh_token'),'response_types'=>array('code'),'token_endpoint_auth_method'=>'none','scope'=>'read edit'),201);
+    }
+    private static function client($key) {
+        $parts=explode('.',is_string($key)?$key:'');
+        if(count($parts)!==2||!hash_equals(self::sign($parts[0]),$parts[1]))return null;
+        $client=json_decode((string)base64_decode(strtr($parts[0],'-_','+/')),true);
+        return is_array($client)?$client:null;
+    }
+    // An app on the user's computer listens on a different port each time, so there the port may differ (RFC 8252).
+    private static function registered($uri,$client) {
+        if(!self::valid_redirect($uri))return false;
+        if(in_array($uri,$client['r'],true))return true;
+        $plain=static function($u){
+            $p=wp_parse_url($u);
+            return $p['scheme']==='http'?strtolower($p['host']).($p['path']??'').'?'.($p['query']??''):null;
+        };
+        $wanted=$plain($uri);
+        return $wanted!==null&&in_array($wanted,array_map($plain,$client['r']),true);
+    }
+
+    // ---- Approval by the administrator ----
+
+    // The browser arrives here from the AI app. The approval itself is a normal admin page behind the WordPress login.
+    public static function authorize($request) {
+        $args=array('action'=>self::CONSENT);
+        foreach(array('response_type','client_id','redirect_uri','state','scope','code_challenge','code_challenge_method','resource') as $key){
+            $value=$request->get_param($key);
+            if(is_string($value))$args[$key]=rawurlencode($value);
+        }
+        return self::reply(null,302,array('Location'=>add_query_arg($args,admin_url('admin-post.php'))));
+    }
+    private static function back($uri,$state,$args) {
+        $args['iss']=self::url('');
+        if($state!=='')$args['state']=$state;
+        nocache_headers();
+        header('Referrer-Policy: no-referrer');
+        // The address was checked against the signed registration.
+        wp_redirect($uri.(strpos($uri,'?')===false?'?':'&').http_build_query($args,'','&',PHP_QUERY_RFC3986),302,'Raddito Flow');
+        exit;
+    }
+    private static function app($host) {
+        foreach(self::APPS as $domain=>$name)if($host===$domain||substr($host,-strlen($domain)-1)==='.'.$domain)return $name;
+        return '';
+    }
+    public static function consent() {
+        if(!is_user_logged_in())auth_redirect();
+        if(!self::on()||self::blocked())wp_die('AI connection is turned off on this site.','',array('response'=>403));
+        if(!Raddito_Flow_Media_Guard_15::allowed())wp_die('Only an administrator can connect an AI app.','',array('response'=>403));
+        $post=$_SERVER['REQUEST_METHOD']==='POST';
+        $q=array();
+        foreach(array('response_type','client_id','redirect_uri','state','scope','code_challenge','code_challenge_method','resource') as $key){
+            $value=($post?$_POST:$_GET)[$key]??'';
+            $q[$key]=is_string($value)?wp_unslash($value):'';
+        }
+        $client=self::client($q['client_id']);
+        // Without a trusted return address the browser must not be sent anywhere.
+        if(!$client||!self::registered($q['redirect_uri'],$client))wp_die('This sign-in request is not valid. Remove the connection in your AI app and add it again.','',array('response'=>400));
+        if($q['response_type']!=='code')self::back($q['redirect_uri'],$q['state'],array('error'=>'unsupported_response_type'));
+        if($q['code_challenge_method']!=='S256'||!preg_match('/^[A-Za-z0-9_-]{43}$/D',$q['code_challenge']))self::back($q['redirect_uri'],$q['state'],array('error'=>'invalid_request','error_description'=>'PKCE with S256 is required.'));
+        if($q['resource']!==''&&!self::same($q['resource']))self::back($q['redirect_uri'],$q['state'],array('error'=>'invalid_target'));
+        $host=strtolower((string)wp_parse_url($q['redirect_uri'],PHP_URL_HOST));
+        $local=self::loopback($host);
+        $app=self::app($host);
+        $label=$app?:(($client['n']?:'Unnamed app').($local?' (this computer)':' ('.$host.')'));
+        $scopes=array_filter(explode(' ',$q['scope']));
+        $edit=!$scopes||in_array('edit',$scopes,true);
+        $action=self::CONSENT.hash('sha256',self::encode($q));
+        if(!$post)self::form($q,$action,$label,$host,$app!==''||$local,$local,$edit);
+        check_admin_referer($action);
+        if(($_POST['answer']??'')!=='allow')self::back($q['redirect_uri'],$q['state'],array('error'=>'access_denied'));
+        if($app===''&&!$local&&($_POST['known']??'')!=='1')wp_die('Confirm that you know this address, or close this page.','',array('response'=>400,'back_link'=>true));
+        self::sweep();
+        $code=self::secret();
+        if(!self::add(self::CODE.hash('sha256',$code),array('user'=>get_current_user_id(),'app'=>$label,'client'=>hash('sha256',$q['client_id']),'redirect'=>$q['redirect_uri'],
+            'challenge'=>$q['code_challenge'],'level'=>$edit&&($_POST['level']??'')==='edit'?'edit':'read','until'=>time()+300)))wp_die('The approval could not be saved. Try again.','',array('response'=>503));
+        self::back($q['redirect_uri'],$q['state'],array('code'=>$code));
+    }
+    private static function same($resource) {
+        return rtrim($resource,'/')===rtrim(self::url(),'/');
+    }
+    private static function form($q,$action,$label,$host,$known,$local,$edit) {
+        nocache_headers();
+        header('Content-Type: text/html; charset=utf-8');
+        header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
+        header('X-Frame-Options: DENY');
+        header('Referrer-Policy: no-referrer');
+        $user=wp_get_current_user();
+        ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect <?php echo esc_html($label); ?></title><style>
+*{box-sizing:border-box}body{font:15px/1.55 Inter,'Segoe UI',sans-serif;color:#171927;background:#f6f7fb;margin:0;padding:6vh 16px}main{max-width:480px;margin:auto;background:#fff;border:1px solid #e2e5ed;border-radius:14px;padding:28px}
+h1{font-size:22px;line-height:1.3;margin:0 0 6px}p{margin:0 0 16px;color:#4f576b}b{color:#171927;overflow-wrap:anywhere}label{display:flex;gap:11px;border:1px solid #d5d9e4;border-radius:10px;padding:13px;margin:0 0 10px;cursor:pointer}
+label:has(:checked){border-color:#4f45f1;background:#f1f0ff}input{margin:4px 0 0;flex:none;accent-color:#4f45f1}label span{display:block;color:#4f576b;font-size:14px}label b{display:block}
+.warn{border:1px solid #e4b9bf;background:#fff4f5;border-radius:10px;padding:13px;margin-bottom:12px}.warn p{color:#8c2333;margin:0 0 10px}.warn label{background:#fff;margin:0}
+.row{display:flex;gap:10px;margin-top:20px}button{font:600 15px/1 inherit;font-family:inherit;padding:13px 18px;border-radius:9px;border:1px solid #d5d9e4;background:#fff;color:#171927;cursor:pointer}button.main{background:#4f45f1;border-color:#4f45f1;color:#fff;flex:1}
+button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offset:2px}small{display:block;margin-top:18px;color:#5d6579}</style></head><body><main>
+<h1>Connect <?php echo esc_html($label); ?> to this site?</h1>
+<p><b><?php echo esc_html(home_url('/')); ?></b><br>Signed in as <?php echo esc_html($user->display_name); ?>. After you allow it, the sign-in returns to <b><?php echo esc_html($local?'an app on this computer':$host); ?></b>.</p>
+<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+<input type="hidden" name="action" value="<?php echo esc_attr(self::CONSENT); ?>"><?php
+        wp_nonce_field($action,'_wpnonce',false);
+        foreach($q as $key=>$value)echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
+        if(!$known)echo '<div class="warn"><p>Raddito Flow does not know this address. Continue only if you started this connection yourself.</p><label><input type="checkbox" name="known" value="1" required><span>I started this and I know '.esc_html($host).'</span></label></div>';
+        elseif($local)echo '<p>Continue only if you just started this from an app on this computer.</p>';
+        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>Can build and change pages, sections, forms and global styles, publish pages and add images. Changes to a published page go live at once.</span></label>';
+        echo '<label><input type="radio" name="level" value="read"'.($edit?'':' checked').'><span><b>View only</b>Can read designs, menus, styles and the image list, drafts included. Cannot change anything.</span></label>';
+        ?><div class="row"><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></form>
+<small>It can never delete pages, install plugins, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</small>
+</main></body></html><?php
+        exit;
+    }
+
+    // ---- Tokens ----
+
+    private static function tokens(&$record,$key) {
+        $access=self::secret();$refresh=self::secret();
+        // Requests that are already on their way may still carry the previous token until it runs out.
+        $record['access']=array_slice(array_merge(array(array(hash('sha256',$access),time()+self::HOUR)),$record['access']??array()),0,3);
+        $record['refresh']=hash('sha256',$refresh);
+        $record['until']=time()+self::IDLE;
+        return array('access_token'=>'rfa.'.$key.'.'.$access,'token_type'=>'Bearer','expires_in'=>self::HOUR,'refresh_token'=>'rfr.'.$key.'.'.$refresh,'scope'=>$record['level']==='edit'?'read edit':'read');
+    }
+    private static function split($token,$kind) {
+        return is_string($token)&&preg_match('/^'.$kind.'\.([a-f0-9]{16})\.([A-Za-z0-9_-]{43})$/D',$token,$m)?array($m[1],hash('sha256',$m[2])):null;
+    }
+    public static function token($request) {
+        $body=$request->get_body_params()?:(array)$request->get_json_params();
+        $value=static function($key) use ($body){return is_string($body[$key]??null)?$body[$key]:'';};
+        if($value('resource')!==''&&!self::same($value('resource')))return self::refuse('invalid_target','This server only protects '.self::url());
+        $client=hash('sha256',$value('client_id'));
+        if($value('grant_type')==='authorization_code'){
+            $name=self::CODE.hash('sha256',$value('code'));
+            $found=self::read($name);
+            // Deleting comes first and succeeds only once, so a code can never be used twice.
+            if(!$found||!self::drop($name))return self::refuse('invalid_grant','The code is not valid or was already used.');
+            $code=$found[0];
+            $proof=rtrim(strtr(base64_encode(hash('sha256',$value('code_verifier'),true)),'+/','-_'),'=');
+            if($code['until']<time()||!hash_equals($code['client'],$client)||!hash_equals($code['redirect'],$value('redirect_uri'))||!hash_equals($code['challenge'],$proof))return self::refuse('invalid_grant','The code does not match this request.');
+            $key=bin2hex(random_bytes(8));
+            $record=array('user'=>$code['user'],'app'=>$code['app'],'client'=>$code['client'],'level'=>$code['level'],'made'=>time(),'used'=>0);
+            $tokens=self::tokens($record,$key);
+            if(!self::add(self::CONNECTION.$key,$record))return self::refuse('server_error','The connection could not be saved.',503);
+            return self::reply($tokens);
+        }
+        if($value('grant_type')!=='refresh_token')return self::refuse('unsupported_grant_type','Use authorization_code or refresh_token.');
+        $token=self::split($value('refresh_token'),'rfr');
+        // Another request may update the record at the same moment. Then it is read again.
+        for($try=0;$token&&$try<4;$try++){
+            $name=self::CONNECTION.$token[0];
+            $found=self::read($name);
+            if(!$found)break;
+            list($record,$raw)=$found;
+            if($record['until']<time()||!hash_equals($record['client'],$client))break;
+            if(!hash_equals($record['refresh'],$token[1])){
+                $old=$record['old']??null;
+                if(!$old||!hash_equals($old[0],$token[1]))break;
+                // The app may repeat a request whose answer got lost. Later use of an old token means that it was copied.
+                if($old[1]<time()-60){self::drop($name);break;}
+            }else $record['old']=array($record['refresh'],time());
+            $tokens=self::tokens($record,$token[0]);
+            if(self::swap($name,$raw,$record))return self::reply($tokens);
+        }
+        return self::refuse('invalid_grant','This connection has ended. Connect again.');
+    }
+    public static function revoke($request) {
+        $body=$request->get_body_params()?:(array)$request->get_json_params();
+        foreach(array('rfa','rfr') as $kind){
+            $token=self::split($body['token']??'',$kind);
+            $found=$token?self::read(self::CONNECTION.$token[0]):null;
+            if(!$found)continue;
+            $known=$kind==='rfr'?array($found[0]['refresh']):array_column($found[0]['access'],0);
+            foreach($known as $hash)if(hash_equals($hash,$token[1]))self::drop(self::CONNECTION.$token[0]);
+        }
+        // The standard asks for the same answer whether or not the token existed.
+        return self::reply(new stdClass());
+    }
+    private static function authenticate($request) {
+        if(!preg_match('/^Bearer\s+(\S+)$/iD',trim((string)$request->get_header('authorization')),$m))return array(null,false);
+        $token=self::split($m[1],'rfa');
+        $found=$token?self::read(self::CONNECTION.$token[0]):null;
+        if(!$found)return array(null,true);
+        list($record,$raw)=$found;
+        $valid=false;
+        foreach($record['access'] as $access)if(hash_equals($access[0],$token[1])&&$access[1]>=time())$valid=true;
+        if(!$valid||$record['until']<time())return array(null,true);
+        wp_set_current_user((int)$record['user']);
+        // Someone who is no longer an administrator loses the connection too.
+        if(!Raddito_Flow_Media_Guard_15::allowed()){
+            wp_set_current_user(0);
+            return array(null,true);
+        }
+        if($record['used']<time()-60){
+            $record['used']=time();
+            self::swap(self::CONNECTION.$token[0],$raw,$record);
+        }
+        return array($record,true);
+    }
+
+    // ---- MCP over Streamable HTTP ----
+    // Every request stands alone: there are no sessions and no open streams. Both the older versions
+    // with an initialize handshake and the 2026 version without one are answered.
+
+    private static function fault($id,$code,$text,$status=200,$data=null) {
+        $error=array('code'=>$code,'message'=>$text);
+        if($data!==null)$error['data']=$data;
+        return self::reply(array('jsonrpc'=>'2.0','id'=>$id,'error'=>$error),$status);
+    }
+    public static function mcp($request) {
+        list($connection,$sent)=self::authenticate($request);
+        if(!$connection){
+            $how='Bearer resource_metadata="'.self::url('resource').'", scope="read edit"'.($sent?', error="invalid_token"':'');
+            return self::reply(array('error'=>$sent?'invalid_token':'unauthorized','error_description'=>'Connect this site in your AI app first.'),401,array('WWW-Authenticate'=>$how));
+        }
+        if($request->get_method()!=='POST')return self::reply(array('error'=>'Use POST.'),405,array('Allow'=>'POST'));
+        if(strlen($request->get_body())>8388608)return self::fault(null,-32600,'The request is too large.',413);
+        $call=json_decode($request->get_body(),true);
+        if(!is_array($call)||($call['jsonrpc']??'')!=='2.0')return self::fault(null,-32700,'Send one JSON-RPC 2.0 message.',400);
+        // Notifications and answers need no reply.
+        if(!isset($call['method'])||!array_key_exists('id',$call))return self::reply(null,202);
+        $id=is_string($call['id'])||is_int($call['id'])?$call['id']:null;
+        $method=is_string($call['method'])?$call['method']:'';
+        $params=is_array($call['params']??null)?$call['params']:array();
+        $header=(string)$request->get_header('mcp_protocol_version');
+        $version=$params['_meta']['io.modelcontextprotocol/protocolVersion']??null;
+        $modern=$version!==null||$header===self::MODERN;
+        $asked=$version!==null?$version:$header;
+        if($asked!==''&&$asked!==self::MODERN&&!in_array($asked,self::LEGACY,true)){
+            return self::fault($id,-32022,'Unsupported protocol version',400,array('supported'=>array_merge(array(self::MODERN),self::LEGACY),'requested'=>$asked));
+        }
+        if($modern){
+            $name=(string)$request->get_header('mcp_name');
+            if(preg_match('/^=\?base64\?(.*)\?=$/D',$name,$m))$name=(string)base64_decode($m[1]);
+            if($version!==$header||$request->get_header('mcp_method')!==$method||($method==='tools/call'&&$name!==($params['name']??null)))return self::fault($id,-32020,'The MCP headers do not match the request body.',400);
+        }
+        $about=array('name'=>'raddito-flow','title'=>'Raddito Flow','version'=>get_file_data(__DIR__.'/raddito-flow-guard.php',array('v'=>'Version'))['v']);
+        $edit=$connection['level']==='edit';
+        switch($method){
+            case 'initialize':
+                $wanted=$params['protocolVersion']??'';
+                $result=array('protocolVersion'=>in_array($wanted,self::LEGACY,true)?$wanted:self::LEGACY[0],'capabilities'=>array('tools'=>new stdClass()),'serverInfo'=>$about,'instructions'=>Raddito_Flow_AI_Tools::GUIDE);
+                break;
+            case 'server/discover':
+                $result=array('supportedVersions'=>array_merge(array(self::MODERN),self::LEGACY),'capabilities'=>array('tools'=>new stdClass()),'instructions'=>Raddito_Flow_AI_Tools::GUIDE,'ttlMs'=>300000,'cacheScope'=>'private');
+                break;
+            case 'ping':
+                $result=array();
+                break;
+            case 'tools/list':
+                $result=array('tools'=>Raddito_Flow_AI_Tools::listing($edit));
+                if($modern)$result+=array('ttlMs'=>300000,'cacheScope'=>'private');
+                break;
+            case 'tools/call':
+                $name=is_string($params['name']??null)?$params['name']:'';
+                if(!Raddito_Flow_AI_Tools::known($name))return self::fault($id,-32602,'Unknown tool.');
+                $result=Raddito_Flow_AI_Tools::call($name,is_array($params['arguments']??null)?$params['arguments']:array(),$connection);
+                break;
+            default:
+                return self::fault($id,-32601,'Method not found',$modern?404:200);
+        }
+        if($modern)$result+=array('resultType'=>'complete','_meta'=>array('io.modelcontextprotocol/serverInfo'=>$about));
+        return self::reply(array('jsonrpc'=>'2.0','id'=>$id,'result'=>$result?:new stdClass()));
+    }
+}
+add_action('init',array('Raddito_Flow_AI','discovery'),0);
+add_action('rest_api_init',array('Raddito_Flow_AI','routes'));
+add_filter('rest_authentication_errors',array('Raddito_Flow_AI','open'),999);
+add_action('admin_post_'.Raddito_Flow_AI::CONSENT,array('Raddito_Flow_AI','consent'));
+add_action('admin_post_nopriv_'.Raddito_Flow_AI::CONSENT,array('Raddito_Flow_AI','consent'));
+add_action('profile_update',array('Raddito_Flow_AI','password'),10,2);
+add_action('after_password_reset',static function($user){Raddito_Flow_AI::disconnect_user($user->ID);});
+add_action('deleted_user',static function($user){Raddito_Flow_AI::disconnect_user((int)$user);});

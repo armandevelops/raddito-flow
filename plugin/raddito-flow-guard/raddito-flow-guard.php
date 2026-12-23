@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
- * Description: Compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.0.0
+ * Description: Compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
+ * Version: 2.2.0
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -1013,3 +1013,7 @@ add_action('rest_api_init',array('Raddito_Flow_Kit_Prep','routes'));
 add_action('admin_menu',array('Raddito_Flow_Screen','menu'));
 add_action('admin_post_'.Raddito_Flow_Screen::SLUG,array('Raddito_Flow_Screen','app'));
 add_filter('plugin_action_links_'.plugin_basename(__FILE__),array('Raddito_Flow_Screen','link'));
+
+// The AI connection. It stays off until an administrator turns it on.
+foreach(array('connect','tools','screen') as $part)require_once __DIR__.'/ai-'.$part.'.php';
+unset($part);
