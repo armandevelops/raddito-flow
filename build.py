@@ -17,7 +17,9 @@ version = header('Version')
 # A fixed date keeps the ZIP identical when the plugin has not changed.
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, 'w') as z:
-    for name in (f'{SLUG}.php', 'app.html'):
+    # The main file comes first, then the other parts of the plugin.
+    names = sorted(p.name for p in (ROOT / 'plugin' / SLUG).iterdir() if p.suffix in ('.php', '.html') and p.stem != SLUG)
+    for name in [f'{SLUG}.php', *names]:
         info = zipfile.ZipInfo(f'{SLUG}/{name}', (2026, 1, 1, 0, 0, 0))
         info.compress_type = zipfile.ZIP_DEFLATED
         info.external_attr = 0o644 << 16
