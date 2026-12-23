@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow Media Guard
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Checks this site's image references for Raddito Flow. Only authorized administrators can review, trash and restore images, or permanently delete images already in Flow Trash. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 1.2.2
+ * Version: 1.3.0
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -16,6 +16,11 @@ defined('ABSPATH') || exit;
 final class Raddito_Flow_Media_Guard_15 {
     const MARK = '_rf15_trashed';
     const API = 'raddito-flow/v1';
+    // Storage outside core tables that the scan reads. Everything else is reported by unchecked().
+    const BUILDER = '/^(?:elementor|envato|kit_|template|e_templates|e_kit|jeg_|metform|revslider|layerslider|slider|smartslider|jet_|et_builder|bricks|acf_|wpml_|wpr_|wpforms|wpcode|snippets)/i';
+    // Written out, because plugins can add their own tables to the list that WordPress keeps.
+    const CORE = array('posts','postmeta','comments','commentmeta','options','links','terms','termmeta','term_taxonomy','term_relationships','users','usermeta',
+        'blogs','blogmeta','signups','site','sitemeta','registration_log','blog_versions','sitecategories','categories','post2cat','link2cat');
     private $rows = array();
     private $names = array();
     private $size = 0;
@@ -228,7 +233,7 @@ final class Raddito_Flow_Media_Guard_15 {
         if (!$tables) self::stop('Unable to enumerate builder storage.');
         foreach ($tables as $row) {
             $t=(string)reset($row);
-            if(strpos($t,$wpdb->prefix)!==0 || !preg_match('/^(?:elementor|envato|kit_|template|e_templates|e_kit|jeg_|metform|revslider|layerslider|slider|smartslider|jet_|et_builder|bricks|acf_|wpml_|wpr_|wpforms|wpcode|snippets)/i',substr($t,strlen($wpdb->prefix))))continue;
+            if(strpos($t,$wpdb->prefix)!==0 || !preg_match(self::BUILDER,substr($t,strlen($wpdb->prefix))))continue;
             if(!preg_match('/^[a-z0-9_]+$/iD',$t)) self::stop();
             $columns=$this->query("SHOW COLUMNS FROM `$t`");
             if(!$columns)self::stop();
@@ -248,6 +253,94 @@ final class Raddito_Flow_Media_Guard_15 {
                 $offset+=count($rows);
             }while(count($rows)===50);
         }
+    }
+    // Lists plugin tables that hold data but were not read, grouped by the plugin they seem to belong to.
+    // It only informs the user, so a problem here never changes or blocks the scan itself.
+    private function unchecked() {
+        global $wpdb;
+        $all=array();
+        foreach($this->query('SHOW TABLES') as $row)$all[]=(string)reset($row);
+        // Other WordPress sites can share this database under a longer prefix. Their tables are not this site's data.
+        $others=array();
+        foreach($all as $t){
+            if(substr($t,-7)!=='options')continue;
+            $p=substr($t,0,-7);
+            if($p!==$wpdb->prefix&&$p!==$wpdb->base_prefix&&strpos($p,$wpdb->base_prefix)===0&&in_array($p.'posts',$all,true)&&in_array($p.'postmeta',$all,true))$others[]=$p;
+        }
+        $found=array();
+        $quiet=$wpdb->suppress_errors(true);
+        foreach($all as $t){
+            $own=strpos($t,$wpdb->prefix)===0;
+            if(!$own&&strpos($t,$wpdb->base_prefix)!==0)continue;
+            foreach($others as $p)if(strpos($t,$p)===0&&strlen($p)>($own?strlen($wpdb->prefix):0))continue 2;
+            $name=substr($t,strlen($own?$wpdb->prefix:$wpdb->base_prefix));
+            if($name===''||in_array(strtolower($name),self::CORE,true)||($own&&preg_match(self::BUILDER,$name)))continue;
+            // An empty table hides nothing. One that cannot be read is listed.
+            if(preg_match('/^[a-z0-9_]+$/iD',$t)){
+                $any=$wpdb->get_results("SELECT 1 FROM `$t` LIMIT 1",ARRAY_A);
+                if(!$wpdb->last_error&&!$any)continue;
+            }
+            $found[]=$name;
+        }
+        $wpdb->suppress_errors($quiet);
+        if(!$found)return array();
+        $groups=array();
+        foreach($this->owners($found) as $table=>$plugin)$groups[$plugin][]=(string)$table;
+        ksort($groups,SORT_NATURAL|SORT_FLAG_CASE);
+        if(isset($groups[''])){$rest=$groups[''];unset($groups['']);$groups['']=$rest;}
+        $out=array();
+        foreach($groups as $plugin=>$tables)$out[]=array('plugin'=>(string)$plugin,'tables'=>$tables);
+        return $out;
+    }
+    // Finds the plugin behind each table, by its name first and then by the plugin's own code. '' means not identified.
+    private function owners($tables) {
+        require_once ABSPATH.'wp-admin/includes/plugin.php';
+        $owner=array_fill_keys($tables,'');
+        $plugins=array();
+        foreach(get_plugins() as $file=>$data){
+            if($file===plugin_basename(__FILE__))continue;
+            $slug=dirname($file)==='.'?basename($file,'.php'):dirname($file);
+            $plugins[$file]=array('title'=>trim(wp_strip_all_tags($data['Name']))?:$slug,'keys'=>array_unique(array($slug,(string)$data['TextDomain'])));
+        }
+        $length=array_fill_keys($tables,0);
+        foreach($tables as $t){
+            foreach($plugins as $plugin)foreach($plugin['keys'] as $key){
+                $key=strtolower(str_replace('-','_',$key));
+                if(strlen($key)>3&&strlen($key)>$length[$t]&&strpos(strtolower($t).'_',$key.'_')===0){
+                    $length[$t]=strlen($key);$owner[$t]=$plugin['title'];
+                }
+            }
+        }
+        $left=array();
+        foreach($tables as $t)if($owner[$t]==='')$left[strtolower($t)]=$t;
+        if(!$left)return $owner;
+        $quoted=array_map(static function($t){return preg_quote((string)$t,'~');},array_keys($left));
+        $re='~(?<![a-z0-9_])(?:'.implode('|',$quoted).')(?![a-z0-9_])~i';
+        $made=array();$named=array();$end=microtime(true)+5;
+        foreach($plugins as $file=>$plugin){
+            try{
+                $path=WP_PLUGIN_DIR.'/'.$file;
+                $files=dirname($file)==='.'?array(new SplFileInfo($path)):new RecursiveIteratorIterator(new RecursiveDirectoryIterator(dirname($path),FilesystemIterator::SKIP_DOTS));
+                foreach($files as $entry){
+                    // Without enough time a table is shown by its own name instead.
+                    if(microtime(true)>$end)break 2;
+                    if(!$entry->isFile()||strtolower($entry->getExtension())!=='php'||!$entry->isReadable()||$entry->getSize()>2097152)continue;
+                    $code=(string)file_get_contents($entry->getPathname());
+                    if(!preg_match_all($re,$code,$hits))continue;
+                    $creates=stripos($code,'create table')!==false;
+                    foreach(array_unique(array_map('strtolower',$hits[0])) as $t){
+                        $named[$t][$plugin['title']]=true;
+                        if($creates)$made[$t][$plugin['title']]=true;
+                    }
+                }
+            }catch(Exception $ex){continue;}
+        }
+        foreach($left as $key=>$t){
+            // Several plugins can ship the same library. A mere mention counts only when it is the only one.
+            if(!empty($made[$key]))$owner[$t]=implode(' or ',array_slice(array_keys($made[$key]),0,3));
+            elseif(count($named[$key]??array())===1)$owner[$t]=(string)key($named[$key]);
+        }
+        return $owner;
     }
     private function styles() {
         $uploads=wp_get_upload_dir();
@@ -353,6 +446,9 @@ final class Raddito_Flow_Media_Guard_15 {
             $this->budget();
             $proof=self::proof($op,$list,$issued);
             $info=array('protocol'=>1,'site'=>home_url('/'),'blog'=>(int)get_current_blog_id(),'days'=>$days,'purge'=>true);
+            if($action==='scan'){
+                try{$info['unchecked']=$this->unchecked();}catch(Throwable $ex){$info['unchecked']=null;}
+            }
             if(!$write)return self::reply($info+array('items'=>array_values($list),'issued'=>$issued,'proof'=>$proof));
             if(!hash_equals($proof,$body['proof']))self::stop('The site or image list changed. Review a fresh scan.');
             $allowed=array();

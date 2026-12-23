@@ -1,1 +1,1 @@
-Adds the author and project links. No change to scanning or cleanup.
+Each scan now also lists the plugins whose own tables were not checked, so you know where the result is uncertain. No change to which images are protected.
