@@ -1,5 +1,6 @@
 # Raddito Flow
 
+- **Site setup:** prepare a new site in five steps: WordPress basics with Hello Elementor, Elementor, Jeg Kit and MetForm, Elementor global colors and fonts, pages, menus, and a check. Every change is shown before it is made.
 - **Compressor:** compress PNG, JPG and WebP images in your browser, then add them to the site or save them.
 - **Media cleanup:** find images the site does not use, move them to Trash, restore them or delete them. No tool can detect every use of an image, so keep a backup and review the list.
 - **Template export:** copy finished Elementor pages, headers, footers and forms into the [Envato Template Kit Export](https://wordpress.org/plugins/template-kit-export/) plugin, with template types, screenshots and image sources. The original designs are only read. It needs Elementor and the Envato plugin, and it does not export the final ZIP.

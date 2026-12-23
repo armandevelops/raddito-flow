@@ -1,8 +1,8 @@
 {
-  "version": "2.0.0",
-  "sha256": "80f2bc4718a0a7066cc812dd176bf1049850a458348e038a8c46705b0bd6eccd",
+  "version": "2.2.1",
+  "sha256": "c879e40ab8a31a0f1cfaff382ed67f39e158509db6b0f8fb0f471e7edf1824e4",
   "requires": "6.2",
   "requires_php": "7.4",
   "tested": "7.2",
-  "changes": "Raddito Flow is now one plugin. The compressor, uploads and media cleanup open from Raddito Flow in the admin menu, with no separate page or Application Password. New: Template export copies finished Elementor designs into Envato Template Kit, matches screenshots and fills in image sources."
+  "changes": "New AI connection: Claude, ChatGPT, Muse and OpenCode can build and change Elementor pages over MCP. It is off until you turn it on under Raddito Flow \u2192 AI connection, and you approve and disconnect each app yourself.\nNew Site setup: WordPress basics, Elementor global styles, pages, menus and a setup check, with a preview before anything changes.\nRaddito Flow is now one plugin. The compressor, uploads and media cleanup open from Raddito Flow in the admin menu, with no separate page or Application Password. New: Template export copies finished Elementor designs into Envato Template Kit, matches screenshots and fills in image sources."
 }

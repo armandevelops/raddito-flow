@@ -2,6 +2,7 @@
 
 A WordPress plugin for people who build Elementor sites and template kits. Made by [Arman Ahmed](https://github.com/armandevelops).
 
+- **Site setup:** prepare a new site in five steps: WordPress basics with Hello Elementor, Elementor, Jeg Kit and MetForm, Elementor global colors and fonts, pages, menus, and a check. Every change is shown before it is made. Raddito Flow asks WordPress.org for the theme and plugins only when you apply that step.
 - **Compressor:** compress PNG, JPG and WebP images in your browser, then add them to the site or save them.
 - **Media cleanup:** find images the site does not use, move them to Trash, restore them or delete them. No tool can detect every use of an image, so keep a backup and review the list.
 - **Template export:** copy finished Elementor pages, headers, footers and forms into the [Envato Template Kit Export](https://wordpress.org/plugins/template-kit-export/) plugin, with template types, screenshots and image sources. The original designs are only read. It needs Elementor and the Envato plugin, and it does not export the final ZIP.
@@ -33,6 +34,6 @@ If Raddito Flow Media Guard is already installed, this version replaces it. The 
 
 Everything on `main` is live on every site that has auto-updates on.
 
-1. Edit the files in `plugin/raddito-flow-guard/`. `raddito-flow-guard.php` works inside the site and `app.html` holds the screens. The AI connection is in `ai-connect.php` (sign-in and MCP), `ai-tools.php` (what an AI app may do) and `ai-screen.php`.
+1. Edit the files in `plugin/raddito-flow-guard/`. `raddito-flow-guard.php` and `setup.php` work inside the site and `app.html` holds the screens. The AI connection is in `ai-connect.php` (sign-in and MCP), `ai-tools.php` (what an AI app may do) and `ai-screen.php`.
 2. Raise `Version` in the PHP file and update `plugin/changes.txt`. Test with a current WordPress and note that version in `plugin/tested.txt`.
 3. Run `python3 build.py`, check the result, then commit and push. Do not edit `docs/` by hand, and keep the old ZIP files. Never add logins or backup files to this repository.

@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
- * Description: Compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.2.0
+ * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
+ * Version: 2.2.1
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -12,6 +12,7 @@
  * License: GPL-2.0-or-later
  */
 defined('ABSPATH') || exit;
+require_once __DIR__.'/setup.php';
 
 final class Raddito_Flow_Media_Guard_15 {
     const MARK = '_rf15_trashed';
@@ -503,18 +504,20 @@ final class Raddito_Flow_Kit_Prep {
             register_rest_route(Raddito_Flow_Media_Guard_15::API,'/'.$path,array(
                 'methods'=>$route[0],'permission_callback'=>array('Raddito_Flow_Media_Guard_15','allowed'),
                 'callback'=>static function ($request) use ($route) {
-                    return self::answer($route[1],$request);
+                    return self::answer(static function ($body) use ($route) {return self::{$route[1]}($body);},$request);
                 }
             ));
         }
     }
-    private static function answer($action,$request) {
+    // Runs one request and gives every answer the same shape. $changes is false for a POST that only reads.
+    public static function answer($run,$request,$changes=true) {
         try{
+            $body=array();
             if($request->get_method()==='POST'){
                 $body=$request->get_json_params();
-                if(!is_array($body)||($body['confirmed']??false)!==true)self::stop('This change was not confirmed.',400);
-                $data=self::$action($body);
-            }else $data=self::$action();
+                if(!is_array($body)||$changes&&($body['confirmed']??false)!==true)self::stop('This change was not confirmed.',400);
+            }
+            $data=$run($body);
             $response=new WP_REST_Response(array('protocol'=>1,'site'=>home_url('/'),'blog'=>(int)get_current_blog_id())+$data,200);
             $response->header('Cache-Control','private, no-store, max-age=0');
             return $response;

@@ -361,6 +361,81 @@ label.mediaChoice{cursor:pointer}
  .kitItem{padding:13px;gap:10px}
  .kitNote{margin:13px 13px 0}
 }
+/* Site setup */
+.steps{display:flex;gap:4px;background:#eceef5;border-radius:11px;padding:4px;margin-bottom:18px;overflow-x:auto}
+.steps button{flex:1;justify-content:center;min-height:38px;padding:0 12px;border-radius:8px;font-size:13px;color:#555d73;white-space:nowrap}
+.steps button b{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#dcdfea;font-size:11px;font-weight:650}
+.steps button[aria-selected=true]{background:#fff;color:var(--accent);box-shadow:0 1px 4px #14172d1a}
+.steps button[aria-selected=true] b{background:var(--light)}
+.setupForm{padding:4px 20px 20px}
+.setupForm h3{margin:22px 0 10px;font-size:14px;font-weight:650;letter-spacing:-.2px}
+.setupForm>.hint{margin:0 0 12px;line-height:1.55}
+.setupForm>.hint:first-child{margin-top:16px}
+.setupForm code{background:var(--light);color:var(--accent);border-radius:4px;padding:1px 5px;font-size:12px}
+.setupForm .text{margin-top:12px;font-size:12.5px;color:var(--accent)}
+.setupForm .text svg{width:14px;height:14px}
+.setupForm .option{font-weight:500}
+.setupList{margin:0;padding-left:18px;font-size:13px;line-height:1.6;color:#4b5269}
+.setupList li+li{margin-top:5px}
+.fields{display:grid;gap:12px;align-items:end}
+.fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}.fields.three{grid-template-columns:repeat(3,minmax(0,1fr))}.fields.four{grid-template-columns:repeat(4,minmax(0,1fr))}
+.fields.narrow{max-width:360px;margin-top:14px}
+.fields+.fields{margin-top:12px}
+.setupForm .fields label,.menuCard label{display:block;margin:0;font-size:11.5px;font-weight:500;color:var(--sub);min-width:0}
+.setupForm input:not([type=checkbox]):not([type=color]),.setupForm select,.setupForm textarea{width:100%;min-width:0;height:36px;margin-top:4px;font-size:12.5px;border:1px solid #d9dce7;border-radius:8px;background:#fff;padding:0 9px;color:var(--ink)}
+.setupForm select{appearance:auto;padding:0 5px}
+.setupForm textarea{height:auto;display:block;padding:11px 12px;font:12.5px/1.75 ui-monospace,Consolas,monospace;resize:vertical;margin-bottom:12px}
+.setupForm :is(input,select,textarea):focus-visible{outline:2px solid #b2adfa;outline-offset:0}
+.paint{display:grid;grid-template-columns:30px minmax(0,1fr);gap:6px;margin-top:4px}
+.paint input[type=color]{width:30px;height:36px;padding:2px;border:1px solid #d9dce7;border-radius:8px;background:#fff;cursor:pointer}
+.paint.none input[type=color]{opacity:.35}
+.setupForm .paint input:not([type=checkbox]):not([type=color]){margin:0}
+.extraRow{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 34px;gap:12px;align-items:end;margin-top:12px;max-width:440px}
+.extraRow .icon,.fontRow .icon{height:36px;width:30px;color:var(--sub)}
+.extraRow .icon svg,.fontRow .icon svg{width:15px;height:15px}
+.fontRow{display:grid;grid-template-columns:76px minmax(96px,1fr) 104px 54px 54px 60px 64px 92px 24px;gap:7px;align-items:center;padding:5px 0}
+.fontRow>strong{font-size:12.5px;font-weight:620}
+.setupForm .fontRow input:not([type=checkbox]):not([type=color]),.setupForm .fontRow select{margin:0;padding:0 7px}.setupForm .fontRow select{padding:0 3px}
+.fontHead{font-size:11px;color:var(--sub);padding-bottom:2px}
+.menuCard{border-top:1px solid var(--line);padding:16px 0 4px}
+.menuCard:first-child{border-top:0;padding-top:0}
+.menuCard textarea{margin-top:10px}
+.menuCard .option{margin:0 0 12px}
+#planRows h3,#checkRows h3{margin:0;padding:17px 20px 7px;font-size:12px;font-weight:640;color:var(--sub)}
+.planItem{display:grid;grid-template-columns:18px minmax(0,1fr);gap:13px;padding:12px 20px;border-top:1px solid #eef0f6;margin:0;font-weight:400;cursor:pointer}
+.planItem.fixed{cursor:default}
+.planItem>input[type=checkbox]{appearance:auto;accent-color:var(--accent);width:16px;height:16px;margin:2px 0 0;padding:0;cursor:pointer}
+.planItem>i svg{width:16px;height:16px}
+.planItem>i{color:#9298ae}
+.planItem.good>i{color:var(--green)}.planItem.bad>i{color:#b3560c}
+.planItem strong{display:block;font-size:13px;font-weight:620;line-height:1.4;overflow-wrap:anywhere}
+.planItem small{display:block;font-size:12px;line-height:1.55;color:var(--sub);margin-top:3px;white-space:pre-line;overflow-wrap:anywhere;letter-spacing:0}
+.planItem small.next{color:var(--ink)}
+.planItem small.warn{color:#99450a}
+.planItem>div{min-width:0}
+.planLine{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr) 14px minmax(0,8fr);gap:10px;align-items:start}
+.planLine small{margin:0;line-height:1.5}
+.planLine>i svg{width:13px;height:13px;margin-top:3px;color:#9298ae}
+#planPanel details{border-top:1px solid var(--line);padding:14px 20px}
+#planPanel summary{cursor:pointer;font-size:12.5px;font-weight:570}
+#planPanel details p{font-size:12px;line-height:1.7;margin-top:8px}
+#planNone,#checkEmpty{padding:34px 20px;text-align:center;font-size:13px}
+#setupResult .kitNote:last-child{margin-bottom:16px}
+#setupPreview,#setupApply{width:100%;white-space:normal}
+#setupApply{margin-top:15px}
+@media(min-width:861px){#setup aside{position:sticky;top:18px}}
+@media(max-width:1180px){
+ .fontHead{display:none}
+ .fontRow{grid-template-columns:repeat(4,minmax(0,1fr));padding:12px 0;border-top:1px solid #eef0f6}
+ .fontRow>strong,.fontRow>.fontTitle{grid-column:1/3}.fontRow>.family{grid-column:3/5}
+}
+@media(max-width:700px){
+ .fields.three,.fields.four{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .steps button{flex:none}.steps button b{display:none}
+ .setupForm{padding:2px 13px 16px}
+ .planItem{padding:12px 13px}.planLine{grid-template-columns:minmax(0,1fr) 14px minmax(0,1fr)}.planLine strong{grid-column:1/-1}
+}
+@media(max-width:430px){.fields.three,.fields.two{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
@@ -368,7 +443,8 @@ label.mediaChoice{cursor:pointer}
 <noscript>Turn on JavaScript to use Raddito Flow.</noscript>
 <header><div class="bar">
 <div class="brand"><svg role="img" aria-label="Raddito" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 766 136" fill="none"><path d="M244.47 52.6012C244.47 41.2512 240.42 32.0213 232.32 24.9213C224.21 17.8213 213.48 14.2812 200.12 14.2812H161.81C160.14 14.2812 158.78 15.6313 158.78 17.3113V130.821C158.78 132.491 160.13 133.851 161.81 133.851H183.08C184.75 133.851 186.11 132.501 186.11 130.821V95.3612C186.11 93.6912 187.46 92.3313 189.14 92.3313H192.77C193.81 92.3313 194.78 92.8712 195.34 93.7512L219.46 132.411C220.01 133.301 220.98 133.831 222.03 133.831H247.37C249.78 133.831 251.22 131.151 249.9 129.141L224.55 90.7512C223.59 89.2912 224.04 87.2813 225.59 86.4613C238.18 79.7313 244.48 68.4413 244.48 52.5913L244.47 52.6012ZM199.05 70.1613H189.13C187.46 70.1613 186.1 68.8112 186.1 67.1312V39.4812C186.1 37.8112 187.45 36.4513 189.13 36.4513H199.59C204.91 36.4513 209.11 37.9013 212.19 40.8013C215.26 43.7013 216.8 47.6912 216.8 52.7712C216.8 64.3612 210.89 70.1613 199.06 70.1613H199.05Z" fill="#141414"></path><path d="M294.73 42.3108C282.28 42.3108 272.55 44.0608 265.54 47.5408C264.6 48.0108 264.04 49.0008 264.04 50.0508V66.6808C264.04 68.8008 266.29 70.1307 268.16 69.1307C275.28 65.3207 282.9 63.4208 291.01 63.4208C301.06 63.4208 306.09 67.2108 306.09 74.7708V78.1708C306.09 79.7208 304.83 80.9807 303.28 80.9807H294.73C282.31 80.9807 272.94 83.3808 266.61 88.1708C260.28 92.9608 257.12 99.6708 257.12 108.301C257.12 115.751 259.57 121.961 264.48 126.921C269.39 131.891 276.22 134.371 284.97 134.371C292.57 134.371 298.46 132.571 302.63 128.981C304.48 127.391 307.32 128.591 307.32 131.031C307.32 132.581 308.58 133.841 310.13 133.841H329.89C331.44 133.841 332.7 132.581 332.7 131.031V76.1808C332.7 64.5908 329.56 56.0508 323.3 50.5508C317.03 45.0508 307.51 42.3008 294.74 42.3008L294.73 42.3108ZM306.08 103.511C306.08 107.411 305.07 110.491 303.06 112.731C301.05 114.981 298.21 116.101 294.55 116.101C287.57 116.101 284.08 113.081 284.08 107.051C284.08 104.091 285.26 101.671 287.63 99.7808C290 97.8908 293.37 96.9408 297.74 96.9408H303.27C304.82 96.9408 306.08 98.2007 306.08 99.7507V103.511Z" fill="#141414"></path><path d="M413.4 48.9497C413.4 51.6097 410.161 53.0996 408.271 51.2296C402.621 45.6396 395.4 42.8496 386.62 42.8496C375.38 42.8496 366.101 46.9297 358.771 55.0897C351.431 63.2497 347.771 74.4296 347.771 88.6196C347.771 101.28 351.291 112.16 358.321 121.26C365.361 130.37 374.73 134.92 386.44 134.92C395.35 134.92 402.62 132.12 408.24 126.52C410.15 124.62 413.4 125.94 413.4 128.64V130.83C413.4 132.5 414.75 133.86 416.43 133.86H436.281C437.951 133.86 439.311 132.51 439.311 130.83V11.4597C439.311 9.78972 437.961 8.42969 436.281 8.42969H416.43C414.76 8.42969 413.4 9.77972 413.4 11.4597V48.9497ZM401.771 111.69C401.521 111.84 401.23 111.97 400.94 112.06C392.17 114.76 385.08 112.95 379.69 106.62C375.9 102.19 374.01 96.3597 374.01 89.1497C374.01 81.3397 375.87 75.2496 379.6 70.8796C383.33 66.5096 387.91 64.3197 393.35 64.3197C398.79 64.3197 403.49 66.3897 407.45 70.5297C411.41 74.6697 413.39 80.4697 413.39 87.9097C413.39 99.0897 409.51 107.01 401.76 111.7L401.771 111.69Z" fill="#141414"></path><path d="M521.04 48.9497C521.04 51.6097 517.8 53.0996 515.91 51.2296C510.26 45.6396 503.04 42.8496 494.26 42.8496C483.02 42.8496 473.74 46.9297 466.41 55.0897C459.07 63.2497 455.41 74.4296 455.41 88.6196C455.41 101.28 458.93 112.16 465.96 121.26C473 130.37 482.37 134.92 494.08 134.92C502.99 134.92 510.26 132.12 515.88 126.52C517.79 124.62 521.04 125.94 521.04 128.64V130.83C521.04 132.5 522.39 133.86 524.07 133.86H543.92C545.59 133.86 546.95 132.51 546.95 130.83V11.4597C546.95 9.78972 545.6 8.42969 543.92 8.42969H524.07C522.4 8.42969 521.04 9.77972 521.04 11.4597V48.9497ZM509.41 111.69C509.16 111.84 508.87 111.97 508.58 112.06C499.81 114.76 492.73 112.94 487.33 106.62C483.54 102.19 481.65 96.3597 481.65 89.1497C481.65 81.3397 483.51 75.2496 487.24 70.8796C490.97 66.5096 495.55 64.3197 500.99 64.3197C506.43 64.3197 511.13 66.3897 515.09 70.5297C519.05 74.6697 521.03 80.4697 521.03 87.9097C521.03 99.0897 517.15 107.01 509.4 111.7L509.41 111.69Z" fill="#141414"></path><path d="M588.61 43.9102H568.77C567.097 43.9102 565.74 45.2668 565.74 46.9402V130.82C565.74 132.494 567.097 133.85 568.77 133.85H588.61C590.284 133.85 591.64 132.494 591.64 130.82V46.9402C591.64 45.2668 590.284 43.9102 588.61 43.9102Z" fill="#141414"></path><path d="M646.89 111.499C645.06 109.849 644.14 107.419 644.14 104.229V62.8894H662.05C663.72 62.8894 665.08 61.5394 665.08 59.8594V46.9294C665.08 45.2594 663.73 43.8994 662.05 43.8994H644.14V25.6394C644.14 23.9694 642.79 22.6094 641.11 22.6094H621.26C619.59 22.6094 618.23 23.9594 618.23 25.6394V43.8994H608.31C606.64 43.8994 605.28 45.2494 605.28 46.9294V59.8594C605.28 61.5294 606.63 62.8894 608.31 62.8894H618.23V104.049C618.23 121.019 632.03 134.759 649 134.739C655.27 134.739 660.44 134.059 664.53 132.709C665.79 132.289 666.66 131.139 666.66 129.809V115.329C666.66 113.259 664.6 111.729 662.67 112.469C660.03 113.479 657.16 113.989 654.06 113.989C650.96 113.989 648.71 113.159 646.87 111.499H646.89Z" fill="#141414"></path><path d="M751.81 55.4384C744.12 46.8084 733.3 42.4883 719.35 42.4883C705.4 42.4883 695.28 46.9483 687.24 55.8783C679.2 64.8083 675.18 76.1883 675.18 90.0283C675.18 103.868 679.02 114.128 686.71 122.578C694.4 131.038 705.27 135.258 719.35 135.258C733.43 135.258 743.98 130.858 751.73 122.048C759.47 113.238 763.35 102.028 763.35 88.4283C763.35 74.8283 759.51 64.0683 751.82 55.4283L751.81 55.4384ZM732.21 108.038C729.43 112.828 725.2 115.218 719.52 115.218C713.84 115.218 709.38 112.768 706.48 107.858C703.58 102.948 702.13 96.6484 702.13 88.9584C702.13 81.2684 703.55 75.0083 706.39 70.1583C709.23 65.3083 713.49 62.8883 719.16 62.8883C730.63 62.8883 736.37 71.6984 736.37 89.3184C736.37 97.0084 734.98 103.248 732.2 108.038H732.21Z" fill="#141414"></path><path d="M29.2 73.3906H21.1799C9.48254 73.3906 0 82.8733 0 94.5707V114.091C0 125.788 9.48254 135.271 21.1799 135.271H29.2C40.8973 135.271 50.3799 125.788 50.3799 114.091V94.5707C50.3799 82.8733 40.8973 73.3906 29.2 73.3906Z" fill="#4F45F1"></path><path d="M77.99 73.3906H96.54C121.8 73.3906 142.32 93.9007 142.32 119.171C142.32 128.061 135.1 135.281 126.21 135.281H77.99C69.1 135.281 61.8799 128.061 61.8799 119.171V89.5006C61.8799 80.6106 69.1 73.3906 77.99 73.3906Z" fill="#4F45F1"></path><path d="M121.13 0H21.1799C9.48254 0 0 9.48266 0 21.1801V40.7001C0 52.3975 9.48254 61.88 21.1799 61.88H121.13C132.827 61.88 142.31 52.3975 142.31 40.7001V21.1801C142.31 9.48266 132.827 0 121.13 0Z" fill="#4F45F1"></path><path d="M578.36 36.5105C586.031 36.5105 592.25 30.2917 592.25 22.6205C592.25 14.9492 586.031 8.73047 578.36 8.73047C570.688 8.73047 564.47 14.9492 564.47 22.6205C564.47 30.2917 570.688 36.5105 578.36 36.5105Z" fill="#4F45F1"></path></svg><span class="appName">Flow</span></div>
-<nav><button data-page="compressor" class="active"><i data-i="images"></i>Compressor</button>
+<nav><button data-page="setup"><i data-i="settings-2"></i>Site setup</button>
+<button data-page="compressor" class="active"><i data-i="images"></i>Compressor</button>
 <button data-page="cleanup"><i data-i="trash-2"></i>Media cleanup</button>
 <button data-page="kit"><i data-i="layers-2"></i>Template export</button>
 </nav>
@@ -496,6 +572,75 @@ label.mediaChoice{cursor:pointer}
   </aside>
  </div>
 </section>
+<section id="setup" hidden>
+ <div class="intro"><div><h1>Site setup</h1><p>Set up WordPress, global styles, pages and menus. You see every change before it is made.</p></div></div>
+ <div class="steps" role="tablist" aria-label="Setup steps">
+  <button role="tab" data-step="site"><b>1</b>Basics</button><button role="tab" data-step="design"><b>2</b>Global styles</button><button role="tab" data-step="pages"><b>3</b>Pages</button><button role="tab" data-step="menus"><b>4</b>Menus</button><button role="tab" data-step="check"><b>5</b>Check</button>
+ </div>
+ <div class="grid cleanGrid">
+  <div class="left">
+   <div class="panel" id="setupResult" hidden></div>
+   <div class="panel" id="planPanel" hidden>
+    <div class="row cleanTitle"><h2 id="planTitle"></h2><span class="pill" id="planBadge"></span></div>
+    <div id="planRows"></div>
+   </div>
+   <div class="panel setupForm" data-for="site">
+    <h3>Site details</h3>
+    <div class="fields three"><label>Site title<input id="siteTitle" maxlength="150"></label><label>Tagline<input id="siteTagline" maxlength="200" placeholder="What the site is about"></label><label>Timezone<select id="siteZone"></select></label></div>
+    <h3>Also checked in this step</h3>
+    <ul class="setupList"><li>Hello World, Sample Page, the default comment and the Privacy Policy draft go to Trash.</li><li>Hello Elementor, Elementor, Jeg Kit and MetForm are installed from WordPress.org and activated.</li><li>Permalinks use the post name, and search engines are asked to stay away while you build.</li><li>Elementor stays on V3, with Default Colors and Default Fonts off.</li></ul>
+   </div>
+   <div class="panel setupForm" data-for="design">
+    <h3>Colors</h3>
+    <p class="hint">Copy the values from Figma. Empty fields are left alone.</p>
+    <div class="fields four" id="brandColors"></div>
+    <div id="extraColors"></div>
+    <button class="text" id="addColor"><i data-i="plus"></i>Add a color</button>
+    <label class="option"><input type="checkbox" id="utility" checked>Add Transparent and White and Black at 10, 20, 30, 50 and 70%</label>
+    <h3>Fonts</h3>
+    <p class="hint">Sizes in px. With a mobile size the font grows smoothly with clamp(). Without one it stays fixed in rem. Line height and spacing: 64, 120% or 1.2em.</p>
+    <div class="fontTable" id="fontRows"></div>
+    <button class="text" id="addFont"><i data-i="plus"></i>Add a font style</button>
+    <div class="fields two narrow"><label>Smallest screen (px)<input id="scaleFrom" inputmode="numeric"></label><label>Figma desktop frame (px)<input id="scaleTo" inputmode="numeric"></label></div>
+    <h3>Text and links</h3><div class="fields four" data-style="text heading background link linkHover"></div>
+    <h3>Buttons</h3><div class="fields four" data-style="buttonText buttonBg buttonHoverText buttonHoverBg buttonBorderColor buttonBorder buttonRadius buttonY buttonX"></div>
+    <h3>Forms</h3><div class="fields four" data-style="label fieldText fieldBg fieldBorderColor fieldFocus fieldBorder fieldRadius fieldY fieldX"></div>
+    <label class="option"><input type="checkbox" id="formFonts" checked>Labels and fields use the Body font</label>
+    <h3>Layout</h3>
+    <div class="fields two narrow"><label>Content width (px)<input id="kitWidth" inputmode="numeric"></label></div>
+    <label class="option"><input type="checkbox" id="zero" checked>Set container padding and widget gaps to zero</label>
+   </div>
+   <div class="panel setupForm" data-for="pages">
+    <h3>Pages</h3>
+    <p class="hint">One page per line. Put <code>-</code> before a page that belongs under the page above it. Add <code>| address</code> for your own address. Pages that exist are never overwritten.</p>
+    <textarea id="pageList" rows="12" spellcheck="false" aria-label="Pages"></textarea>
+    <div class="fields two"><label>Homepage address<input id="homePage" maxlength="150"></label><label>New pages are<select id="pageStatus"><option value="publish">Published</option><option value="draft">Drafts</option></select></label></div>
+   </div>
+   <div class="panel setupForm" data-for="menus">
+    <p class="hint">Write each menu as it is in Figma, one item per line. Put <code>-</code> before a dropdown item. Flow finds the page by its name. If the name differs, add the address, such as <code>Stories | blog</code>.</p>
+    <div id="menuCards"></div>
+    <button class="text" id="addMenu"><i data-i="plus"></i>Add a footer menu</button>
+    <h3>Header and footer</h3>
+    <label class="option"><input type="checkbox" id="shells" checked>Make an empty Header and Footer in Jeg Kit, as drafts</label>
+   </div>
+   <div class="panel" id="checkPanel" hidden>
+    <div class="row cleanTitle"><h2>Setup check</h2><span class="pill" id="checkBadge">Not run yet</span></div>
+    <div id="checkRows"><div id="checkEmpty"><p>The check reads the site and changes nothing.</p></div></div>
+   </div>
+  </div>
+  <aside class="panel block guardControls">
+   <button class="btn solid" id="setupPreview"><i data-i="eye"></i><span>Preview changes</span></button>
+   <hr>
+   <p class="hint" id="setupHint"></p>
+   <div id="setupGo" hidden><button class="btn solid" id="setupApply" disabled>Apply</button></div>
+   <details class="guardHelp"><summary>What can go wrong?</summary>
+    <p class="hint">Changes that can affect visitors are not ticked on a site that already has content. Read their note first, and keep a backup of a live site.</p>
+    <p class="hint">Deleted starter content is in Trash. The old global styles stay in Elementor under Site Settings → History. Removed menu items never delete a page.</p>
+    <p class="hint">Flow cannot read Figma. It uses the values you enter and does not judge the design.</p>
+   </details>
+  </aside>
+ </div>
+</section>
 <footer class="note">
 <div class="compressionNote"><i data-i="lock-keyhole"></i><span>Compression runs in your browser. Only a confirmed send adds images to this site.</span></div>
 <small class="byline">By <a href="https://github.com/armandevelops" target="_blank" rel="noopener noreferrer">Arman Ahmed</a></small>
@@ -559,6 +704,8 @@ label.mediaChoice{cursor:pointer}
 <p>When the original is smaller, its metadata, including location, may remain. Uploaded images can be public. WordPress may create other sizes and copies.</p>
 <h2>Media cleanup</h2>
 <p>Flow checks stored references inside this site. Optional Envato ZIP and JSON files stay in the browser. A scan expires in ten minutes. No action runs in the background.</p>
+<h2>Site setup</h2>
+<p>A preview only reads. Applying changes the WordPress settings, content, menus and Elementor Global Kit you ticked, and downloads the theme and plugins from WordPress.org.</p>
 <h2>Template export</h2>
 <p>Flow only reads your pages, headers, footers and forms. It writes to separate copies under Template Kit, to the export settings of the Global Kit, and, when you ask for it, to the image source fields used by the Envato exporter.</p>
 </article></details>
@@ -589,6 +736,7 @@ function page(id){
  activePage=id;notice()
  all('main>section').forEach(n=>n.hidden=(n.id!==id));all('[data-page]').forEach(n=>{n.classList.toggle('active',n.dataset.page===id);n.setAttribute('aria-pressed',n.dataset.page===id)})
  window.scrollTo(0,0)
+ if(id==='setup'&&!setup.form)task(loadSetup)
 }
 all('[data-page]').forEach(n=>n.onclick=()=>page(n.dataset.page))
 function openInfo(){
@@ -1582,9 +1730,9 @@ $('keepFrom').oninput=()=>{
  $('keepFrom').setAttribute('aria-invalid',String(clean.invalid))
  classify()
 }
-async function flow(path,data){
+async function flow(path,data,wait=100000){
  let reply
- try{reply=await request('raddito-flow/v1/'+path,data?JSON.stringify(data):null,100000)}
+ try{reply=await request('raddito-flow/v1/'+path,data?JSON.stringify(data):null,wait)}
  catch(err){throw err.expired?err:Error('The site did not finish the request. Reload the list before trying again.')}
  const {res:r,data:json}=reply
  if(!r.ok){
@@ -2136,6 +2284,183 @@ window.addEventListener('pagehide',()=>{
  clearViewImage()
  closePool()
 })
+/* Site setup. The server plans every change; this page only shows the plan and sends back what is ticked. */
+const setup={form:null,step:'site',plan:null}
+const stepNames={site:'Basics',design:'Global styles',pages:'Pages',menus:'Menus',check:'Check'}
+const styleFields={text:'Body text',heading:'Headings',background:'Page background',link:'Link',linkHover:'Link hover',buttonText:'Text',buttonBg:'Background',buttonHoverText:'Hover text',buttonHoverBg:'Hover background',buttonBorderColor:'Border color',buttonBorder:'#Border (px)',buttonRadius:'#Radius (px)',buttonY:'#Padding top (px)',buttonX:'#Padding side (px)',label:'Label',fieldText:'Field text',fieldBg:'Field background',fieldBorderColor:'Border color',fieldFocus:'Focus border',fieldBorder:'#Border (px)',fieldRadius:'#Radius (px)',fieldY:'#Padding top (px)',fieldX:'#Padding side (px)'}
+const weights=[['100','Thin'],['200','ExtraLight'],['300','Light'],['400','Regular'],['500','Medium'],['600','SemiBold'],['700','Bold'],['800','ExtraBold'],['900','Black']]
+function labelled(text,...parts){const l=node('label','',text);l.append(...parts);return l}
+function field(value='',hint='',name=''){const n=node('input','');n.value=value??'';n.placeholder=hint;n.spellcheck=false;if(name)n.setAttribute('aria-label',name);return n}
+// A color can be typed or picked. The picker knows no transparency, so it only follows the text.
+function paint(name,value='',hint='#'){
+ const box=node('span','paint'),pick=node('input',''),text=field(value,hint,name);pick.type='color';pick.tabIndex=-1;pick.setAttribute('aria-label','Pick '+name)
+ const follow=()=>{const m=/^#?([\da-f]{3}|[\da-f]{6})(?:[\da-f]{2})?$/i.exec(text.value.trim());box.classList.toggle('none',!m);if(m)pick.value='#'+(m[1].length===3?m[1].replace(/./g,'$&$&'):m[1]).toLowerCase()}
+ text.oninput=follow;pick.oninput=()=>{text.value=pick.value.toUpperCase();box.classList.remove('none')}
+ follow();box.append(pick,text);box.input=text;return box
+}
+function extraColor(c={}){
+ const row=node('div','extraRow'),name=field(c.title,'Such as Light grey'),value=paint('Color value',c.color)
+ row.read=()=>({title:name.value,color:value.input.value})
+ row.append(labelled('Name',name),labelled('Color',value),button('icon','x','Remove from this list',()=>{row.remove();dropPlan()}))
+ $('extraColors').append(row);return name
+}
+function fontRow(f={}){
+ const row=node('div','fontRow'),custom=!f.role,title=custom?field(f.title,'Name','Font style name'):node('strong','',f.title),who=custom?'Font':f.title
+ if(custom)title.className='fontTitle'
+ const family=field(f.family,'Font, such as Sora',who+' font');family.className='family'
+ const weight=node('select','');weight.setAttribute('aria-label',who+' weight');weight.add(new Option('Weight',''));for(const [v,t] of weights)weight.add(new Option(v+' '+t,v));weight.value=f.weight||''
+ const size=field(f.size,'px',who+' desktop size'),min=field(f.min,'px',who+' mobile size'),line=field(f.line,'',who+' line height'),spacing=field(f.spacing,'',who+' letter spacing')
+ size.inputMode=min.inputMode='decimal'
+ const form=node('select','');form.setAttribute('aria-label',who+' letters');for(const [v,t] of [['','As typed'],['uppercase','UPPER'],['capitalize','Title'],['lowercase','lower']])form.add(new Option(t,v));form.value=f.transform||''
+ row.read=()=>({role:f.role||'',title:custom?title.value:f.title,family:family.value,weight:weight.value,size:size.value,min:min.value,line:line.value,spacing:spacing.value,transform:form.value,style:f.style||''})
+ row.append(title,family,weight,size,min,line,spacing,form)
+ if(custom)row.append(button('icon','x','Remove from this list',()=>{row.remove();dropPlan()}))
+ $('fontRows').append(row);return title
+}
+function menuCard(m){
+ const card=node('div','menuCard'),name=field(m.name,'Menu name'),lines=node('textarea',''),pages=node('input','')
+ lines.rows=m.main?9:5;lines.value=m.lines;lines.spellcheck=false;lines.setAttribute('aria-label',(m.name||'Footer menu')+' items');lines.placeholder=m.main?'Services\n- Web Design\nJournal | blog\nContact':'About Us\nContact'
+ card.append(labelled(m.main?'Main menu':'Footer menu',name),lines)
+ if(m.main){pages.type='checkbox';pages.checked=setup.form.fresh;const l=node('label','option');l.append(pages,'Put the other published pages in one “Pages” dropdown at the end');card.append(l)}
+ card.read=()=>({name:name.value,main:!!m.main,lines:lines.value,pages:pages.checked})
+ $('menuCards').append(card);return name
+}
+function fillSetup(){
+ const f=setup.form,d=f.design
+ $('siteTitle').value=f.basics.title;$('siteTagline').value=f.basics.tagline
+ $('siteZone').replaceChildren(new Option('Leave as it is',''),...f.zones.map(z=>new Option(z.replaceAll('_',' '),z)));$('siteZone').value=f.basics.timezone
+ $('pageList').value=f.pages.list;$('homePage').value=f.pages.home;$('pageStatus').value=f.pages.status
+ $('menuCards').replaceChildren();f.menus.forEach(menuCard)
+ if(!d)return
+ $('brandColors').replaceChildren(...[['primary','Primary'],['secondary','Secondary'],['text','Text'],['accent','Accent']].map(([k,t])=>{const p=paint(t,d.colors[k]);p.dataset.key=k;return labelled(t,p)}))
+ $('extraColors').replaceChildren();d.extra.forEach(extraColor)
+ const head=node('div','fontRow fontHead');for(const t of ['','Font','Weight','Desktop','Mobile','Line','Spacing','Letters',''])head.append(node('span','',t))
+ $('fontRows').replaceChildren(head);d.fonts.forEach(fontRow)
+ $('scaleFrom').value=d.from;$('scaleTo').value=d.to;$('kitWidth').value=d.width
+ for(const box of all('[data-style]'))box.replaceChildren(...box.dataset.style.split(' ').map(k=>{
+  const name=styleFields[k],size=name[0]==='#',n=size?field(d.styles[k]):paint(name,d.styles[k]);n.dataset.key=k;if(size)n.inputMode='decimal'
+  return labelled(size?name.slice(1):name,n)
+ }))
+}
+const keyed=box=>Object.fromEntries(Array.from(box.querySelectorAll('[data-key]')).map(n=>[n.dataset.key,(n.input||n).value]))
+const setupInput={
+ site:()=>({title:$('siteTitle').value,tagline:$('siteTagline').value,timezone:$('siteZone').value}),
+ design:()=>({from:$('scaleFrom').value,to:$('scaleTo').value,colors:keyed($('brandColors')),extra:all('.extraRow').map(n=>n.read()),utility:$('utility').checked,fonts:all('.fontRow:not(.fontHead)').map(n=>n.read()),
+  styles:Object.assign({forms:$('formFonts').checked},...all('[data-style]').map(keyed)),width:$('kitWidth').value,reset:$('zero').checked}),
+ pages:()=>({list:$('pageList').value,home:$('homePage').value,status:$('pageStatus').value}),
+ menus:()=>({menus:all('.menuCard').map(n=>n.read()),shells:$('shells').checked})
+}
+function dropPlan(){setup.plan=null;$('planPanel').hidden=true;$('setupGo').hidden=true}
+function showStep(id){
+ setup.step=id;dropPlan();$('setupResult').hidden=true
+ all('[data-step]').forEach(n=>n.setAttribute('aria-selected',n.dataset.step===id))
+ const ready=id!=='design'||setup.form?.design
+ all('.setupForm').forEach(n=>n.hidden=n.dataset.for!==id||!ready)
+ $('checkPanel').hidden=id!=='check'
+ $('setupPreview').lastChild.textContent=id==='check'?'Run the check':'Preview changes'
+ $('setupPreview').disabled=!ready
+ $('setupHint').textContent=!ready?'Elementor has to be active first. Do step 1.':id==='check'?'Reads the settings, styles, pages and menus of this site.':'A preview changes nothing. You choose what to apply after that.'
+}
+async function loadSetup(){
+ progress('Reading this site…');setup.form=await flow('setup');fillSetup();showStep(setup.step)
+}
+all('[data-step]').forEach(n=>n.onclick=()=>{if(setup.step!==n.dataset.step)showStep(n.dataset.step)})
+all('.setupForm').forEach(n=>n.addEventListener('input',()=>{if(setup.plan)dropPlan()}))
+$('addColor').onclick=()=>{dropPlan();extraColor().focus()}
+$('addFont').onclick=()=>{dropPlan();fontRow().focus()}
+$('addMenu').onclick=()=>{dropPlan();menuCard({name:'',lines:''}).focus()}
+function grouped(list,draw){
+ const out=document.createDocumentFragment();let last=''
+ for(const c of list){if(c.group!==last)out.append(node('h3','',last=c.group));out.append(draw(c))}
+ return out
+}
+function planItem(c){
+ const fixed=c.state==='blocked',el=node(fixed?'div':'label','planItem'+(fixed?' fixed':'')),body=node('div','')
+ if(fixed)el.append(icon('lock-keyhole'));else{const box=node('input','');box.type='checkbox';box.checked=c.tick;box.onchange=()=>{c.tick=box.checked;countPlan()};el.append(box)}
+ const name=node('strong','',c.label)
+ if(fixed)body.append(name)
+ else{
+  const row=node('div','planLine'),now=node('small','',c.now),next=node('small','next',c.next)
+  now.title='Now';next.title='After';row.append(name,now,icon('arrow-right'),next);body.append(row)
+ }
+ if(c.note)body.append(node('small',fixed||c.risky||/not list/.test(c.note)?'warn':'',c.note))
+ el.append(body);return el
+}
+function drawPlan(){
+ const list=setup.plan.changes,open=list.filter(c=>c.state!=='done'),done=list.filter(c=>c.state==='done')
+ // Rows of one group stay together, in the order the server uses.
+ const order=[...new Set(open.map(c=>c.group))];open.sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group))
+ $('planTitle').textContent='Preview: '+stepNames[setup.step]
+ $('planRows').replaceChildren(open.length?grouped(open,planItem):Object.assign(node('div','','Everything in this step is already as it should be.'),{id:'planNone'}))
+ if(done.length){const d=node('details','');d.append(node('summary','',done.length+' already right'),node('p','',done.map(c=>c.label).join(' · ')));$('planRows').append(d)}
+ $('planPanel').hidden=false;countPlan()
+}
+function countPlan(){
+ const all=setup.plan.changes.filter(c=>c.state==='change'),n=all.filter(c=>c.tick).length
+ $('planBadge').textContent=n+' of '+all.length+' ticked'
+ $('setupGo').hidden=!all.length;$('setupApply').disabled=!n
+ $('setupApply').textContent=n?'Apply '+n+(n===1?' change':' changes'):'Nothing is ticked'
+}
+async function previewSetup(){
+ const section=setup.step,input=setupInput[section]()
+ progress('Comparing with this site…')
+ const reply=await flow('setup/plan',{section,input})
+ if(!Array.isArray(reply.changes))throw Error('The answer from this site could not be read.')
+ for(const c of reply.changes)c.risky=c.state==='change'&&!c.tick
+ setup.plan={section,input,changes:reply.changes};drawPlan()
+}
+$('setupPreview').onclick=()=>task(async()=>{
+ if(!setup.form)await loadSetup()
+ $('setupResult').hidden=true
+ if(setup.step==='check')return runCheck()
+ await previewSetup();window.scrollTo(0,0)
+})
+$('setupApply').onclick=()=>task(async()=>{
+ const {section,input,changes}=setup.plan,picked=changes.filter(c=>c.state==='change'&&c.tick),care=picked.filter(c=>c.risky)
+ const uses=section==='design'&&setup.form.designs?'\n\n'+setup.form.designs+(setup.form.designs===1?' published design uses':' published designs use')+' these global styles.':''
+ if(!await ask('Apply '+picked.length+(picked.length===1?' change?':' changes?'),'This changes '+boot.site+uses+(care.length?'\n\nCheck again: '+care.map(c=>c.label).join(', ')+'.':''),'Apply'))return
+ // Downloads run one at a time, so a slow server does not run out of time.
+ const slow=picked.filter(c=>c.id==='theme'||c.id.startsWith('plugin-')),rest=picked.filter(c=>!slow.includes(c))
+ const jobs=[...(rest.length?[rest]:[]),...slow.map(c=>[c])],failed=[];let applied=0,n=0
+ for(const job of jobs){
+  progress(job.length===1?job[0].label+'…':'Applying '+job.length+' changes…',Math.round(100*n/jobs.length),jobs.length>1)
+  if(stopped)break
+  try{
+   const reply=await flow('setup/apply',{confirmed:true,section,input,picks:Object.fromEntries(job.map(c=>[c.id,c.token]))},240000)
+   applied+=reply.applied;failed.push(...reply.failed)
+  }catch(err){failed.push(...(job.length===1?[{label:job[0].label,why:err.message}]:[{label:stepNames[section],why:err.message}]));if(err.expired)break}
+  n+=job.length?1:0
+ }
+ dropPlan()
+ const box=$('setupResult');box.replaceChildren()
+ const say=(caution,head,...parts)=>{const m=node('div','kitNote'+(caution?' caution':''));m.append(node('strong','',head),...parts);box.append(m)}
+ say(!applied,applied+(applied===1?' change applied':' changes applied')+(stopped?', then stopped':''),applied?'Flow read the site again to confirm this.':'Nothing was changed.')
+ if(failed.length){const ul=node('ul','');for(const f of failed)ul.append(node('li','',f.label+': '+f.why));say(true,'Not done',ul)}
+ let left=0
+ try{
+  setup.form=await flow('setup')
+  await previewSetup();left=setup.plan.changes.filter(c=>c.state==='change').length
+  const after=section==='site'&&slow.some(c=>c.id==='plugin-elementor')&&left
+  if(after)say(false,'One more round','Elementor is active now, so its own settings are listed below. Apply them too.')
+  else if(!left&&!failed.length)dropPlan()
+  // What the other steps offer depends on this one.
+  const keep=setup.step;fillSetup();setup.step=keep
+ }catch(err){say(true,'The new state could not be read',err.message)}
+ box.hidden=false;window.scrollTo(0,0)
+})
+async function runCheck(){
+ progress('Checking this site…')
+ const list=(await flow('setup/check')).checks,bad=list.filter(c=>c.ok===false).length,ask=list.filter(c=>c.ok===null).length
+ $('checkBadge').textContent=bad?bad+(bad===1?' thing to fix':' things to fix'):ask?'Fine, '+ask+' to look at':'All good'
+ for(const c of list)if(c.ok===false)c.group='To fix'
+ const order=['To fix',...new Set(list.map(c=>c.group))];list.sort((a,b)=>order.indexOf(a.group)-order.indexOf(b.group))
+ $('checkRows').replaceChildren(grouped(list,c=>{
+  const el=node('div','planItem fixed '+(c.ok===true?'good':c.ok===null?'':'bad')),body=node('div','')
+  el.append(icon(c.ok===true?'circle-check':c.ok===null?'info':'circle-alert'));body.append(node('strong','',c.label));if(c.detail)body.append(node('small',c.ok===false?'warn':'',c.detail));el.append(body);return el
+ }))
+ const n=node('div','kitNote');n.append(node('strong','','Not checked here'),'How pages look on each screen size, whether the values match Figma, form sending and the final Envato import. Test those by hand.');n.style.marginBottom='16px';$('checkRows').append(n)
+}
+showStep('site')
 tip();render();resetReview()
 all('.version,.versionBadge').forEach(n=>n.textContent='v'+boot.version)
 $('credits').textContent=licenseText
