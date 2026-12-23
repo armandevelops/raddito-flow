@@ -1,1 +1,1 @@
-Updates now come from the new Raddito Flow address.
+Adds the author and project links. No change to scanning or cleanup.

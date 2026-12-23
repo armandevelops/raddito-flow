@@ -1,8 +1,8 @@
 {
-  "version": "1.2.1",
-  "sha256": "3470e657b8e0e5c34742ee000801b91d88fb44115ea3efcde35b082d083ea466",
+  "version": "1.2.2",
+  "sha256": "e84bc182447995c906fe7301adff9bfb05658f190f07f4227d0b58b646934452",
   "requires": "6.2",
   "requires_php": "7.4",
   "tested": "7.2",
-  "changes": "Updates now come from the new Raddito Flow address."
+  "changes": "Adds the author and project links. No change to scanning or cleanup."
 }

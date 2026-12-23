@@ -1,8 +1,11 @@
 <?php
 /**
  * Plugin Name: Raddito Flow Media Guard
- * Description: Checks this site's image references for Raddito Flow. Only authorized administrators can review, trash and restore images, or permanently delete images already in Flow Trash. Updates come from the Raddito Flow page on GitHub.
- * Version: 1.2.1
+ * Plugin URI: https://github.com/armandevelops/raddito-flow
+ * Description: Checks this site's image references for Raddito Flow. Only authorized administrators can review, trash and restore images, or permanently delete images already in Flow Trash. Updates come from the armandevelops/raddito-flow repository on GitHub.
+ * Version: 1.2.2
+ * Author: Arman Ahmed
+ * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
  * Requires PHP: 7.4
  * Requires at least: 6.2
@@ -436,7 +439,7 @@ final class Raddito_Flow_Guard_Updates {
         if($action!=='plugin_information'||($args->slug??'')!==self::SLUG)return $result;
         $m=self::manifest();
         if(!$m)return new WP_Error('flow_update','Update details are not available right now.');
-        return (object)array('name'=>'Raddito Flow Media Guard','slug'=>self::SLUG,'version'=>$m['version'],'author'=>'Raddito Flow',
+        return (object)array('name'=>'Raddito Flow Media Guard','slug'=>self::SLUG,'version'=>$m['version'],'author'=>'<a href="https://github.com/armandevelops">Arman Ahmed</a>',
             'homepage'=>'https://github.com/armandevelops/raddito-flow','requires'=>$m['requires'],'requires_php'=>$m['requires_php'],'tested'=>$m['tested'],
             'download_link'=>$m['package'],'sections'=>array('changelog'=>'<p>'.nl2br(esc_html($m['changes'])).'</p>'));
     }

@@ -39,6 +39,8 @@ if target.exists():
         sys.exit(f'Version {version} is already published. Raise "Version" in the plugin first.')
     package = target.read_bytes()
 target.write_bytes(package)
+# The same file under a fixed name, for download links that always give the latest version.
+(out / f'{SLUG}.zip').write_bytes(package)
 
 (out / 'update.json').write_text(json.dumps({
     'version': version,
