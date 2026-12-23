@@ -1,1 +1,1 @@
-Each scan now also lists the plugins whose own tables were not checked, so you know where the result is uncertain. No change to which images are protected.
+Raddito Flow is now one plugin. The compressor, uploads and media cleanup open from Raddito Flow in the admin menu, with no separate page or Application Password. New: Template export copies finished Elementor designs into Envato Template Kit, matches screenshots and fills in image sources.

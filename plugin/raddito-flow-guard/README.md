@@ -1,6 +1,8 @@
-# Raddito Flow Media Guard
+# Raddito Flow
 
-The WordPress plugin for [Raddito Flow](https://armandevelops.github.io/raddito-flow/). It checks which images your site uses, so unused ones can be moved to Trash, restored or deleted from the app. It adds no screens of its own in WordPress.
+- **Compressor:** compress PNG, JPG and WebP images in your browser, then add them to the site or save them.
+- **Media cleanup:** find images the site does not use, move them to Trash, restore them or delete them. No tool can detect every use of an image, so keep a backup and review the list.
+- **Template export:** copy finished Elementor pages, headers, footers and forms into the [Envato Template Kit Export](https://wordpress.org/plugins/template-kit-export/) plugin, with template types, screenshots and image sources. The original designs are only read. It needs Elementor and the Envato plugin, and it does not export the final ZIP.
 
 ## Download and install
 
@@ -11,12 +13,11 @@ This link always gives the latest version.
 1. In WordPress, open **Plugins → Add New → Upload Plugin**.
 2. Choose the ZIP you downloaded. Do not unzip it.
 3. Click **Install Now**, then **Activate**.
-4. Optional: click **Enable auto-updates** on the Plugins page.
+4. Open **Raddito Flow** in the admin menu.
+5. Optional: click **Enable auto-updates** on the Plugins page.
 
-Needs WordPress 6.2 or later, PHP 7.4 or later, HTTPS and an administrator account.
+Needs WordPress 6.2 or later, PHP 7.4 or later and an administrator account.
 
 **About updates:** the plugin gets new versions from this GitHub repository, not from WordPress.org. With auto-updates on, whatever is released here is installed on your site. Leave them off if you prefer to review each version first.
-
-No tool can detect every use of an image. Keep a backup and review the list before moving anything.
 
 Made by [Arman Ahmed](https://github.com/armandevelops). Licensed under GPL-2.0-or-later.

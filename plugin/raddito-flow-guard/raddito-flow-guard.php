@@ -1,9 +1,9 @@
 <?php
 /**
- * Plugin Name: Raddito Flow Media Guard
+ * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
- * Description: Checks this site's image references for Raddito Flow. Only authorized administrators can review, trash and restore images, or permanently delete images already in Flow Trash. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 1.3.0
+ * Description: Compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
+ * Version: 2.0.0
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -44,7 +44,7 @@ final class Raddito_Flow_Media_Guard_15 {
         }
     }
     public static function allowed() {
-        return is_ssl() && get_current_user_id() && current_user_can('manage_options') && current_user_can('upload_files');
+        return get_current_user_id() && current_user_can('manage_options') && current_user_can('upload_files');
     }
     private static function stop($msg='Scan incomplete. No cleanup allowed.', $code=409) {
         throw new RuntimeException($msg,$code);
@@ -421,7 +421,7 @@ final class Raddito_Flow_Media_Guard_15 {
     public function handle($action,$request) {
         try{
             $this->started=microtime(true);
-            if(!self::allowed())self::stop('Requires an HTTPS administrator connection.',403);
+            if(!self::allowed())self::stop('This needs an administrator login.',403);
             if(!in_array($action,array('scan','bin','restore','trash','delete'),true))self::stop();
             $delete=($action==='delete');
             $write=($action==='trash'||$action==='restore'||$delete);
@@ -485,6 +485,470 @@ final class Raddito_Flow_Media_Guard_15 {
     }
 }
 
+// Prepares finished Elementor designs for the Envato Template Kit Export plugin.
+// Pages, headers, footers and forms are only read. The work goes to separate export copies.
+final class Raddito_Flow_Kit_Prep {
+    const COPY = 'envato_tk_templates';
+    const OPTIONS = 'envato_tk_post_meta';
+    const LICENSE = 'tk_image_user_data';
+    const SOURCE = '_rf_kit_source';
+    // The parts of a design that the exporter and Elementor need. Display conditions, locks and caches stay behind.
+    const DESIGN = array('_elementor_data','_elementor_page_settings','_wp_page_template');
+    const DETAILS = array('_elementor_edit_mode','_elementor_version','_elementor_pro_version');
+    // Elementor rebuilds these on its own, so a change here is not a change to the design.
+    const CACHES = '/^(?:_edit_|_elementor_(?:css|element_cache|page_assets|migrations_state|controls_usage|inline_svg|used_global_class|global_class_us|markdown_cache|agents_inline_cache|screenshot))/';
+
+    public static function routes() {
+        foreach (array('kit'=>array('GET','scan'),'kit/item'=>array('POST','item'),'kit/check'=>array('GET','check'),'kit/images'=>array('POST','images')) as $path=>$route) {
+            register_rest_route(Raddito_Flow_Media_Guard_15::API,'/'.$path,array(
+                'methods'=>$route[0],'permission_callback'=>array('Raddito_Flow_Media_Guard_15','allowed'),
+                'callback'=>static function ($request) use ($route) {
+                    return self::answer($route[1],$request);
+                }
+            ));
+        }
+    }
+    private static function answer($action,$request) {
+        try{
+            if($request->get_method()==='POST'){
+                $body=$request->get_json_params();
+                if(!is_array($body)||($body['confirmed']??false)!==true)self::stop('This change was not confirmed.',400);
+                $data=self::$action($body);
+            }else $data=self::$action();
+            $response=new WP_REST_Response(array('protocol'=>1,'site'=>home_url('/'),'blog'=>(int)get_current_blog_id())+$data,200);
+            $response->header('Cache-Control','private, no-store, max-age=0');
+            return $response;
+        }catch(RuntimeException $ex){
+            $code=(int)$ex->getCode();
+            if(in_array($code,array(400,403,409,413,503),true))return new WP_Error('flow_review',$ex->getMessage(),array('status'=>$code));
+        }catch(Throwable $ex){}
+        return new WP_Error('flow_incomplete','The site could not complete this request. Scan again before retrying.',array('status'=>503));
+    }
+    private static function stop($msg,$code=409) {
+        throw new RuntimeException($msg,$code);
+    }
+    // Why this site cannot be prepared yet. Nothing is installed or switched on here.
+    private static function missing() {
+        $missing=array();
+        if(!class_exists('\Elementor\Plugin'))$missing[]='Elementor';
+        if(!class_exists('Template_Kit_Export_Builders_Elementor')||!post_type_exists(self::COPY))$missing[]='Template Kit Export by Envato';
+        return $missing;
+    }
+    private static function exporter() {
+        if(self::missing())self::stop('Elementor and the Envato Template Kit Export plugin must be active.');
+        return new Template_Kit_Export_Builders_Elementor();
+    }
+    // The categories come from the installed exporter, never from a list kept here.
+    private static function types() {
+        $groups=array();
+        foreach(self::exporter()->get_template_meta_fields() as $field){
+            if(($field['name']??'')!=='template_type')continue;
+            foreach($field['options'] as $option){
+                if(!is_array($option))continue;
+                $list=array();
+                foreach($option['options'] as $value=>$label)$list[]=array((string)$value,(string)$label);
+                $groups[]=array('label'=>(string)$option['label'],'options'=>$list);
+            }
+        }
+        if(!$groups)self::stop('The installed Envato exporter lists no template types.');
+        return $groups;
+    }
+    private static function options($id) {
+        $meta=get_post_meta($id,self::OPTIONS,true);
+        return is_array($meta)?$meta:array();
+    }
+    private static function design($id) {
+        $design=array();
+        foreach(self::DESIGN as $key)$design[$key]=get_post_meta($id,$key,true);
+        if($design['_wp_page_template']==='default')$design['_wp_page_template']='';
+        if(!$design['_elementor_page_settings'])$design['_elementor_page_settings']='';
+        return $design;
+    }
+    private static function hash($design) {
+        return hash('sha256',serialize($design));
+    }
+    // Which parts of a copy differ from its page. The same JSON written with other escaping is equal.
+    private static function differs($a,$b) {
+        $out=array();
+        if($a['_elementor_data']!==$b['_elementor_data']){
+            $x=json_decode((string)$a['_elementor_data'],true);
+            if(null===$x||$x!==json_decode((string)$b['_elementor_data'],true))$out[]='design';
+        }
+        if($a['_elementor_page_settings']!=$b['_elementor_page_settings'])$out[]='page settings';
+        if($a['_wp_page_template']!==$b['_wp_page_template'])$out[]='page layout';
+        return $out;
+    }
+    // Everything stored for an original, so a run can show that it was left alone.
+    private static function fingerprint($id) {
+        global $wpdb;
+        $row=$wpdb->get_row($wpdb->prepare("SELECT * FROM {$wpdb->posts} WHERE ID=%d",$id),ARRAY_A);
+        $meta=$wpdb->get_results($wpdb->prepare("SELECT meta_key,meta_value FROM {$wpdb->postmeta} WHERE post_id=%d ORDER BY meta_id",$id),ARRAY_A);
+        if(!$row||!is_array($meta))self::stop('An original could not be read.',503);
+        $meta=array_values(array_filter($meta,static function($m){return !preg_match(self::CACHES,$m['meta_key']);}));
+        return hash('sha256',serialize(array($row,$meta)));
+    }
+    // Elementor Pro templates and landing pages are listed by the exporter itself, so they need no copy.
+    private static function listed($type) {
+        return $type==='e-landing-page'||($type==='elementor_library'&&defined('ELEMENTOR_PRO_VERSION'));
+    }
+    private static function excluded($type) {
+        return in_array($type,array('post','attachment','revision','nav_menu_item',self::COPY),true)||($type==='elementor_library'&&!self::listed($type));
+    }
+    private static function normal($title) {
+        return trim(preg_replace('/[^\p{L}\p{N}]+/u',' ',mb_strtolower(html_entity_decode((string)$title,ENT_QUOTES,'UTF-8'))));
+    }
+    // Reads the widgets, forms and private-looking values inside one design.
+    private static function look($data) {
+        $found=array('v3'=>0,'v4'=>0,'pro'=>false,'forms'=>array(),'emails'=>array(),'keys'=>array(),'absent'=>array());
+        $plugin=\Elementor\Plugin::$instance;
+        $walk=static function($list) use (&$walk,&$found,$plugin){
+            foreach($list as $el){
+                if(!is_array($el))continue;
+                $kind=(string)($el['elType']??'');
+                $widget=$kind==='widget'?(string)($el['widgetType']??''):'';
+                $found[strpos($widget?:$kind,'e-')===0?'v4':'v3']++;
+                $object=$widget!==''?$plugin->widgets_manager->get_widget_types($widget):$plugin->elements_manager->get_element_types($kind);
+                if(!$object)$found['absent'][$widget?:$kind]=true;
+                elseif(strpos(get_class($object),'ElementorPro\\')===0)$found['pro']=true;
+                $settings=is_array($el['settings']??null)?$el['settings']:array();
+                if(defined('ELEMENTOR_PRO_VERSION')&&!empty($settings['__dynamic__']))$found['pro']=true;
+                // MetForm can store its form as "12" or "12***34".
+                if(isset($settings['mf_form_id'])&&is_scalar($settings['mf_form_id'])&&(int)$settings['mf_form_id'])$found['forms'][(int)$settings['mf_form_id']]=true;
+                array_walk_recursive($settings,static function($value,$key) use (&$found){
+                    if(!is_string($value)||$value==='')return;
+                    if(preg_match('/(?:api_?key|secret|access_?token|list_id)$/i',(string)$key))$found['keys'][(string)$key]=true;
+                    if(preg_match_all('/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/',$value,$m))foreach($m[0] as $mail)$found['emails'][$mail]=true;
+                });
+                if(is_array($el['elements']??null))$walk($el['elements']);
+            }
+        };
+        $walk($data);
+        foreach(array('forms','emails','keys','absent') as $key)$found[$key]=array_slice(array_keys($found[$key]),0,20);
+        return $found;
+    }
+    // The page order in the site's menus, dropdown items included.
+    private static function menus() {
+        $order=array();
+        foreach(wp_get_nav_menus() as $menu){
+            $assigned=in_array((int)$menu->term_id,array_map('intval',get_nav_menu_locations()),true);
+            foreach((array)wp_get_nav_menu_items($menu->term_id) as $i=>$item){
+                if(!$item||$item->type!=='post_type')continue;
+                $rank=($assigned?0:10000)+(int)$i+1;
+                $id=(int)$item->object_id;
+                if(!isset($order[$id])||$rank<$order[$id])$order[$id]=$rank;
+            }
+        }
+        return $order;
+    }
+    // Which kind of builder template this is, and whether the site shows it.
+    private static function role($id,$type) {
+        $sub='';$active=null;
+        if($type==='jkit-header'||$type==='jkit-footer')$active=is_array(get_post_meta($id,'jkit-condition',true));
+        elseif($type==='jkit-template')list($sub,$active)=array((string)get_post_meta($id,'jkit-template-type',true),is_array(get_post_meta($id,'jkit-condition',true)));
+        elseif($type==='elementor-hf')list($sub,$active)=array((string)get_post_meta($id,'ehf_template_type',true),(bool)get_post_meta($id,'ehf_target_include_locations',true));
+        elseif($type==='elementskit_template')list($sub,$active)=array((string)get_post_meta($id,'elementskit_template_type',true),get_post_meta($id,'elementskit_template_activation',true)==='yes');
+        elseif($type==='elementor_library')list($sub,$active)=array((string)get_post_meta($id,'_elementor_template_type',true),(bool)get_post_meta($id,'_elementor_conditions',true));
+        return array($sub,$active);
+    }
+    private static function copies() {
+        $list=array();
+        foreach(get_posts(array('post_type'=>self::COPY,'post_status'=>array('publish','draft','pending','private','future','trash'),'numberposts'=>1000,'orderby'=>'ID','order'=>'DESC','suppress_filters'=>true)) as $p){
+            $list[$p->ID]=array('id'=>$p->ID,'name'=>$p->post_title,'status'=>$p->post_status,'source'=>(int)get_post_meta($p->ID,self::SOURCE,true),
+                'options'=>self::options($p->ID),'design'=>self::design($p->ID),'thumb'=>(int)get_post_thumbnail_id($p->ID));
+        }
+        return $list;
+    }
+    private static function describe($copy,$design=null) {
+        $o=$copy['options'];
+        return array('id'=>$copy['id'],'name'=>$copy['name'],'status'=>$copy['status'],'hash'=>self::hash($copy['design']),'type'=>(string)($o['template_type']??''),
+            'include'=>!empty($o['include_in_zip']),'pro'=>!empty($o['elementor_pro_required']),'thumb'=>$copy['thumb'],'differs'=>$design?self::differs($design,$copy['design']):array());
+    }
+    private static function sources() {
+        global $wpdb;
+        $rows=$wpdb->get_results("SELECT p.ID,p.post_type,p.post_title,p.post_name,p.post_status,p.menu_order FROM {$wpdb->posts} p WHERE p.post_status IN ('publish','private','draft','pending','future') AND EXISTS (SELECT 1 FROM {$wpdb->postmeta} m WHERE m.post_id=p.ID AND m.meta_key='_elementor_data' AND m.meta_value<>'') ORDER BY p.menu_order,p.ID LIMIT 1001",ARRAY_A);
+        if($wpdb->last_error||!is_array($rows))self::stop('The site content could not be read.',503);
+        if(count($rows)>1000)self::stop('More than 1,000 Elementor items. This site is too large to review here.',413);
+        return $rows;
+    }
+    // A kit item is always an Elementor design of a public kind, never a blog article.
+    private static function scan() {
+        $env=self::environment();
+        if($env['missing'])return array('env'=>$env,'items'=>array());
+        $menu=self::menus();$items=array();$skipped=array();$articles=array();$design=array();
+        $kit=(int)\Elementor\Plugin::$instance->kits_manager->get_active_id();
+        foreach(self::sources() as $row){
+            $id=(int)$row['ID'];$type=$row['post_type'];
+            $title=html_entity_decode($row['post_title'],ENT_QUOTES,'UTF-8')?:'Untitled #'.$id;
+            if($type==='post'){$articles[$id]=$title;continue;}
+            if(self::excluded($type)||$id===$kit||!($object=get_post_type_object($type))||!current_user_can('edit_post',$id))continue;
+            // Elementor's own records (kits, components, global classes) are not pages of the site.
+            if(strpos($type,'e_')===0||strpos($type,'elementor_')===0&&!self::listed($type)||$type==='elementor_library'&&in_array(get_post_meta($id,'_elementor_template_type',true),array('kit','widget',''),true))continue;
+            $d=self::design($id);
+            $data=json_decode((string)$d['_elementor_data'],true);
+            if(!is_array($data)){$skipped[]=array($title,'Its Elementor data cannot be read');continue;}
+            if(!$data){$skipped[]=array($title,'Empty Elementor page');continue;}
+            list($sub,$active)=self::role($id,$type);
+            $design[$id]=$d;
+            $items[$id]=array('id'=>$id,'title'=>$title,'slug'=>$row['post_name'],'type'=>$type,'kind'=>(string)$object->labels->singular_name,'sub'=>$sub,'active'=>$active,'status'=>$row['post_status'],
+                'menu'=>$menu[$id]??0,'order'=>(int)$row['menu_order'],'front'=>get_option('show_on_front')==='page'&&(int)get_option('page_on_front')===$id,'listing'=>(int)get_option('page_for_posts')===$id,
+                'url'=>(string)get_permalink($id),'hash'=>self::hash($d),'listed'=>self::listed($type),'copy'=>null)+self::look($data);
+            if(self::listed($type)){
+                $items[$id]['copy']=self::describe(array('id'=>$id,'name'=>$title,'status'=>$row['post_status'],'options'=>self::options($id),'design'=>$d,'thumb'=>(int)get_post_thumbnail_id($id)),$d);
+            }
+        }
+        foreach(get_posts(array('post_type'=>'page','post_status'=>array('publish','private'),'numberposts'=>500,'exclude'=>array_keys($items))) as $p){
+            if(!trim((string)get_post_meta($p->ID,'_elementor_data',true)))$skipped[]=array($p->post_title?:'Untitled #'.$p->ID,'Not made with Elementor');
+        }
+        // Copies are matched by a saved link first, then by an identical design, then by name.
+        $copies=self::copies();$free=$copies;
+        foreach(array('link','design','name') as $pass){
+            foreach($items as $id=>$item){
+                if($item['copy']||$item['listed'])continue;
+                foreach($free as $cid=>$copy){
+                    if($pass==='link')$hit=$copy['source']===$id;
+                    elseif($copy['source']||$copy['status']==='trash')continue;
+                    elseif($pass==='design')$hit=!in_array('design',self::differs($design[$id],$copy['design']),true);
+                    else{
+                        $kind=(string)($copy['options']['template_type']??'');
+                        $hit=self::normal($copy['name'])===self::normal($item['title'])&&($kind===''||(strpos($kind,'section-')===0)===($item['type']!=='page'));
+                    }
+                    if(!$hit)continue;
+                    $items[$id]['copy']=self::describe($copy,$design[$id]);
+                    unset($free[$cid]);
+                    break;
+                }
+            }
+        }
+        $extras=array();
+        $names=array_map(array(__CLASS__,'normal'),$articles);
+        foreach($free as $copy){
+            if($copy['status']==='trash')continue;
+            $extras[]=self::describe($copy)+array('article'=>in_array(self::normal($copy['name']),$names,true));
+        }
+        $global=null;
+        if($kit>0){
+            $o=self::options($kit);
+            $global=array('id'=>$kit,'include'=>!empty($o['include_in_zip']),'thumb'=>(int)get_post_thumbnail_id($kit));
+        }
+        return array('env'=>$env,'types'=>self::types(),'items'=>array_values($items),'extras'=>$extras,'skipped'=>$skipped,'articles'=>count($articles),'global'=>$global)+self::library();
+    }
+    private static function environment() {
+        $o=get_option('envato_tk_settings',array());$o=is_array($o)?$o:array();
+        return array('missing'=>self::missing(),'name'=>html_entity_decode(get_bloginfo('name'),ENT_QUOTES,'UTF-8'),'wp'=>get_bloginfo('version'),'php'=>PHP_VERSION,'theme'=>(string)wp_get_theme()->get('Name'),'hello'=>get_template()==='hello-elementor',
+            'elementor'=>defined('ELEMENTOR_VERSION')?ELEMENTOR_VERSION:'','pro'=>defined('ELEMENTOR_PRO_VERSION')?ELEMENTOR_PRO_VERSION:'','exporter'=>defined('TEMPLATE_KIT_EXPORT_VERSION')?TEMPLATE_KIT_EXPORT_VERSION:'',
+            'export'=>(string)($o['export_type']??''),'builder'=>(string)($o['page_builder']??''),'kitName'=>(string)($o['kit_name']??''),'admin'=>admin_url('admin.php?page=envato-export-template-kit'));
+    }
+    // Images that could be a screenshot. The exporter itself accepts PNG and JPG only.
+    private static function library() {
+        $images=array();
+        $posts=get_posts(array('post_type'=>'attachment','post_status'=>'inherit','post_mime_type'=>array('image/png','image/jpeg','image/webp'),'numberposts'=>2001,'orderby'=>'ID','order'=>'DESC'));
+        foreach(array_slice($posts,0,2000) as $p){
+            $meta=wp_get_attachment_metadata($p->ID);
+            $images[]=array('id'=>$p->ID,'title'=>$p->post_title,'file'=>wp_basename((string)get_post_meta($p->ID,'_wp_attached_file',true)),'type'=>$p->post_mime_type,
+                'width'=>(int)($meta['width']??0),'height'=>(int)($meta['height']??0),'preview'=>!empty($meta['sizes']['tk_preview']),'url'=>(string)wp_get_attachment_url($p->ID),'small'=>(string)wp_get_attachment_image_url($p->ID,'medium'));
+        }
+        return array('images'=>$images,'more'=>count($posts)>2000);
+    }
+    private static function number($body,$key) {
+        $n=$body[$key]??0;
+        if(!is_int($n)||$n<0)self::stop('The request was not complete.',400);
+        return $n;
+    }
+    private static function screenshot($id) {
+        if(!$id)return;
+        $file=get_attached_file($id);
+        if(!in_array(get_post_mime_type($id),array('image/png','image/jpeg'),true)||!$file||!is_file($file))self::stop('Choose a PNG or JPG screenshot that still exists.',400);
+    }
+    // update_post_meta() answers false when the value is already stored, so every write is read back.
+    private static function put($id,$key,$value) {
+        update_post_meta($id,$key,wp_slash($value));
+        if(get_post_meta($id,$key,true)!=$value)self::stop('A template could not be saved completely.',503);
+    }
+    private static function configure($id,$type,$pro,$include,$thumb) {
+        $o=self::options($id);
+        if($type!==null)$o['template_type']=$type;
+        if($pro!==null)$o['elementor_pro_required']=$pro?'1':null;
+        $o['include_in_zip']=$include?'1':null;
+        self::put($id,self::OPTIONS,$o);
+        if($thumb)self::put($id,'_thumbnail_id',$thumb);
+    }
+    // The exporter reads the newest template first and sorts by menu order in a way that fails above 16 templates,
+    // unless the list already arrives in order. The dates make sure that it does.
+    private static function place($id,$order,$fields=array()) {
+        $time=time()-$order*MINUTE_IN_SECONDS;
+        $fields+=array('ID'=>$id,'menu_order'=>$order,'edit_date'=>true,'post_date'=>wp_date('Y-m-d H:i:s',$time),'post_date_gmt'=>gmdate('Y-m-d H:i:s',$time));
+        if(is_wp_error(wp_update_post(wp_slash($fields),true)))self::stop('The export copy could not be saved.',503);
+    }
+    private static function write($id,$source) {
+        foreach(array_merge(self::DESIGN,self::DETAILS) as $key){
+            $value=get_post_meta($source,$key,true);
+            if($value===''||$value===array()||($key==='_wp_page_template'&&$value==='default')){delete_post_meta($id,$key);continue;}
+            update_post_meta($id,$key,wp_slash($value));
+            if(get_post_meta($id,$key,true)!==$value)self::stop('A design could not be copied exactly, so it was not used.',503);
+        }
+        update_post_meta($id,'_elementor_template_type','wp-post');
+        foreach(array('_elementor_css','_elementor_element_cache','_elementor_page_assets') as $key)delete_post_meta($id,$key);
+    }
+    private static function item($body) {
+        self::exporter();
+        $op=$body['op']??'';
+        $thumb=self::number($body,'thumb');
+        self::screenshot($thumb);
+        if($op==='global'){
+            $id=(int)\Elementor\Plugin::$instance->kits_manager->get_active_id();
+            if(!$id||$id!==self::number($body,'id')||!current_user_can('edit_post',$id))self::stop('The active Global Kit changed. Scan again.');
+            self::configure($id,null,null,($body['include']??false)===true,$thumb);
+            return array('id'=>$id);
+        }
+        // Templates without a page here: keep them in the ZIP after the others, or leave them out.
+        if($op==='exclude'||$op==='keep'){
+            $id=self::number($body,'id');
+            if(!$id||!(get_post_type($id)===self::COPY||self::listed(get_post_type($id)))||!current_user_can('edit_post',$id))self::stop('This template is not available. Scan again.');
+            self::configure($id,null,null,$op==='keep',0);
+            if(get_post_type($id)===self::COPY)self::place($id,self::number($body,'order'));
+            return array('id'=>$id);
+        }
+        if($op!=='prepare')self::stop('Unknown request.',400);
+        $source=self::number($body,'source');$copy=self::number($body,'copy');
+        $post=$source?get_post($source):null;
+        $name=trim(sanitize_text_field((string)($body['name']??'')));
+        $type=(string)($body['type']??'');$pro=($body['pro']??false)===true;
+        if(!$post||self::excluded($post->post_type)||!in_array($post->post_status,array('publish','private','draft','pending','future'),true)||!current_user_can('edit_post',$source))self::stop('This design cannot be exported.');
+        if(!hash_equals(self::hash(self::design($source)),(string)($body['hash']??'')))self::stop('"'.$post->post_title.'" changed after the scan. Scan again.');
+        if($name==='')self::stop('Every template needs a name.',400);
+        $known=array();
+        foreach(self::types() as $group)foreach($group['options'] as $option)$known[]=$option[0];
+        if(!in_array($type,$known,true))self::stop('Choose a template type that the exporter supports.',400);
+        if($post->post_type==='metform-form'&&$type!=='section-other')self::stop('A form must use the type Other.',400);
+        $before=self::fingerprint($source);
+        if(self::listed($post->post_type)){
+            // Listed by the exporter without a copy. Only its export settings are stored.
+            self::configure($source,$type,$pro,true,$thumb);
+            return array('id'=>$source,'done'=>'listed','original'=>true);
+        }
+        $order=self::number($body,'order');
+        $done='updated';
+        if($copy){
+            $old=get_post($copy);
+            if(!$old||$old->post_type!==self::COPY||$old->post_status==='trash'||!current_user_can('edit_post',$copy)||!hash_equals(self::hash(self::design($copy)),(string)($body['copyHash']??'')))self::stop('The export copy of "'.$post->post_title.'" changed. Scan again.');
+            $linked=(int)get_post_meta($copy,self::SOURCE,true);
+            if($linked&&$linked!==$source)self::stop('This export copy belongs to another page. Scan again.');
+            if(self::differs(self::design($source),self::design($copy))){
+                if(($body['replace']??false)===true){
+                    // Elementor stores the old design in this revision, so it can be restored from its History panel.
+                    if(wp_revisions_enabled($old))_wp_put_post_revision($copy);
+                    self::write($copy,$source);
+                    $done='replaced';
+                }else $done='kept';
+            }
+            self::place($copy,$order,array('post_title'=>$name,'post_status'=>'publish'));
+        }else{
+            $twin=get_posts(array('post_type'=>self::COPY,'post_status'=>array('publish','draft','pending','private','future'),'numberposts'=>1,'fields'=>'ids','meta_key'=>self::SOURCE,'meta_value'=>(string)$source));
+            if($twin)self::stop('"'.$post->post_title.'" already has an export copy. Scan again.');
+            $copy=wp_insert_post(wp_slash(array('post_type'=>self::COPY,'post_status'=>'draft','post_title'=>$name,'post_content'=>$post->post_content)),true);
+            if(is_wp_error($copy)||!$copy)self::stop('The export copy could not be created.',503);
+            try{
+                self::write($copy,$source);
+                self::place($copy,$order,array('post_status'=>'publish'));
+            }catch(Throwable $ex){
+                // An incomplete copy made a moment ago is of no use and must not reach the exporter.
+                wp_delete_post($copy,true);
+                throw $ex;
+            }
+            $done='created';
+        }
+        self::put($copy,self::SOURCE,(string)$source);
+        self::configure($copy,$type,$pro,true,$thumb);
+        clean_post_cache($copy);clean_post_cache($source);
+        return array('id'=>$copy,'done'=>$done,'match'=>!self::differs(self::design($source),self::design($copy)),'original'=>self::fingerprint($source)===$before);
+    }
+    // Reads the result back through the exporter itself: its list, its own checks and its own image list.
+    private static function check() {
+        $exporter=self::exporter();
+        $all=$exporter->get_all_templates_in_kit();
+        $list=array();$included=array();
+        foreach($all as $t){
+            $shot=null;
+            try{$shot=(bool)$exporter->get_template_screenshot($t['id']);}catch(Throwable $ex){$shot=false;}
+            $list[]=array('id'=>(int)$t['id'],'name'=>(string)$t['name'],'include'=>!empty($t['include_in_zip']),'type'=>(string)($t['metadata']['template_type']??''),'file'=>(string)$t['zip_filename'],'screenshot'=>$shot);
+            if(!empty($t['include_in_zip']))$included[(int)$t['id']]=true;
+        }
+        $errors=null;
+        try{
+            $errors=array();
+            foreach($exporter->detect_any_errors_with_template_kit() as $group=>$lines){
+                $errors[$group]=array_values(array_unique(array_map(static function($line){return html_entity_decode((string)$line,ENT_QUOTES,'UTF-8');},$lines)));
+            }
+        }catch(Throwable $ex){$errors=null;}
+        $images=array();
+        foreach($exporter->find_all_images() as $image){
+            $used=array_intersect_key($image['used_on_templates'],$included);
+            if(!$used)continue;
+            $images[]=array('id'=>(int)$image['image_id'],'file'=>(string)$image['filename'],'small'=>(string)$image['thumbnail_url'],'bytes'=>(int)$image['filesize'],
+                'source'=>(string)($image['user_data']['image_source']??''),'urls'=>(string)($image['user_data']['image_urls']??''),'used'=>array_values($used));
+        }
+        return array('list'=>$list,'errors'=>(object)($errors??array()),'checked'=>$errors!==null,'images'=>$images,'admin'=>admin_url('admin.php?page=envato-export-template-kit'));
+    }
+    // Fills empty image source fields only. A saved source or a real link always stays as it is.
+    private static function images($body) {
+        $ids=$body['ids']??null;
+        if(!is_array($ids)||!$ids||count($ids)>2000||($body['licensed']??false)!==true)self::stop('Choose the images that you licensed from Envato Elements.',400);
+        $sources=array();
+        foreach(self::exporter()->get_image_meta_fields() as $field)if($field['name']==='image_source')$sources=$field['options'];
+        if(!isset($sources['envato_elements']))self::stop('The installed exporter has no Envato Elements option.');
+        $known=array_column(self::check()['images'],null,'id');
+        $changed=array();
+        foreach($ids as $id){
+            if(!is_int($id)||!isset($known[$id])||!current_user_can('edit_post',$id))self::stop('The image list changed. Scan again.');
+        }
+        foreach($ids as $id){
+            $data=get_post_meta($id,self::LICENSE,true);
+            $data=is_array($data)?$data:array();
+            if(!empty($data['image_source'])&&$data['image_source']!=='envato_elements')continue;
+            $data['image_source']='envato_elements';
+            if(empty($data['image_urls']))$data['image_urls']='#';
+            self::put($id,self::LICENSE,$data);
+            $changed[]=$id;
+        }
+        return array('changed'=>$changed);
+    }
+}
+
+// The app itself. It opens in its own frame under Raddito Flow in the admin menu, so WordPress styles cannot affect it.
+final class Raddito_Flow_Screen {
+    const SLUG = 'raddito-flow';
+
+    public static function menu() {
+        $hook=add_menu_page('Raddito Flow','Raddito Flow','manage_options',self::SLUG,array(__CLASS__,'page'),'dashicons-images-alt2',58);
+        // Notices from other plugins would push the app down the page. They still show on every other screen.
+        add_action('load-'.$hook,static function(){
+            add_action('in_admin_header',static function(){remove_all_actions('admin_notices');remove_all_actions('all_admin_notices');},1000);
+        });
+    }
+    public static function link($links) {
+        array_unshift($links,'<a href="'.esc_url(admin_url('admin.php?page='.self::SLUG)).'">Open</a>');
+        return $links;
+    }
+    public static function page() {
+        echo '<style>#wpcontent{padding-left:0}#wpbody-content{padding-bottom:0}#wpfooter{display:none}#raddito-flow{display:block;border:0;width:100%;height:calc(100vh - 32px)}@media(max-width:782px){#wpbody{padding-top:46px}#raddito-flow{height:calc(100vh - 46px)}}</style>';
+        echo '<iframe id="raddito-flow" title="Raddito Flow" allow="clipboard-write" src="'.esc_url(admin_url('admin-post.php?action='.self::SLUG)).'"></iframe>';
+    }
+    public static function app() {
+        if(!current_user_can('manage_options'))wp_die('This needs an administrator login.','',array('response'=>403));
+        $html=file_get_contents(__DIR__.'/app.html');
+        if(!$html)wp_die('Raddito Flow is not installed completely. Install the plugin ZIP again.');
+        $nonce=base64_encode(random_bytes(18));
+        $data=get_file_data(__FILE__,array('version'=>'Version'));
+        $boot=wp_json_encode(array('site'=>home_url('/'),'rest'=>rest_url(),'nonce'=>wp_create_nonce('wp_rest'),'version'=>$data['version']),JSON_HEX_TAG|JSON_HEX_AMP);
+        nocache_headers();
+        header('Content-Type: text/html; charset=utf-8');
+        header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; worker-src blob:; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
+        header('X-Content-Type-Options: nosniff');
+        echo strtr($html,array('{{BOOT}}'=>$boot,'{{NONCE}}'=>$nonce));
+        exit;
+    }
+}
+
 // Offers new versions through the normal WordPress update screens. WordPress decides when to check and install.
 final class Raddito_Flow_Guard_Updates {
     const HOST = 'armandevelops.github.io';
@@ -521,13 +985,13 @@ final class Raddito_Flow_Guard_Updates {
         $updates=get_site_transient('update_plugins');
         $item=$updates->response[plugin_basename(__FILE__)]??null;
         $body=self::get($package,5242880);
-        if(null===$body)return new WP_Error('flow_update','The Media Guard update could not be downloaded. Try again later.');
+        if(null===$body)return new WP_Error('flow_update','The Raddito Flow update could not be downloaded. Try again later.');
         if(!$item||($item->package??'')!==$package||!is_string($item->sha256??null)||!hash_equals($item->sha256,hash('sha256',$body))){
-            return new WP_Error('flow_update','The Media Guard update did not match its checksum, so it was not installed.');
+            return new WP_Error('flow_update','The Raddito Flow update did not match its checksum, so it was not installed.');
         }
         require_once ABSPATH.'wp-admin/includes/file.php';
         $tmp=wp_tempnam(self::SLUG.'.zip');
-        if(!$tmp||file_put_contents($tmp,$body)!==strlen($body))return new WP_Error('flow_update','The Media Guard update could not be saved.');
+        if(!$tmp||file_put_contents($tmp,$body)!==strlen($body))return new WP_Error('flow_update','The Raddito Flow update could not be saved.');
         return $tmp;
     }
     // Fills the "View details" window.
@@ -535,7 +999,7 @@ final class Raddito_Flow_Guard_Updates {
         if($action!=='plugin_information'||($args->slug??'')!==self::SLUG)return $result;
         $m=self::manifest();
         if(!$m)return new WP_Error('flow_update','Update details are not available right now.');
-        return (object)array('name'=>'Raddito Flow Media Guard','slug'=>self::SLUG,'version'=>$m['version'],'author'=>'<a href="https://github.com/armandevelops">Arman Ahmed</a>',
+        return (object)array('name'=>'Raddito Flow','slug'=>self::SLUG,'version'=>$m['version'],'author'=>'<a href="https://github.com/armandevelops">Arman Ahmed</a>',
             'homepage'=>'https://github.com/armandevelops/raddito-flow','requires'=>$m['requires'],'requires_php'=>$m['requires_php'],'tested'=>$m['tested'],
             'download_link'=>$m['package'],'sections'=>array('changelog'=>'<p>'.nl2br(esc_html($m['changes'])).'</p>'));
     }
@@ -545,3 +1009,7 @@ add_filter('upgrader_pre_download',array('Raddito_Flow_Guard_Updates','download'
 add_filter('plugins_api',array('Raddito_Flow_Guard_Updates','details'),10,3);
 add_action('rest_api_init',array('Raddito_Flow_Media_Guard_15','routes'));
 add_action('untrashed_post',array('Raddito_Flow_Media_Guard_15','unmarked'));
+add_action('rest_api_init',array('Raddito_Flow_Kit_Prep','routes'));
+add_action('admin_menu',array('Raddito_Flow_Screen','menu'));
+add_action('admin_post_'.Raddito_Flow_Screen::SLUG,array('Raddito_Flow_Screen','app'));
+add_filter('plugin_action_links_'.plugin_basename(__FILE__),array('Raddito_Flow_Screen','link'));

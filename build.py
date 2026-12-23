@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Builds docs/ (the published site) from src/ and plugin/. Run: python3 build.py"""
-import base64, hashlib, io, json, re, sys, zipfile
+"""Builds the plugin ZIP and its update notice in docs/guard/. Run: python3 build.py"""
+import hashlib, io, json, re, sys, zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -17,10 +17,11 @@ version = header('Version')
 # A fixed date keeps the ZIP identical when the plugin has not changed.
 buffer = io.BytesIO()
 with zipfile.ZipFile(buffer, 'w') as z:
-    info = zipfile.ZipInfo(f'{SLUG}/{SLUG}.php', (2026, 1, 1, 0, 0, 0))
-    info.compress_type = zipfile.ZIP_DEFLATED
-    info.external_attr = 0o644 << 16
-    z.writestr(info, php)
+    for name in (f'{SLUG}.php', 'app.html'):
+        info = zipfile.ZipInfo(f'{SLUG}/{name}', (2026, 1, 1, 0, 0, 0))
+        info.compress_type = zipfile.ZIP_DEFLATED
+        info.external_attr = 0o644 << 16
+        z.writestr(info, (ROOT / 'plugin' / SLUG / name).read_bytes())
 package = buffer.getvalue()
 
 out = ROOT / 'docs' / 'guard'
@@ -51,15 +52,4 @@ target.write_bytes(package)
     'changes': (ROOT / 'plugin' / 'changes.txt').read_text().strip(),
 }, indent=2) + '\n')
 
-html = (ROOT / 'src' / 'app.html').read_text()
-html = html.replace('{{GUARD_ZIP}}', base64.b64encode(package).decode())
-scripts = re.findall(r'<script>(.*?)</script>', html, re.S)
-if len(scripts) != 1:
-    sys.exit('Expected exactly one script in src/app.html.')
-digest = base64.b64encode(hashlib.sha256(scripts[0].encode()).digest()).decode()
-html = html.replace('{{SCRIPT_HASH}}', f'sha256-{digest}')
-if '{{' in html:
-    sys.exit('A placeholder was not filled in.')
-(ROOT / 'docs' / 'index.html').write_text(html)
-(ROOT / 'docs' / '.nojekyll').write_text('')
-print(f'Built Guard {version} and docs/index.html')
+print(f'Built Raddito Flow {version}')
