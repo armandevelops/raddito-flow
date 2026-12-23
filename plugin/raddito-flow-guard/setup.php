@@ -810,7 +810,7 @@ final class Raddito_Flow_Setup {
             $now=$menu?self::menuText($have):'Not on the site';
             $list[]=self::change('menu-'.sanitize_title($name),'Menus',$name,$now,self::menuText($want),array(
                 'tick'=>$fresh||!$have,'note'=>$have&&!$fresh?'This replaces the menu that is there now. Items that stay keep their settings.':'',
-                'blocked'=>$missing?'No published page fits: '.implode(', ',$missing).'. Make or publish the page first, or write the address after a line, such as '.$missing[0].' | about-us.':'',
+                'blocked'=>$missing?'No published page fits: '.implode(', ',$missing).'. Make it in step 3, Pages, or publish it if it is a draft. You can also write the address after a line, such as '.$missing[0].' | about-us.':'',
                 'run'=>static function() use ($name,$want){self::build($name,$want);}));
             if($main){
                 $auto=in_array($menu?$menu->term_id:0,array_map('intval',(array)(((array)get_option('nav_menu_options'))['auto_add']??array())),true);
@@ -886,6 +886,7 @@ final class Raddito_Flow_Setup {
         $lines=array();
         foreach(array('home'=>'Home','blog'=>'Blog','blog-details'=>'Blog Details','404-error'=>'404 | 404-error') as $slug=>$line)$lines[]=$slug==='home'&&$front&&$front->post_name!=='home'?$front->post_title.' | '.$front->post_name:$line;
         $out['pages']=array('list'=>implode("\n",$lines),'home'=>$front?$front->post_name:'home','status'=>$fresh?'publish':'draft');
+        $out['published']=count(self::published());
         $out['menus']=array();$locations=get_nav_menu_locations();$found=array();
         foreach(wp_get_nav_menus() as $menu){
             $spots=implode(' ',array_keys($locations,$menu->term_id));

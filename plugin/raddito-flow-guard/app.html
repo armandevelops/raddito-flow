@@ -381,7 +381,7 @@ label.mediaChoice{cursor:pointer}
 .fields.two{grid-template-columns:repeat(2,minmax(0,1fr))}.fields.three{grid-template-columns:repeat(3,minmax(0,1fr))}.fields.four{grid-template-columns:repeat(4,minmax(0,1fr))}
 .fields.narrow{max-width:360px;margin-top:14px}
 .fields+.fields{margin-top:12px}
-.setupForm .fields label,.menuCard label{display:block;margin:0;font-size:11.5px;font-weight:500;color:var(--sub);min-width:0}
+.setupForm .fields label,.menuCard label:not(.option){display:block;margin:0;font-size:11.5px;font-weight:500;color:var(--sub);min-width:0}
 .setupForm input:not([type=checkbox]):not([type=color]),.setupForm select,.setupForm textarea{width:100%;min-width:0;height:36px;margin-top:4px;font-size:12.5px;border:1px solid #d9dce7;border-radius:8px;background:#fff;padding:0 9px;color:var(--ink)}
 .setupForm select{appearance:auto;padding:0 5px}
 .setupForm textarea{height:auto;display:block;padding:11px 12px;font:12.5px/1.75 ui-monospace,Consolas,monospace;resize:vertical;margin-bottom:12px}
@@ -400,6 +400,8 @@ label.mediaChoice{cursor:pointer}
 .menuCard{border-top:1px solid var(--line);padding:16px 0 4px}
 .menuCard:first-child{border-top:0;padding-top:0}
 .menuCard textarea{margin-top:10px}
+.menuCard textarea::placeholder{color:#9a9fb0;font-style:italic}
+#pagesFirst{margin:18px 0 4px}#pagesFirst .text{display:flex;margin-top:8px}
 .menuCard .option{margin:0 0 12px}
 #planRows h3,#checkRows h3{margin:0;padding:17px 20px 7px;font-size:12px;font-weight:640;color:var(--sub)}
 .planItem{display:grid;grid-template-columns:18px minmax(0,1fr);gap:13px;padding:12px 20px;border-top:1px solid #eef0f6;margin:0;font-weight:400;cursor:pointer}
@@ -617,6 +619,7 @@ label.mediaChoice{cursor:pointer}
     <div class="fields two"><label>Homepage address<input id="homePage" maxlength="150"></label><label>New pages are<select id="pageStatus"><option value="publish">Published</option><option value="draft">Drafts</option></select></label></div>
    </div>
    <div class="panel setupForm" data-for="menus">
+    <div class="kitNote caution" id="pagesFirst" hidden><strong>Make the pages first</strong>A menu links to published pages, and this site has none yet. Make them in step 3, or publish your drafts, then come back. What you type here stays.<button class="text" id="toPages">Go to Pages<i data-i="arrow-right"></i></button></div>
     <p class="hint">Write each menu as it is in Figma, one item per line. Put <code>-</code> before a dropdown item. Flow finds the page by its name. If the name differs, add the address, such as <code>Stories | blog</code>.</p>
     <div id="menuCards"></div>
     <button class="text" id="addMenu"><i data-i="plus"></i>Add a footer menu</button>
@@ -2285,7 +2288,7 @@ window.addEventListener('pagehide',()=>{
  closePool()
 })
 /* Site setup. The server plans every change; this page only shows the plan and sends back what is ticked. */
-const setup={form:null,step:'site',plan:null}
+const setup={form:null,step:'site',plan:null,edited:new Set()}
 const stepNames={site:'Basics',design:'Global styles',pages:'Pages',menus:'Menus',check:'Check'}
 const styleFields={text:'Body text',heading:'Headings',background:'Page background',link:'Link',linkHover:'Link hover',buttonText:'Text',buttonBg:'Background',buttonHoverText:'Hover text',buttonHoverBg:'Hover background',buttonBorderColor:'Border color',buttonBorder:'#Border (px)',buttonRadius:'#Radius (px)',buttonY:'#Padding top (px)',buttonX:'#Padding side (px)',label:'Label',fieldText:'Field text',fieldBg:'Field background',fieldBorderColor:'Border color',fieldFocus:'Focus border',fieldBorder:'#Border (px)',fieldRadius:'#Radius (px)',fieldY:'#Padding top (px)',fieldX:'#Padding side (px)'}
 const weights=[['100','Thin'],['200','ExtraLight'],['300','Light'],['400','Regular'],['500','Medium'],['600','SemiBold'],['700','Bold'],['800','ExtraBold'],['900','Black']]
@@ -2301,7 +2304,7 @@ function paint(name,value='',hint='#'){
 function extraColor(c={}){
  const row=node('div','extraRow'),name=field(c.title,'Such as Light grey'),value=paint('Color value',c.color)
  row.read=()=>({title:name.value,color:value.input.value})
- row.append(labelled('Name',name),labelled('Color',value),button('icon','x','Remove from this list',()=>{row.remove();dropPlan()}))
+ row.append(labelled('Name',name),labelled('Color',value),button('icon','x','Remove from this list',()=>{row.remove();edited('design')}))
  $('extraColors').append(row);return name
 }
 function fontRow(f={}){
@@ -2314,24 +2317,27 @@ function fontRow(f={}){
  const form=node('select','');form.setAttribute('aria-label',who+' letters');for(const [v,t] of [['','As typed'],['uppercase','UPPER'],['capitalize','Title'],['lowercase','lower']])form.add(new Option(t,v));form.value=f.transform||''
  row.read=()=>({role:f.role||'',title:custom?title.value:f.title,family:family.value,weight:weight.value,size:size.value,min:min.value,line:line.value,spacing:spacing.value,transform:form.value,style:f.style||''})
  row.append(title,family,weight,size,min,line,spacing,form)
- if(custom)row.append(button('icon','x','Remove from this list',()=>{row.remove();dropPlan()}))
+ if(custom)row.append(button('icon','x','Remove from this list',()=>{row.remove();edited('design')}))
  $('fontRows').append(row);return title
 }
 function menuCard(m){
  const card=node('div','menuCard'),name=field(m.name,'Menu name'),lines=node('textarea',''),pages=node('input','')
- lines.rows=m.main?9:5;lines.value=m.lines;lines.spellcheck=false;lines.setAttribute('aria-label',(m.name||'Footer menu')+' items');lines.placeholder=m.main?'Services\n- Web Design\nJournal | blog\nContact':'About Us\nContact'
+ lines.rows=m.main?9:5;lines.value=m.lines;lines.spellcheck=false;lines.setAttribute('aria-label',(m.name||'Footer menu')+' items');lines.placeholder=m.main?'Example:\nServices\n- Web Design\nJournal | blog\nContact':'Example:\nAbout Us\nContact'
  card.append(labelled(m.main?'Main menu':'Footer menu',name),lines)
  if(m.main){pages.type='checkbox';pages.checked=setup.form.fresh;const l=node('label','option');l.append(pages,'Put the other published pages in one “Pages” dropdown at the end');card.append(l)}
  card.read=()=>({name:name.value,main:!!m.main,lines:lines.value,pages:pages.checked})
  $('menuCards').append(card);return name
 }
+// Runs again after every apply. A form the user has changed keeps what was typed, whichever step was applied.
 function fillSetup(){
- const f=setup.form,d=f.design
- $('siteTitle').value=f.basics.title;$('siteTagline').value=f.basics.tagline
- $('siteZone').replaceChildren(new Option('Leave as it is',''),...f.zones.map(z=>new Option(z.replaceAll('_',' '),z)));$('siteZone').value=f.basics.timezone
- $('pageList').value=f.pages.list;$('homePage').value=f.pages.home;$('pageStatus').value=f.pages.status
- $('menuCards').replaceChildren();f.menus.forEach(menuCard)
- if(!d)return
+ const f=setup.form,d=f.design,free=step=>!setup.edited.has(step)
+ if(free('site')){
+  $('siteTitle').value=f.basics.title;$('siteTagline').value=f.basics.tagline
+  $('siteZone').replaceChildren(new Option('Leave as it is',''),...f.zones.map(z=>new Option(z.replaceAll('_',' '),z)));$('siteZone').value=f.basics.timezone
+ }
+ if(free('pages')){$('pageList').value=f.pages.list;$('homePage').value=f.pages.home;$('pageStatus').value=f.pages.status}
+ if(free('menus')){$('menuCards').replaceChildren();f.menus.forEach(menuCard)}
+ if(!d||!free('design'))return
  $('brandColors').replaceChildren(...[['primary','Primary'],['secondary','Secondary'],['text','Text'],['accent','Accent']].map(([k,t])=>{const p=paint(t,d.colors[k]);p.dataset.key=k;return labelled(t,p)}))
  $('extraColors').replaceChildren();d.extra.forEach(extraColor)
  const head=node('div','fontRow fontHead');for(const t of ['','Font','Weight','Desktop','Mobile','Line','Spacing','Letters',''])head.append(node('span','',t))
@@ -2351,12 +2357,14 @@ const setupInput={
  menus:()=>({menus:all('.menuCard').map(n=>n.read()),shells:$('shells').checked})
 }
 function dropPlan(){setup.plan=null;$('planPanel').hidden=true;$('setupGo').hidden=true}
+function edited(step){setup.edited.add(step);if(setup.plan)dropPlan()}
 function showStep(id){
  setup.step=id;dropPlan();$('setupResult').hidden=true
  all('[data-step]').forEach(n=>n.setAttribute('aria-selected',n.dataset.step===id))
  const ready=id!=='design'||setup.form?.design
  all('.setupForm').forEach(n=>n.hidden=n.dataset.for!==id||!ready)
  $('checkPanel').hidden=id!=='check'
+ $('pagesFirst').hidden=!setup.form||setup.form.published>0
  $('setupPreview').lastChild.textContent=id==='check'?'Run the check':'Preview changes'
  $('setupPreview').disabled=!ready
  $('setupHint').textContent=!ready?'Elementor has to be active first. Do step 1.':id==='check'?'Reads the settings, styles, pages and menus of this site.':'A preview changes nothing. You choose what to apply after that.'
@@ -2365,10 +2373,10 @@ async function loadSetup(){
  progress('Reading this site…');setup.form=await flow('setup');fillSetup();showStep(setup.step)
 }
 all('[data-step]').forEach(n=>n.onclick=()=>{if(setup.step!==n.dataset.step)showStep(n.dataset.step)})
-all('.setupForm').forEach(n=>n.addEventListener('input',()=>{if(setup.plan)dropPlan()}))
-$('addColor').onclick=()=>{dropPlan();extraColor().focus()}
-$('addFont').onclick=()=>{dropPlan();fontRow().focus()}
-$('addMenu').onclick=()=>{dropPlan();menuCard({name:'',lines:''}).focus()}
+all('.setupForm').forEach(n=>n.addEventListener('input',()=>edited(n.dataset.for)))
+$('addColor').onclick=()=>{edited('design');extraColor().focus()}
+$('addFont').onclick=()=>{edited('design');fontRow().focus()}
+$('addMenu').onclick=()=>{edited('menus');menuCard({name:'',lines:''}).focus()}
 function grouped(list,draw){
  const out=document.createDocumentFragment();let last=''
  for(const c of list){if(c.group!==last)out.append(node('h3','',last=c.group));out.append(draw(c))}
@@ -2397,7 +2405,7 @@ function drawPlan(){
 }
 function countPlan(){
  const all=setup.plan.changes.filter(c=>c.state==='change'),n=all.filter(c=>c.tick).length
- $('planBadge').textContent=n+' of '+all.length+' ticked'
+ $('planBadge').textContent=all.length?n+' of '+all.length+' ticked':'Nothing to apply'
  $('setupGo').hidden=!all.length;$('setupApply').disabled=!n
  $('setupApply').textContent=n?'Apply '+n+(n===1?' change':' changes'):'Nothing is ticked'
 }
@@ -2409,6 +2417,7 @@ async function previewSetup(){
  for(const c of reply.changes)c.risky=c.state==='change'&&!c.tick
  setup.plan={section,input,changes:reply.changes};drawPlan()
 }
+$('toPages').onclick=()=>{showStep('pages');$('pageList').focus()}
 $('setupPreview').onclick=()=>task(async()=>{
  if(!setup.form)await loadSetup()
  $('setupResult').hidden=true
@@ -2440,8 +2449,9 @@ $('setupApply').onclick=()=>task(async()=>{
  try{
   setup.form=await flow('setup')
   await previewSetup();left=setup.plan.changes.filter(c=>c.state==='change').length
-  const after=section==='site'&&slow.some(c=>c.id==='plugin-elementor')&&left
+  const after=section==='site'&&slow.some(c=>c.id==='plugin-elementor')&&left,locked=setup.plan.changes.filter(c=>c.state==='blocked')
   if(after)say(false,'One more round','Elementor is active now, so its own settings are listed below. Apply them too.')
+  else if(locked.length)say(true,'Locked, so not changed',locked.map(c=>c.label).join(' · ')+'. The reasons are in the preview below. What you typed is still here.')
   else if(!left&&!failed.length)dropPlan()
   // What the other steps offer depends on this one.
   const keep=setup.step;fillSetup();setup.step=keep

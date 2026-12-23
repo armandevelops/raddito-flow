@@ -1,3 +1,5 @@
+Fixed: Site setup keeps what you typed after Apply, also when a menu is still locked. The Menus step now says when the pages have to be made first.
+AI apps can read the site basics and the page list while Elementor is off.
 Fixed: AI apps could not find the sign-in when WordPress is installed in a subfolder.
 New AI connection: Claude, ChatGPT, Muse and OpenCode can build and change Elementor pages over MCP. It is off until you turn it on under Raddito Flow → AI connection, and you approve and disconnect each app yourself.
 New Site setup: WordPress basics, Elementor global styles, pages, menus and a setup check, with a preview before anything changes.
