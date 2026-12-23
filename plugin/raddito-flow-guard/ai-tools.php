@@ -86,7 +86,7 @@ final class Raddito_Flow_AI_Tools {
         ob_start();
         try{
             if($write&&$connection['level']!=='edit')self::stop('This connection can only view. The user can disconnect it in Raddito Flow → AI connection and connect again with "View and edit".');
-            if(!in_array($name,array('list_images','add_image'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site.');
+            if(!in_array($name,array('site_overview','list_content','list_images','add_image'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. The user can install and activate it in Raddito Flow → Site setup.');
             // Elementor leaves style settings out of its lists on normal pages. They are needed here.
             if(class_exists('\Elementor\Core\Frontend\Performance'))\Elementor\Core\Frontend\Performance::set_use_style_controls(true);
             $out=self::$name($args,$what);
@@ -141,6 +141,8 @@ final class Raddito_Flow_AI_Tools {
     private static function types() {
         $types=array();
         foreach(get_post_types_by_support('elementor') as $type)if(!in_array($type,self::HIDDEN,true))$types[]=$type;
+        // Without Elementor nothing is marked for it, but pages and posts can still be listed.
+        if(!$types)$types=array('post','page');
         if(post_type_exists('metform-form')&&!in_array('metform-form',$types,true))$types[]='metform-form';
         return $types;
     }
@@ -416,7 +418,6 @@ final class Raddito_Flow_AI_Tools {
     // ---- Actions that only read ----
 
     private static function site_overview($args) {
-        $kit=self::plugin()->kits_manager->get_active_kit();
         $menus=array();
         $places=array_flip(array_map('intval',get_nav_menu_locations()));
         foreach(wp_get_nav_menus() as $menu){
@@ -430,12 +431,15 @@ final class Raddito_Flow_AI_Tools {
             $sum=(int)($n['publish']??0)+(int)($n['draft']??0)+(int)($n['private']??0);
             if($sum)$counts[$type]=$sum;
         }
-        return array('site'=>html_entity_decode(get_bloginfo('name'),ENT_QUOTES,'UTF-8'),'tagline'=>get_bloginfo('description'),'url'=>home_url('/'),'language'=>get_locale(),
-            'wordpress'=>get_bloginfo('version'),'theme'=>(string)wp_get_theme()->get('Name'),'elementor'=>ELEMENTOR_VERSION,'elementor_pro'=>defined('ELEMENTOR_PRO_VERSION')?ELEMENTOR_PRO_VERSION:null,
+        $about=array('site'=>html_entity_decode(get_bloginfo('name'),ENT_QUOTES,'UTF-8'),'tagline'=>get_bloginfo('description'),'url'=>home_url('/'),'language'=>get_locale(),
+            'wordpress'=>get_bloginfo('version'),'theme'=>(string)wp_get_theme()->get('Name'),'elementor'=>defined('ELEMENTOR_VERSION')?ELEMENTOR_VERSION:null,'elementor_pro'=>defined('ELEMENTOR_PRO_VERSION')?ELEMENTOR_PRO_VERSION:null,
             'metform'=>class_exists('\MetForm\Plugin'),'jeg_kit'=>defined('JEG_ELEMENTOR_KIT_VERSION')||post_type_exists('jkit-header'),
             'front_page'=>get_option('show_on_front')==='page'?(int)get_option('page_on_front'):null,'visible_to_search_engines'=>(bool)get_option('blog_public'),
-            'breakpoints'=>array_map(static function($b){return $b->get_value();},self::plugin()->breakpoints->get_active_breakpoints()),
-            'designs'=>$counts,'menus'=>$menus,'colors'=>self::colors($kit),'fonts'=>self::fonts($kit));
+            'designs'=>$counts,'menus'=>$menus);
+        if(!class_exists('\Elementor\Plugin'))return $about+array('note'=>'Elementor is not active, so designs cannot be read or changed yet. The user can install and activate it in Raddito Flow → Site setup.');
+        $kit=self::plugin()->kits_manager->get_active_kit();
+        return $about+array('breakpoints'=>array_map(static function($b){return $b->get_value();},self::plugin()->breakpoints->get_active_breakpoints()),
+            'colors'=>self::colors($kit),'fonts'=>self::fonts($kit));
     }
     private static function list_content($args) {
         $types=self::types();
