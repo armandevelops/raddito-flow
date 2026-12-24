@@ -116,7 +116,9 @@ final class Raddito_Flow_Project {
         $edit=$connection['level']==='edit';
         $save=static function($part,$answer) use ($edit){return $edit?'save it with update_project_steps ('.$part.', '.$answer.')':'remember it in this chat, because this connection can only view';};
         if($now==='setup')return 'The basic setup is not complete, so the design does not start yet. Tell the user in a short list what is missing and who can do it. '
-            .'Starter content, theme, plugins and WordPress settings: the user, with the buttons in Raddito Flow → Site setup → 1 Basics. '
+            .($edit?'Starter content, theme, plugins and WordPress settings: you, with check_site_setup and apply_site_setup. Tell the user in one line what you will set up, then do it. '
+                .(empty($connection['setup'])?'Before that, the user has to open Raddito Flow → AI connection once and click "Allow these too" below this app. ':'')
+                :'Starter content, theme, plugins and WordPress settings: the user, with the buttons in Raddito Flow → Site setup → 1 Basics. ')
             .($edit?'Global colors and fonts, pages, homepage, menus, title and tagline: you, with update_global_styles, create_design, update_site and update_menu, or the user in Site setup. '
                 .'Take the values from the design. If you do not have it, ask for the Figma link and read the colors, fonts, menu and page list with your own Figma connection. Never guess a value; ask for the ones you cannot read. ':'')
             .'Then ask: fix these first, or go on to the design anyway? After the fixes, call project_steps again. If the user wants to go on, '.$save('setup','skip').'.';

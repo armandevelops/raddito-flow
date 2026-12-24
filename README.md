@@ -9,7 +9,7 @@ A WordPress plugin for people who build Elementor sites and template kits, and a
 - **Compressor:** compress PNG, JPG and WebP images in your browser, then add them to the site or save them.
 - **Media cleanup:** find images the site does not use, move them to Trash, restore them or delete them. No tool can detect every use of an image, so keep a backup and review the list.
 - **Template export:** copy finished Elementor pages, headers, footers and forms into the [Envato Template Kit Export](https://wordpress.org/plugins/template-kit-export/) plugin, with template types, screenshots and image sources. The original designs are only read. It needs Elementor and the Envato plugin, and it does not export the final ZIP.
-- **AI connection:** let Claude, ChatGPT, Muse or OpenCode build and change your Elementor pages, menus, header and footer, set the site details and add images over MCP. It is off until you turn it on, you approve each app as view only or view and edit, and you can disconnect it at any time. An AI app cannot delete pages, install plugins, change files or run code. The site needs https.
+- **AI connection:** let Claude, ChatGPT, Muse or OpenCode set up a new site, build and change your Elementor pages, menus, header and footer, set the site details and add images over MCP. It is off until you turn it on, you approve each app as view only or view and edit, and you can disconnect it at any time. An app with view and edit can install only Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, and moves only the WordPress starter content to Trash. It cannot delete your own pages, install any other plugin, change files or run code. The site needs https.
 
 ## Install
 

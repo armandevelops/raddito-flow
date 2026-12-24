@@ -22,6 +22,11 @@ final class Raddito_Flow_AI_Screen {
         if($do==='off'){update_option(Raddito_Flow_AI::SWITCH,'0');Raddito_Flow_AI::disconnect_user(0);$done='off';}
         if($do==='disconnect'&&isset($_POST['key'])&&is_string($_POST['key'])&&Raddito_Flow_AI::disconnect(wp_unslash($_POST['key'])))$done='gone';
         if($do==='widen'&&isset($_POST['key'])&&is_string($_POST['key'])&&Raddito_Flow_AI::widen(wp_unslash($_POST['key'])))$done='wide';
+        if($do==='later'&&isset($_POST['key'])&&is_string($_POST['key'])){
+            Raddito_Flow_AI::widen(wp_unslash($_POST['key']),false);
+            wp_safe_redirect(wp_get_referer()?:admin_url());
+            exit;
+        }
         wp_safe_redirect(admin_url('admin.php?page='.self::SLUG.($done?'&done='.$done:'')));
         exit;
     }
@@ -109,13 +114,29 @@ if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(functi
         self::copy('Check my site with Raddito Flow and take me through the project step by step.','message for your AI app');
         echo '<p class="rf-hint" style="margin:0">It checks the whole site, says what is missing, and then goes through the steps with you. To use one of your own layouts, copy its message under <a href="'.esc_url(admin_url('admin.php?page='.Raddito_Flow_Json_Screen::SLUG)).'">JSON sections</a>.</p></div>';
     }
+    // After an update, the question comes to the administrator, so that nobody has to look for it.
+    public static function notice() {
+        $screen=get_current_screen();
+        if(!$screen||!in_array($screen->id,array('dashboard','plugins','update-core','update'),true)||!Raddito_Flow_Media_Guard_15::allowed()||!Raddito_Flow_AI::on()||Raddito_Flow_AI::blocked())return;
+        foreach(Raddito_Flow_AI::connections() as $key=>$c){
+            $more=Raddito_Flow_AI::lacks($c);
+            if(!$more||!empty($c['later']))continue;
+            echo '<div class="notice notice-info"><p><b>Raddito Flow: allow '.esc_html($c['app']).' to do more?</b><br>It could then also '.esc_html(implode(', and ',$more)).'. It cannot install anything else.</p><div style="display:flex;gap:8px;margin:0 0 10px">';
+            foreach(array('widen'=>array('Allow these too','button-primary'),'later'=>array('Not now','')) as $do=>$b){
+                echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="'.esc_attr(self::SLUG).'"><input type="hidden" name="do" value="'.esc_attr($do).'"><input type="hidden" name="key" value="'.esc_attr($key).'">';
+                wp_nonce_field(self::SLUG,'_wpnonce',$do==='later');
+                echo '<button class="button '.esc_attr($b[1]).'">'.esc_html($b[0]).'</button></form>';
+            }
+            echo '</div></div>';
+        }
+    }
     private static function ago($time) {
         return $time?human_time_diff($time).' ago':'Not used yet';
     }
     public static function page() {
         $on=Raddito_Flow_AI::on();$blocked=Raddito_Flow_AI::blocked();
         $done=isset($_GET['done'])&&is_string($_GET['done'])?$_GET['done']:'';
-        $messages=array('on'=>'AI connection is on. Choose your AI app below.','off'=>'AI connection is off and every app is disconnected.','gone'=>'The app is disconnected.','wide'=>'The app can now also change menus, the header and footer and the site details.');
+        $messages=array('on'=>'AI connection is on. Choose your AI app below.','off'=>'AI connection is off and every app is disconnected.','gone'=>'The app is disconnected.','wide'=>'Allowed. The app can now do everything that View and edit covers.');
         self::style();
         ?><div class="rf-ai"><h1>AI connection</h1><p>Let an AI app build and change your Elementor pages. You approve each app, and you can disconnect it here at any time.</p><?php
         if(isset($messages[$done])&&($done!=='on'||$on))echo '<div class="rf-note" role="status">'.esc_html($messages[$done]).'</div>';
@@ -144,8 +165,8 @@ if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(functi
                     echo '<tr><td><b>'.esc_html($c['app']).'</b></td><td>'.($c['level']==='edit'?'View and edit':'View only').'</td><td class="rf-wide">'.esc_html($user?$user->display_name:'—').'</td><td>'.esc_html(self::ago((int)$c['used'])).'</td><td>';
                     self::form('disconnect','Disconnect','red',$key);
                     echo '</td></tr>';
-                    if($c['level']==='edit'&&empty($c['site'])){
-                        echo '<tr><td colspan="5" class="rf-more"><div class="rf-row"><div><p>You approved this app before it could change menus, the header and footer, or the site title, tagline, homepage and icon.</p></div>';
+                    if($more=Raddito_Flow_AI::lacks($c)){
+                        echo '<tr><td colspan="5" class="rf-more"><div class="rf-row"><div><p>You approved this app before it could '.esc_html(implode(', and before it could ',$more)).'.</p></div>';
                         self::form('widen','Allow these too','main',$key);
                         echo '</div></td></tr>';
                     }
@@ -161,7 +182,7 @@ if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(functi
             foreach(array_slice($log,0,20) as $row)echo '<tr><td>'.esc_html($row['what']).'</td><td class="rf-wide">'.esc_html($row['app']).'</td><td>'.esc_html(self::ago((int)$row['at'])).'</td></tr>';
             echo '</tbody></table><p class="rf-hint" style="margin-top:12px">To undo a change, ask the AI app to restore the earlier version, or open History in Elementor.</p></div>';
         }
-        echo '<div class="rf-box"><h2>What an AI app can do</h2><p><b>View only:</b> read pages (drafts too), templates, forms, menus, global styles and the image list.</p><p><b>View and edit:</b> also create and change pages, saved sections, forms, menus and the header and footer, publish them, change global styles, the site title, tagline, homepage and icon, and add images. Every design change keeps an earlier version when the site keeps revisions.</p><p style="margin:0"><b>Never:</b> delete pages, install plugins, change files or users, run code, or read form entries and passwords.</p></div></div>';
+        echo '<div class="rf-box"><h2>What an AI app can do</h2><p><b>View only:</b> read pages (drafts too), templates, forms, menus, global styles and the image list.</p><p><b>View and edit:</b> also create and change pages, saved sections, forms, menus and the header and footer, publish them, change global styles, the site title, tagline, homepage and icon, and add images and JSON sections. On a new site it can run step 1 of Site setup: Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm from WordPress.org, starter content to Trash, permalinks, timezone, search engine visibility and the basic Elementor settings. Every design change keeps an earlier version when the site keeps revisions.</p><p style="margin:0"><b>Never:</b> delete your own pages, install any other plugin or theme, change files or users, run code, or read form entries and passwords.</p></div></div>';
         if(!$on)return;
         self::copying();
         ?><script>(function(){
@@ -180,4 +201,5 @@ return 'The address gives an unexpected answer ('+r.status+'). A security plugin
     }
 }
 add_action('admin_menu',array('Raddito_Flow_AI_Screen','menu'));
+add_action('admin_notices',array('Raddito_Flow_AI_Screen','notice'));
 add_action('admin_post_'.Raddito_Flow_AI_Screen::SLUG,array('Raddito_Flow_AI_Screen','save'));
