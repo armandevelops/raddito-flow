@@ -171,12 +171,13 @@ final class Raddito_Flow_AI {
     public static function disconnect($key) {
         return preg_match('/^[a-f0-9]{16}$/D',$key)&&self::drop(self::CONNECTION.$key);
     }
-    // What an older approval does not cover yet. Version 2.2.4 added the site itself, version 2.6.0 the basic setup, version 2.6.1 the extra themes.
+    // What an older approval does not cover yet. Version 2.2.4 added the site itself, version 2.6.0 the basic setup, version 2.6.1 the extra themes, version 2.6.2 deleting pages.
     public static function lacks($record) {
         if(($record['level']??'')!=='edit')return array();
         return array_merge(empty($record['site'])?array('change menus, the header and footer, and the site title, tagline, homepage and icon'):array(),
             empty($record['setup'])?array('install and activate Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the starter content of WordPress to Trash, and set permalinks, timezone, search engine visibility and the basic Elementor settings'):array(),
-            empty($record['themes'])?array('delete unused themes, so that the active theme and one backup are left'):array());
+            empty($record['themes'])?array('delete unused themes, so that the active theme and one backup are left'):array(),
+            empty($record['pages'])?array('move pages to Trash after you say yes, and restore them'):array());
     }
     // An administrator adds the rest with one click, or says not now, which only ends the notice.
     public static function widen($key,$allow=true) {
@@ -184,7 +185,7 @@ final class Raddito_Flow_AI {
         for($try=0;$try<4;$try++){
             $found=self::read(self::CONNECTION.$key);
             if(!$found||$found[0]['level']!=='edit')return false;
-            if(self::swap(self::CONNECTION.$key,$found[1],($allow?array('site'=>1,'setup'=>1,'themes'=>1):array('later'=>1))+$found[0]))return true;
+            if(self::swap(self::CONNECTION.$key,$found[1],($allow?array('site'=>1,'setup'=>1,'themes'=>1,'pages'=>1):array('later'=>1))+$found[0]))return true;
         }
         return false;
     }
@@ -305,7 +306,7 @@ final class Raddito_Flow_AI {
         self::sweep();
         $code=self::secret();
         if(!self::add(self::CODE.hash('sha256',$code),array('user'=>get_current_user_id(),'app'=>$label,'client'=>hash('sha256',$q['client_id']),'redirect'=>$q['redirect_uri'],
-            'challenge'=>$q['code_challenge'],'level'=>$edit&&($_POST['level']??'')==='edit'?'edit':'read','site'=>1,'setup'=>1,'themes'=>1,'until'=>time()+300)))wp_die('The approval could not be saved. Try again.','',array('response'=>503));
+            'challenge'=>$q['code_challenge'],'level'=>$edit&&($_POST['level']??'')==='edit'?'edit':'read','site'=>1,'setup'=>1,'themes'=>1,'pages'=>1,'until'=>time()+300)))wp_die('The approval could not be saved. Try again.','',array('response'=>503));
         self::back($q['redirect_uri'],$q['state'],array('code'=>$code));
     }
     private static function same($resource) {
@@ -349,9 +350,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         if(!$known)echo '<div class="warn"><p>Raddito Flow does not know this address. Continue only if you started this connection yourself.</p><label><input type="checkbox" name="known" value="1" required><span>I started this and I know '.esc_html($host).'</span></label></div>';
         elseif($local)echo '<p class="note">Continue only if you just started this from an app on this computer.</p>';
         echo '<fieldset><legend>What may it do?</legend>';
-        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>'.$list(array('Build, change and publish pages, sections, forms and menus','Change the header, footer and global styles','Add images and JSON sections','Change the site title, tagline, homepage and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, and set the WordPress basics')).'<span class="live">Changes to anything published go live at once.</span></span></label>';
+        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>'.$list(array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Change the header, footer and global styles','Add images and JSON sections','Change the site title, tagline, homepage and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, and set the WordPress basics')).'<span class="live">Changes to anything published go live at once.</span></span></label>';
         echo '<label><input type="radio" name="level" value="read"'.($edit?'':' checked').'><span><b>View only</b>'.$list(array('Read designs, menus, styles and the image list, drafts included')).'<span class="none">Cannot change anything.</span></span></label></fieldset>';
-        ?><p class="never"><b>Never:</b> delete your own pages, install any other plugin, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</p>
+        ?><p class="never"><b>Never:</b> delete pages for good, install any other plugin, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</p>
 <div class="row"><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></form>
 </main></body></html><?php
         exit;
@@ -384,7 +385,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
             $proof=rtrim(strtr(base64_encode(hash('sha256',$value('code_verifier'),true)),'+/','-_'),'=');
             if($code['until']<time()||!hash_equals($code['client'],$client)||!hash_equals($code['redirect'],$value('redirect_uri'))||!hash_equals($code['challenge'],$proof))return self::refuse('invalid_grant','The code does not match this request.');
             $key=bin2hex(random_bytes(8));
-            $record=array('user'=>$code['user'],'app'=>$code['app'],'client'=>$code['client'],'level'=>$code['level'],'site'=>$code['site']??0,'setup'=>$code['setup']??0,'themes'=>$code['themes']??0,'made'=>time(),'used'=>0);
+            $record=array('user'=>$code['user'],'app'=>$code['app'],'client'=>$code['client'],'level'=>$code['level'],'site'=>$code['site']??0,'setup'=>$code['setup']??0,'themes'=>$code['themes']??0,'pages'=>$code['pages']??0,'made'=>time(),'used'=>0);
             $tokens=self::tokens($record,$key);
             if(!self::add(self::CONNECTION.$key,$record))return self::refuse('server_error','The connection could not be saved.',503);
             return self::reply($tokens);

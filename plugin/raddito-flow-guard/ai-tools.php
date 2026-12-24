@@ -1,7 +1,7 @@
 <?php
 defined('ABSPATH') || exit;
 
-// The only actions a connected AI app can take. There is none for running code, files, plugins, users or deleting content.
+// The only actions a connected AI app can take. There is none for running code, files, users, other plugins or deleting content for good.
 final class Raddito_Flow_AI_Tools {
     const GUIDE = 'This WordPress site is built with classic Elementor V3 (containers and widgets). When the user wants to start or continue a website project, or asks what comes next, call project_steps first and follow its what_to_do. It checks the whole site and leads through basic setup, header, footer, home page, inner pages, final check, Envato export and listing, in that order, and you ask before each part of the design whether you should build it or guide the user. For one single change you do not need it. Work like this: '
         .'1) Call site_overview first. 2) Before you build a section, look for an equivalent one with read_design or find_elements and reuse it with the copy operation of edit_design, then change only what differs. '
@@ -37,7 +37,7 @@ final class Raddito_Flow_AI_Tools {
                 'confirmed'=>array('type'=>'boolean','description'=>'true only after the user agreed to the items under ask_first that you send.')),array(),true),
             'check_design'=>array('Check finished designs','Looks for mistakes in the saved Elementor design: space in px, colors and fonts outside the global styles, dead links, missing alt text, wrong headings, leftovers, and things a template kit must not have. With an ID it checks one design, without one the header, footer, all published pages and forms, and it lists the plugins they need. It cannot see how a page looks.',array('id'=>$id),array(),false),
             'list_content'=>array('List designs','Lists pages, headers, footers, saved templates and forms with their IDs.',array(
-                'type'=>$text('Optional post type, such as page, elementor_library, elementskit_template (headers and footers), jkit-header, jkit-footer or metform-form.'),'search'=>$text('Optional words in the title.'),'page'=>$page),array(),false),
+                'type'=>$text('Optional post type, such as page, elementor_library, elementskit_template (headers and footers), jkit-header, jkit-footer or metform-form.'),'trash'=>array('type'=>'boolean','description'=>'true lists the pages in the Trash instead, for restore_page.'),'search'=>$text('Optional words in the title.'),'page'=>$page),array(),false),
             'read_design'=>array('Read a design','Reads one Elementor design and its hash. The outline shows every element with its ID. Pass element_id for the full settings of one element and its children.',array(
                 'id'=>$id,'element_id'=>$text('Optional element ID from the outline.'),'full'=>array('type'=>'boolean','description'=>'Return the complete settings instead of the outline.')),array('id'),false),
             'find_elements'=>array('Find elements','Finds where a widget type or a text is already used, across all designs, so that it can be reused.',array(
@@ -63,10 +63,14 @@ final class Raddito_Flow_AI_Tools {
                 'hide_title'=>array('type'=>'boolean','description'=>'For a page: hides the title that the theme prints above the design.'),
                 'replace'=>array('type'=>'boolean','description'=>'For a header or footer: true only when the user wants to move the one that was made with Jeg Kit to ElementsKit. The old one stays in use until the new one is published.'),
                 'elements'=>array('type'=>'array','items'=>$element,'description'=>'Optional first content.')),array('kind','title'),true),
-            'update_page'=>array('Update page details','Changes the title, address part, status, page layout or Hide Title of a page. For a header or footer template it changes the title and status, and publishing shows it to visitors on every page. It cannot delete anything.',array(
+            'update_page'=>array('Update page details','Changes the title, address part, status, page layout or Hide Title of a page. For a header or footer template it changes the title and status, and publishing shows it to visitors on every page. To delete a page, use delete_page.',array(
                 'id'=>$id,'title'=>$text('New title.'),'slug'=>$text('New address part.'),'status'=>array('type'=>'string','enum'=>array('draft','private','publish')),
                 'template'=>array('type'=>'string','enum'=>array('default','elementor_header_footer','elementor_canvas')),
                 'hide_title'=>array('type'=>'boolean','description'=>'Hides or shows the title that the theme prints above the design.')),array('id'),true),
+            'delete_page'=>array('Move a page to Trash','Moves one page to the Trash. Visitors can no longer open it, and WordPress hides it in menus. restore_page brings it back until WordPress empties the Trash. Use it only for a page that the user asked to delete: name the page, wait for a yes, then send confirmed. It cannot delete for good, and it refuses the homepage and a page with pages below it.',array(
+                'id'=>array('type'=>'integer','description'=>'Page ID from list_content.'),'confirmed'=>array('type'=>'boolean','description'=>'true only after the user said yes to deleting exactly this page.')),array('id'),true),
+            'restore_page'=>array('Restore a page','Brings a page back from the Trash with its earlier address and status, so a page that was public is public again.',array(
+                'id'=>array('type'=>'integer','description'=>'Page ID from list_content with trash.')),array('id'),true),
             'update_site'=>array('Update site details','Changes the site title, the tagline, the homepage or the site icon. Visitors see this at once. The answer holds the earlier values.',array(
                 'title'=>$text('New site title.'),'tagline'=>$text('New tagline. Empty text clears it.'),'front_page'=>array('type'=>'integer','description'=>'ID of a published page that becomes the homepage.'),
                 'site_icon'=>array('type'=>'integer','description'=>'ID of a square image from the media library, at least 512 pixels wide.')),array(),true),
@@ -106,7 +110,7 @@ final class Raddito_Flow_AI_Tools {
             $schema=array('type'=>'object','properties'=>$t[2]?:new stdClass());
             if($t[3])$schema['required']=$t[3];
             $list[]=array('name'=>$name,'title'=>$t[0],'description'=>$t[1],'inputSchema'=>$schema,'annotations'=>array('title'=>$t[0],'readOnlyHint'=>!$t[4],
-                'destructiveHint'=>in_array($name,array('edit_design','update_page','update_global_styles','update_site','update_menu','restore_version','apply_site_setup'),true),'idempotentHint'=>!$t[4],'openWorldHint'=>in_array($name,array('add_image','apply_site_setup'),true)));
+                'destructiveHint'=>in_array($name,array('edit_design','update_page','delete_page','update_global_styles','update_site','update_menu','restore_version','apply_site_setup'),true),'idempotentHint'=>!$t[4],'openWorldHint'=>in_array($name,array('add_image','apply_site_setup'),true)));
         }
         return $list;
     }
@@ -117,7 +121,7 @@ final class Raddito_Flow_AI_Tools {
         $write=self::tools()[$name][4];
         list($out,$ok)=self::attempt($write?$connection:null,self::tools()[$name][0],static function(&$what) use ($name,$args,$connection,$write){
             if($write&&$connection['level']!=='edit')self::stop('This connection can only view. The user can disconnect it in Raddito Flow → AI connection and connect again with "View and edit".');
-            if(!in_array($name,array('site_overview','project_steps','update_project_steps','check_site_setup','apply_site_setup','list_content','list_images','add_image','start_image_upload','list_json_sections','start_json_upload','update_site','update_menu'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. Install it with apply_site_setup, or the user does it in Raddito Flow → Site setup.');
+            if(!in_array($name,array('site_overview','project_steps','update_project_steps','check_site_setup','apply_site_setup','list_content','list_images','add_image','start_image_upload','list_json_sections','start_json_upload','update_site','update_menu','delete_page','restore_page'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. Install it with apply_site_setup, or the user does it in Raddito Flow → Site setup.');
             // Elementor leaves style settings out of its lists on normal pages. They are needed here.
             if(class_exists('\Elementor\Core\Frontend\Performance'))\Elementor\Core\Frontend\Performance::set_use_style_controls(true);
             self::$connection=$connection;
@@ -150,6 +154,10 @@ final class Raddito_Flow_AI_Tools {
     // Installing the theme and plugins came later still, in version 2.6.0.
     private static function may_setup() {
         if(empty(self::$connection['setup']))self::stop('The user approved this connection before it could install the theme and plugins and set the WordPress basics. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app. The same question also stands on the Dashboard and Plugins screens.');
+    }
+    // Moving pages to Trash came in version 2.6.2.
+    private static function may_delete() {
+        if(empty(self::$connection['pages']))self::stop('The user approved this connection before it could delete and restore pages. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app.');
     }
     private static function stop($text) {
         throw new RuntimeException($text);
@@ -205,7 +213,7 @@ final class Raddito_Flow_AI_Tools {
     private static function design($id) {
         $post=$id?get_post($id):null;
         if(!$post||!in_array($post->post_type,self::types(),true)||!current_user_can('edit_post',$id))self::stop('There is no design with ID '.$id.'. Use list_content.');
-        if($post->post_status==='trash')self::stop('"'.$post->post_title.'" is in the Trash. The user has to restore it first.');
+        if($post->post_status==='trash')self::stop('"'.$post->post_title.'" is in the Trash. restore_page brings a page back if the user wants that. Anything else the user restores in WordPress.');
         if(get_post_meta($id,'_elementor_template_type',true)==='kit')self::stop('This is the global kit. Use read_global_styles and update_global_styles.');
         return $post;
     }
@@ -596,7 +604,9 @@ final class Raddito_Flow_AI_Tools {
         $types=self::types();
         $type=self::text($args,'type');
         if($type!==''&&!in_array($type,$types,true))self::stop('type must be one of: '.implode(', ',$types).'.');
-        $query=new WP_Query(array('post_type'=>$type!==''?$type:$types,'post_status'=>array('publish','draft','private','pending','future'),'s'=>self::text($args,'search'),
+        $trash=self::flag($args,'trash')===true;
+        if($trash&&$type!==''&&$type!=='page')self::stop('Only pages can be listed from the Trash.');
+        $query=new WP_Query(array('post_type'=>$trash?'page':($type!==''?$type:$types),'post_status'=>$trash?'trash':array('publish','draft','private','pending','future'),'s'=>self::text($args,'search'),
             'posts_per_page'=>50,'paged'=>max(1,self::number($args,'page')),'orderby'=>array('post_type'=>'ASC','menu_order'=>'ASC','title'=>'ASC'),'ignore_sticky_posts'=>true));
         $list=array();
         $front=get_option('show_on_front')==='page'?(int)get_option('page_on_front'):0;
@@ -607,6 +617,11 @@ final class Raddito_Flow_AI_Tools {
             if($p->post_type==='elementor_library')$row['kind']=$kind;
             if($p->post_type===Raddito_Flow_Setup::EKIT){$row['kind']=Raddito_Flow_Setup::part($p);$row['status']=Raddito_Flow_Setup::status($p);}
             if($p->ID===$front)$row['front_page']=true;
+            if($trash){
+                $row['slug']=(string)get_post_meta($p->ID,'_wp_desired_post_slug',true)?:$row['slug'];
+                $row['deleted']=wp_date('Y-m-d H:i:s',(int)get_post_meta($p->ID,'_wp_trash_meta_time',true));
+                unset($row['url']);
+            }
             $list[]=$row;
         }
         return array('designs'=>$list,'total'=>(int)$query->found_posts,'pages'=>(int)$query->max_num_pages);
@@ -861,6 +876,55 @@ final class Raddito_Flow_AI_Tools {
         }
         $settings=get_post_meta($id,'_elementor_page_settings',true);
         return $answer+array('template'=>(string)get_post_meta($id,'_wp_page_template',true)?:'default','hide_title'=>is_array($settings)&&($settings['hide_title']??'')==='yes','url'=>get_permalink($id));
+    }
+    private static function delete_page($args,&$what) {
+        $id=self::number($args,'id');
+        $what='Move page to Trash';
+        self::may_delete();
+        $post=self::design($id);
+        $what='Move "'.$post->post_title.'" to Trash';
+        if($post->post_type!=='page')self::stop('Only pages can be deleted here. The user deletes templates, forms and posts in WordPress.');
+        if(!current_user_can('delete_post',$id))self::stop('Your login cannot delete this page.');
+        // With the Trash switched off, WordPress would delete the page for good.
+        if(!EMPTY_TRASH_DAYS)self::stop('The Trash is switched off on this site, so this would delete the page for good. The user has to do it in WordPress.');
+        return self::locked($id,static function() use ($id,$post,$args){
+            if(get_option('show_on_front')==='page'){
+                if((int)get_option('page_on_front')===$id)self::stop('This page is the homepage. Ask the user which page should be the homepage, set it with update_site, then try again.');
+                if((int)get_option('page_for_posts')===$id)self::stop('This page shows the blog posts of the site. The user has to choose another one in Settings → Reading first.');
+            }
+            $below=get_posts(array('post_type'=>'page','post_parent'=>$id,'post_status'=>array('publish','draft','private','pending','future'),'numberposts'=>-1));
+            if($below)self::stop('These pages are below it, and their addresses would break: '.implode(', ',array_map(static function($p){return '"'.$p->post_title.'" (ID '.$p->ID.')';},array_slice($below,0,10))).'. Ask the user what should happen with them first.');
+            $menus=array();
+            foreach(wp_get_associated_nav_menu_items($id,'post_type','page') as $item){
+                foreach(wp_get_object_terms($item,'nav_menu',array('fields'=>'names')) as $name)$menus[$name]=true;
+            }
+            $menus=array_map('strval',array_keys($menus));
+            $lock=self::open_editor($id);
+            if(self::flag($args,'confirmed')!==true)self::stop('Ask the user first. The page is "'.$post->post_title.'" (ID '.$id.', '.$post->post_status.', '.get_permalink($id).').'
+                .($menus?' It is in the menu '.implode(', ',$menus).' and disappears there.':'').($lock?' It seems to be open in an editor now.':'').' It goes to the Trash, and WordPress deletes it for good after '.(int)EMPTY_TRASH_DAYS.' days. After a yes, send confirmed: true.');
+            if(!wp_trash_post($id)||get_post_status($id)!=='trash')self::stop('WordPress could not move this page to the Trash.');
+            return array('id'=>$id,'title'=>$post->post_title,'status'=>'trash','was'=>$post->post_status,'removed_from_menus'=>$menus,
+                'undo'=>'restore_page with id '.$id.', for '.(int)EMPTY_TRASH_DAYS.' days. After that WordPress deletes the page for good.','next'=>'Buttons and links on other pages may still point to it. check_design finds dead links.');
+        });
+    }
+    private static function restore_page($args,&$what) {
+        $id=self::number($args,'id');
+        $what='Restore a page from Trash';
+        self::may_delete();
+        $post=$id?get_post($id):null;
+        if(!$post||$post->post_type!=='page'||$post->post_status!=='trash'||!current_user_can('delete_post',$id))self::stop('There is no page with ID '.$id.' in the Trash. Use list_content with trash.');
+        $what='Restore "'.$post->post_title.'" from Trash';
+        if($post->post_parent&&get_post_status($post->post_parent)==='trash')self::stop('This page belongs below "'.get_the_title($post->post_parent).'" (ID '.$post->post_parent.'), which is in the Trash too. Restore that page first.');
+        return self::locked($id,static function() use ($id){
+            // WordPress alone would bring every page back as a draft.
+            add_filter('wp_untrash_post_status','wp_untrash_post_set_previous_status',10,3);
+            try{$done=wp_untrash_post($id);}finally{remove_filter('wp_untrash_post_status','wp_untrash_post_set_previous_status',10);}
+            // A draft without an address would keep the placeholder of the Trash.
+            if($done&&strpos((string)get_post($id)->post_name,'__trashed')===0)wp_update_post(array('ID'=>$id,'post_name'=>''));
+            $post=get_post($id);
+            if(!$done||!$post||$post->post_status==='trash')self::stop('WordPress could not restore this page.');
+            return array('id'=>$id,'title'=>$post->post_title,'slug'=>$post->post_name,'status'=>$post->post_status,'url'=>get_permalink($id));
+        });
     }
     private static function hide_title($id,$hide) {
         self::locked($id,static function() use ($id,$hide){
