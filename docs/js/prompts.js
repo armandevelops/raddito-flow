@@ -8,6 +8,12 @@ Talk to me in simple Bangla and keep technical words in English.`
 const builder =
   'The site will be built with free Elementor (classic containers and widgets, no V4 elements), Hello Elementor, ElementsKit Lite for the header, footer and menu, Jeg Elementor Kit for other widgets, and MetForm.'
 
+const spacing =
+  'Normal sections have the same content width and the same container padding on every page, for desktop, tablet and phone. Take the values from the finished home page and write them in PROGRESS.md. Header, hero, footer and full-width sections may differ at the top and bottom, but their left and right edges line up with the rest.'
+// The same rule as the message on the JSON sections screen of the plugin.
+const jsonRule =
+  'Take only the layout from the JSON. Colors, fonts, buttons and spacing come from my site, and the text and images from my design. If the site already has a finished section with this layout, copy that one, otherwise build this layout. Rebuild V4 elements with classic widgets, and menus with ElementsKit.'
+
 const isDesigned = () => guide.start === 'figma' || guide.start === 'html'
 const isOwn = () => guide.start === 'own'
 const isKit = () => guide.kind === 'kit'
@@ -62,7 +68,6 @@ Tell me in a short list:
 3. Colors, fonts, font sizes and spacing, taken from the CSS.
 4. The menu, the forms, and what the scripts do.
 5. Anything that free Elementor cannot do in the same way, with the closest simple way.
-6. Fonts, icons and images whose license I have to check.
 
 Ask me only about what is really unclear. Do not change the design.
 ${builder}
@@ -136,7 +141,7 @@ const apps = {
     steps: [
       'OpenCode-এ folder-টাই project। আলাদা কিছু বানাতে হয় না।',
       'Windows-এ folder-টা খুলে উপরের address bar-এ <b>cmd</b> লিখে Enter চাপুন, তারপর <b>opencode</b> লিখে Enter চাপুন।',
-      'নিচের <b>Project instructions</b> একটা file-এ বসিয়ে <b>AGENTS.md</b> নামে folder-এ রাখুন। OpenCode নিজে পড়ে নেবে।',
+      'Folder-এর <b>AGENTS.md</b> file-টা OpenCode নিজে পড়ে নেবে।',
       'নতুন chat: <b>/new</b>। আগের chat খুঁজতে: <b>/sessions</b>।',
       'Folder-এর কোনো file দেখাতে <b>@</b> লিখে file-টা বেছে নিন।',
     ],
@@ -145,12 +150,18 @@ const apps = {
 const folderTree = `thornfield/
   design/       Figma, HTML, screenshots
   images/       compressed images
-  notes/        client messages, image licenses
+  json/         Elementor layouts you like
+    header/  hero/  section/  footer/
+  notes/        client messages, texts
+  rules/        your own rule files, if you have any
+  CLAUDE.md     project instructions for Claude
+  AGENTS.md     the same text for OpenCode
   PROGRESS.md   the AI makes this and keeps it up to date`
 
 // Standing rules for the project in the AI app, so that every new chat begins in the same way.
 const projectInstructions =
-  () => `This project is one Elementor website or template kit. Its folder has design, images and notes.
+  () => `This project is one Elementor website or template kit. Its folder has design, images, json (Elementor layouts by type) and notes.
+If there is a rules folder, open only the file for the current step. These instructions win where the two differ.
 
 - At the start of each chat, read PROGRESS.md. If it does not exist, make it.
 - After each finished part, update PROGRESS.md: done, next, decisions, site address, open problems. Keep it short, so that another AI app can continue from it.
@@ -158,6 +169,12 @@ const projectInstructions =
 - After the site is connected, use Raddito Flow. Call project_steps to see where the project stands. If it does not match PROGRESS.md, the site is right.
 - Follow the approved design exactly. Ask me when something is unclear.
 - ${builder}
+- Work in this order: header, footer, home page, inner pages. Before each one, ask me: should you build it, or guide me while I build it?
+- Set every font size with clamp(), so that it fits desktop, tablet and phone.
+- ${spacing}
+- Before you build a section, look for a finished one of the same kind on the site and reuse it.
+- Use a JSON file only when I ask for it. If several files fit, ask me which one. ${jsonRule}
+- I take care of image licenses myself. Do not ask about them or list them.
 - Talk to me in simple Bangla and keep technical words in English.`
 
 function placeGuide() {
@@ -201,8 +218,12 @@ function placeGuide() {
       '<b>একটা website = একটা folder + একটা AI project।</b> পুরোনো chat-এ শুরু করবেন না। আগের কাজের কথা মিশে AI ভুল করে।',
     ),
     heading('1. Folder on your computer'),
-    line('Website-এর নামে একটা folder বানান। ভেতরে তিনটা folder রাখুন:'),
+    line('Website-এর নামে একটা folder বানান। ভেতরে এগুলো রাখুন:'),
     node('pre', 'tree', folderTree),
+    line('<b>json</b>: পছন্দের Elementor section-এর JSON file, ধরন অনুযায়ী আলাদা folder-এ। না থাকলে খালি রাখুন।'),
+    line(
+      '<b>CLAUDE.md</b> আর <b>AGENTS.md</b>: নিচের <b>Project instructions</b> copy করে দুটো file-এই বসান। আগের তৈরি starter folder copy করলে এগুলো ভেতরেই আছে।',
+    ),
     heading('2. Project in your AI app'),
     tabs,
     list,
@@ -292,18 +313,17 @@ Give me a table with every field I can see and a value to copy:
 
 Before I click Install, tell me the final address and check with me that no other site is in that folder. Never ask me for a password. Give me one step at a time.
 
-
-
 ${talk}`,
   },
   {
     id: 'connect',
-    title: () => 'Connect Raddito Flow',
+    title: () => 'Download and connect the Raddito Flow plugin',
     who: () => [
       '<a href="guard/raddito-flow-guard.zip" download>Plugin ZIP download করুন</a>। WordPress-এ <b>Plugins → Add Plugin → Upload Plugin</b> থেকে install আর activate করুন।',
       '<b>Raddito Flow → Site setup → 1 Basics</b> খুলে theme, plugin আর setting বসান। প্রতিটা বদল আগে দেখাবে।',
       '<b>Raddito Flow → AI connection</b>-এ <b>Turn on</b> চাপুন। আপনার AI app বেছে নিয়ে সেখানকার ধাপগুলো করুন।',
       'অনুমতি চাইলে <b>View and edit</b> বেছে <b>Allow</b> চাপুন।',
+      'পছন্দের JSON থাকলে <b>Raddito Flow → JSON sections</b>-এ পুরো <b>json</b> folder একবার দিয়ে দিন।',
       '<b>Your project</b>-এর ঘরে site-এর ঠিকানা লিখুন। এরপর সব prompt ঠিক site-এ কাজ করবে।',
     ],
   },
@@ -335,11 +355,6 @@ Show me the list before you change anything. Do not guess a value; ask me. Give 
       'Prompt দিন। AI বলবে কোন ছবি লাগবে, কী নামে আর কত বড়।',
       'ছবিগুলো <b>Compressor</b>-এ দিন: বড় ছবিতে Hero, ছোট ছবিতে Card, logo-তে Logo preset।',
       'Compress করা ছবি <b>images</b> folder-এ রাখুন, তারপর chat-এ দিন বা WordPress Media Library-তে upload করুন।',
-      isKit()
-        ? 'Kit-এর প্রতিটা ছবির license আর source link লিখে রাখুন। শেষে লাগবে।'
-        : isOwn()
-          ? 'ছবিগুলোর license আছে কি না দেখে নিন।'
-          : 'ছবিগুলো ব্যবহারের অনুমতি আছে কি না client-এর কাছে জেনে নিন।',
     ],
     prompt: () =>
       onSite(`List every image the design needs, in one table: page and section, what it shows, file name in small letters with hyphens, width in pixels, format, and alt text. Leave the alt text empty for pure decoration.
@@ -352,13 +367,14 @@ Look in the Media Library first and mark what is already there. When I give you 
     title: () => 'Header and footer',
     who: () => [
       'AI আগে জিজ্ঞেস করবে: সে বানাবে, নাকি আপনি বানাবেন আর সে guide করবে। যেটা চান বলুন।',
+      'JSON-এর layout চাইলে নিচের <b>Use a JSON section</b> prompt-টা দিন।',
       'Computer, tablet আর phone-এ দেখে তারপর publish করতে বলুন।',
     ],
     prompt: () =>
       onSite(`Continue with project_steps. We do the header first and then the footer.
 
 Before each one, ask me: should you build it, or guide me while I build it myself?
-Follow the design exactly: same text, order, sizes and colors. Use the global colors and fonts and the real menus. The menu must open and close on a phone.
+Follow the design exactly: same text, order, sizes and colors. Use the global colors and fonts and the real menus. Make the header, footer and menu with ElementsKit. Set every font size with clamp(). The menu must open and close on a phone.
 After each one run check_design, fix what it finds, and let me look at it before you publish.`),
   },
   {
@@ -367,6 +383,7 @@ After each one run check_design, fix what it finds, and let me look at it before
     title: () => 'Home page',
     who: () => [
       'AI একটা একটা section করবে। প্রতিটা দেখে "ok" বলুন, না হলে কী ভুল তা লিখুন।',
+      'কোনো section JSON-এর layout-এ চাইলে নিচের <b>Use a JSON section</b> prompt-টা দিন।',
       'ভুল বোঝাতে screenshot দিলে কাজ দ্রুত হয়।',
     ],
     prompt: () =>
@@ -374,7 +391,8 @@ After each one run check_design, fix what it finds, and let me look at it before
 
 Ask me first: should you build it, or guide me while I build it myself?
 Then work section by section, in the order of the design, and show me each one before the next.
-Follow the design exactly. Do not add, leave out or reword anything. Before you build a card, button or heading, look for the same thing on this site and copy it. Use the global colors and fonts. Set the tablet and phone sizes right away.
+Follow the design exactly. Do not add, leave out or reword anything. Before you build a card, button or heading, look for the same thing on this site and copy it. Use the global colors and fonts. Set every font size with clamp(), and the tablet and phone sizes right away.
+Give all normal sections the same content width and container padding, and write the final values for desktop, tablet and phone in PROGRESS.md. If you cannot open my folder, show them to me. Every other page will use them.
 At the end run check_design and fix what it finds.`),
   },
   {
@@ -389,7 +407,8 @@ At the end run check_design and fix what it finds.`),
       onSite(`Continue with project_steps. Now the inner pages, one page at a time.
 
 Tell me which pages are open and start with the first one. Ask me whether you build it or guide me.
-Use the sections that are already on the site again: page title area, cards, call to action, forms. Change only the content. If the design has no picture for a page, show me a short plan of its sections first and wait for my yes.
+Use the sections that are already on the site again: page title area, cards, call to action, forms. Change only the content. Keep the content width and container padding of the home page on every page, for desktop, tablet and phone, so that the left and right edges line up.
+If the design has no picture for a page, show me a short plan of its sections first and wait for my yes.
 Run check_design after each page, let me look at it, then go to the next.`),
   },
   {
@@ -430,7 +449,7 @@ Rules:
 - The original pages stay as they are. Only copies go into the Envato plugin.
 - One blog list page and one blog details page. No single articles.
 - Every separate form has the type Other.
-- # is only a temporary image source. Tell me which images still need a real link and license.
+- # is only a temporary image source. I put in the real links myself.
 
 Check the current Envato rules on their own help pages before you state one. Tell me when I need to do something by hand. After I import the ZIP on a clean test site, go through the result with me. If something is wrong, we fix it here and export again.`),
   },
@@ -484,6 +503,17 @@ Never put a password in the guide or the message.`),
 ]
 
 const anytimePrompts = [
+  {
+    title: 'Use a JSON section',
+    note: 'পছন্দের Elementor JSON-এর layout-এ section বানাতে। JSON-টা আগে Raddito Flow → JSON sections-এ দিন। ওই পাতায় section আর page বেছে তৈরি message-ও copy করা যায়।',
+    prompt: () =>
+      onSite(`Use my JSON section "[name of the JSON]" for the [type, such as hero] section on the page "[page]".
+
+Read it with read_json_section and follow its steps. If it is not in the library, add it from the json folder of my project, or ask me for the file.
+Tell me in one line which type and layout it shows. ${jsonRule}
+If the design shows another layout for this section, ask me which one to follow. Do not change the section you copy from.
+Tell me at the end what you reused and what is new.`),
+  },
   {
     title: 'Continue in a new chat',
     note: 'Chat লম্বা হলে বা পরের দিন শুরু করলে। Design-টা আবার দিন।',
