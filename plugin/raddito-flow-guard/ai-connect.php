@@ -350,7 +350,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         if(!$known)echo '<div class="warn"><p>Raddito Flow does not know this address. Continue only if you started this connection yourself.</p><label><input type="checkbox" name="known" value="1" required><span>I started this and I know '.esc_html($host).'</span></label></div>';
         elseif($local)echo '<p class="note">Continue only if you just started this from an app on this computer.</p>';
         echo '<fieldset><legend>What may it do?</legend>';
-        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>'.$list(array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Change the header, footer and global styles','Add images and JSON sections','Change the site title, tagline, homepage and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, and set the WordPress basics')).'<span class="live">Changes to anything published go live at once.</span></span></label>';
+        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>'.$list(array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Change the header, footer and global styles','Add images','Change the site title, tagline, homepage and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, and set the WordPress basics')).'<span class="live">Changes to anything published go live at once.</span></span></label>';
         echo '<label><input type="radio" name="level" value="read"'.($edit?'':' checked').'><span><b>View only</b>'.$list(array('Read designs, menus, styles and the image list, drafts included')).'<span class="none">Cannot change anything.</span></span></label></fieldset>';
         ?><p class="never"><b>Never:</b> delete pages for good, install any other plugin, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</p>
 <div class="row"><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></form>
@@ -445,8 +445,8 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
     }
 
     // ---- Files from the AI app ----
-    // A file is too large to pass through a chat. The app asks for a ticket with start_image_upload or start_json_upload
-    // and sends each file here itself. The ticket adds images and JSON sections and nothing else, and ends with its connection.
+    // A file is too large to pass through a chat. The app asks for a ticket with start_image_upload
+    // and sends each file here itself. The ticket adds images and nothing else, and ends with its connection.
 
     public static function ticket($connection) {
         self::sweep();

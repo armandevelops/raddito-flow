@@ -10,7 +10,6 @@ const builder =
 
 const spacing =
   'Normal sections have the same content width and the same container padding on every page, for desktop, tablet and phone. Take the values from the finished home page and write them in PROGRESS.md. Header, hero, footer and full-width sections may differ at the top and bottom, but their left and right edges line up with the rest.'
-// The same rule as the message on the JSON sections screen of the plugin.
 const jsonRule =
   'Take only the layout from the JSON. Colors, fonts, buttons and spacing come from my site, and the text and images from my design. If the site already has a finished section with this layout, copy that one, otherwise build this layout. Rebuild V4 elements with classic widgets, and menus with ElementsKit.'
 
@@ -323,7 +322,6 @@ ${talk}`,
       '<b>Raddito Flow → Site setup → 1 Basics</b> খুলে theme, plugin আর setting বসান। প্রতিটা বদল আগে দেখাবে।',
       '<b>Raddito Flow → AI connection</b>-এ <b>Turn on</b> চাপুন। আপনার AI app বেছে নিয়ে সেখানকার ধাপগুলো করুন।',
       'অনুমতি চাইলে <b>View and edit</b> বেছে <b>Allow</b> চাপুন।',
-      'পছন্দের JSON থাকলে <b>Raddito Flow → JSON sections</b>-এ পুরো <b>json</b> folder একবার দিয়ে দিন।',
       '<b>Your project</b>-এর ঘরে site-এর ঠিকানা লিখুন। এরপর সব prompt ঠিক site-এ কাজ করবে।',
     ],
   },
@@ -505,11 +503,11 @@ Never put a password in the guide or the message.`),
 const anytimePrompts = [
   {
     title: 'Use a JSON section',
-    note: 'পছন্দের Elementor JSON-এর layout-এ section বানাতে। JSON-টা আগে Raddito Flow → JSON sections-এ দিন। ওই পাতায় section আর page বেছে তৈরি message-ও copy করা যায়।',
+    note: 'পছন্দের Elementor JSON-এর layout-এ section বানাতে। AI আপনার <b>json</b> folder পড়তে পারলে শুধু file-এর নাম লিখুন। ChatGPT বা Muse হলে file-টা message-এর সাথে দিন।',
     prompt: () =>
-      onSite(`Use my JSON section "[name of the JSON]" for the [type, such as hero] section on the page "[page]".
+      onSite(`Use my JSON file "[name of the JSON]" for the [type, such as hero] section on the page "[page]".
 
-Read it with read_json_section and follow its steps. If it is not in the library, add it from the json folder of my project, or ask me for the file.
+Read the file from the json folder of my project. If you cannot open that folder and the file is not in this message, ask me to send it.
 Tell me in one line which type and layout it shows. ${jsonRule}
 If the design shows another layout for this section, ask me which one to follow. Do not change the section you copy from.
 Tell me at the end what you reused and what is new.`),

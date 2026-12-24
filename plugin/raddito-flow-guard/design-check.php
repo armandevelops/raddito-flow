@@ -7,6 +7,8 @@ final class Raddito_Flow_Design_Check {
     // The space around a standard section, as top and bottom, left and right, in rem.
     const SECTION = array(''=>array(5,2.5),'_tablet'=>array(3,1.25),'_mobile'=>array(2.5,1.25));
     const LEFTOVER = '/lorem ipsum|add your heading text here|click edit button to change this text|^(?:list item|item|tab|accordion|toggle) #\d+$/i';
+    // Such as [Heading: 5 words], which older versions left in a layout to be filled in.
+    const MARKER = '/^\[[^\[\]]{1,40}: \d+ words?\]$/u';
     const DEFAULTS = array('heading'=>'title','text-editor'=>'editor','button'=>'text');
     const MENUS = array('ekit-nav-menu'=>'elementskit_nav_menu','jkit_nav_menu'=>'sg_menu_choose');
     // 'fix' is wrong in every kit. 'look' can be meant that way, so a person decides.
@@ -20,7 +22,7 @@ final class Raddito_Flow_Design_Check {
         'form'=>array('fix','The form that is chosen here does not exist or is not published.'),
         'image'=>array('fix','Images that are not in the media library.'),
         'text'=>array('fix','Placeholder text of Elementor.'),
-        'marker'=>array('fix','Text that still has to be written. It came with a JSON section.'),
+        'marker'=>array('fix','Text that still has to be written.'),
         'link'=>array('fix','Links to a page of this site that does not exist or is not published.'),
         'h1'=>array('fix','A page needs exactly one H1 heading.'),
         'px'=>array('fix','Space set in px. Use rem.'),
@@ -102,7 +104,7 @@ final class Raddito_Flow_Design_Check {
             if(is_string($value)){
                 $bare=trim(wp_strip_all_tags($value));
                 if(preg_match(self::LEFTOVER,$bare))$hit('text',$el);
-                elseif(preg_match(Raddito_Flow_Json::MARKER,$bare))$hit('marker',$el);
+                elseif(preg_match(self::MARKER,$bare))$hit('marker',$el);
                 return;
             }
             if(!is_array($value))return;

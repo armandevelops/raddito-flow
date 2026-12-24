@@ -4,7 +4,6 @@ A WordPress plugin for people who build Elementor sites and template kits, and a
 
 - **Site setup:** prepare a new site in five steps: WordPress basics with Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, Elementor global colors and fonts, pages, menus with an empty header and footer in ElementsKit, and a check. Every change is shown before it is made. Raddito Flow asks WordPress.org for the theme and plugins only when you apply that step.
 - **Project steps:** the way from the empty site to the finished kit: setup, header, footer, home page, inner pages, final check, Envato export and listing. It shows what is done, what comes next and who does it. A connected AI app follows the same list, and asks before each part of the design whether it should build it or guide you.
-- **JSON sections:** a library of Elementor JSON files with your favourite layouts. Add the files once, pick one, and copy the message for your AI app. The app builds that layout with the colors, fonts, buttons and spacing of the site, or reuses a finished section that already has it. Text, images, links and custom code of the file are not taken over.
 - **Design check:** finds mistakes in finished Elementor designs, such as space in px, colors and fonts outside the global styles, dead links, missing alt text and placeholder text. It changes nothing, and it cannot see how a page looks.
 - **Compressor:** compress PNG, JPG and WebP images in your browser, then add them to the site or save them.
 - **Media cleanup:** find images the site does not use, move them to Trash, restore them or delete them. No tool can detect every use of an image, so keep a backup and review the list.
@@ -55,6 +54,6 @@ After a change, raise the version in `index.html` (the badge and every `?v=`), s
 
 Everything on `main` is live on every site that has auto-updates on.
 
-1. Edit the files in `plugin/raddito-flow-guard/`. `raddito-flow-guard.php` and `setup.php` work inside the site and `app.html` holds the screens. The project steps are in `project.php` (the steps and what an AI app is told), `project-screen.php` and `design-check.php`. The JSON library is in `json-sections.php` (reading a file and building its layout) and `json-screen.php`. The AI connection is in `ai-connect.php` (sign-in and MCP), `ai-tools.php` (what an AI app may do) and `ai-screen.php`.
+1. Edit the files in `plugin/raddito-flow-guard/`. `raddito-flow-guard.php` and `setup.php` work inside the site and `app.html` holds the screens. The project steps are in `project.php` (the steps and what an AI app is told), `project-screen.php` and `design-check.php`. The AI connection is in `ai-connect.php` (sign-in and MCP), `ai-tools.php` (what an AI app may do) and `ai-screen.php`.
 2. Raise `Version` in the PHP file and update `plugin/changes.txt`. Test with a current WordPress and note that version in `plugin/tested.txt`.
 3. Run `python3 build.py`, check the result, then commit and push. Do not edit `docs/guard/` by hand, and keep the old ZIP files there. Never add logins or backup files to this repository.
