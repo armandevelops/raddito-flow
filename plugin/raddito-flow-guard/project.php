@@ -102,6 +102,7 @@ final class Raddito_Flow_Project {
         if($now==='header'||$now==='footer')$rules[]=$p['design']&&$p['design']['made_with']==='Jeg Kit'
             ?'This '.$now.' was made with Jeg Kit and works as it is. Keep it there, unless the user wants to move it to ElementsKit.'
             :'Make the '.$now.' as an ElementsKit template, not with Jeg Kit. For a menu use the ElementsKit Nav Menu widget (ekit-nav-menu). Its setting elementskit_nav_menu takes the slug of the menu, and it has its own mobile menu.';
+        if($now!=='check')$rules[]='When the user names one of their JSON sections or files, find it with list_json_sections and follow read_json_section: only its layout counts. Do not use one unless the user asks for it.';
         return $rules;
     }
     private static function ask($now,$p,$save) {

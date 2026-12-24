@@ -420,9 +420,9 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         return array($record+array('key'=>$token[0]),true);
     }
 
-    // ---- Image files from the AI app ----
-    // A file is too large to pass through a chat. The app asks for a ticket with start_image_upload and sends
-    // each file here itself. The ticket adds images and nothing else, and ends with its connection.
+    // ---- Files from the AI app ----
+    // A file is too large to pass through a chat. The app asks for a ticket with start_image_upload or start_json_upload
+    // and sends each file here itself. The ticket adds images and JSON sections and nothing else, and ends with its connection.
 
     public static function ticket($connection) {
         self::sweep();
@@ -437,12 +437,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         for($try=0;$token&&$try<25;$try++){
             $found=self::read(self::UPLOAD.$token[0]);
             if(!$found||!hash_equals($found[0]['secret'],$token[1])||$found[0]['until']<time())break;
-            if($found[0]['left']<1)return self::refuse('used_up','This upload address has taken all its files. Call start_image_upload again.',429);
+            if($found[0]['left']<1)return self::refuse('used_up','This upload address has taken all its files. Ask for a new one.',429);
             if(self::swap(self::UPLOAD.$token[0],$found[1],array('left'=>$found[0]['left']-1)+$found[0])){$ticket=$found[0];break;}
             usleep(random_int(5000,40000));
         }
         $found=$ticket?self::read(self::CONNECTION.$ticket['connection']):null;
-        if(!$found||$found[0]['until']<time()||$found[0]['level']!=='edit')return self::refuse('invalid_token','This upload address is not valid any more. Call start_image_upload again.',401);
+        if(!$found||$found[0]['until']<time()||$found[0]['level']!=='edit')return self::refuse('invalid_token','This upload address is not valid any more. Ask for a new one.',401);
         wp_set_current_user((int)$found[0]['user']);
         if(!Raddito_Flow_Media_Guard_15::allowed()){
             wp_set_current_user(0);
@@ -451,7 +451,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         $file=$request->get_file_params()['file']??null;
         if(!is_array($file)||!is_string($file['tmp_name']??null)||(int)$file['error']!==UPLOAD_ERR_OK){
             $big=is_array($file)?in_array($file['error'],array(UPLOAD_ERR_INI_SIZE,UPLOAD_ERR_FORM_SIZE),true):!$request->get_body_params()&&(int)($_SERVER['CONTENT_LENGTH']??0)>wp_max_upload_size();
-            return $big?self::refuse('too_large','This server takes files up to '.size_format(wp_max_upload_size()).'.',413):self::refuse('no_file','Send one image as multipart/form-data in the field "file".');
+            return $big?self::refuse('too_large','This server takes files up to '.size_format(wp_max_upload_size()).'.',413):self::refuse('no_file','Send one file as multipart/form-data in the field "file".');
         }
         list($out,$ok)=Raddito_Flow_AI_Tools::receive($file,(array)$request->get_body_params(),$found[0]);
         return $ok?self::reply($out,201):self::refuse('not_added',$out,422);

@@ -107,7 +107,7 @@ if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(functi
         }
         echo '<div class="rf-box"><h2>Tell your AI app</h2>';
         self::copy('Check my site with Raddito Flow and take me through the project step by step.','message for your AI app');
-        echo '<p class="rf-hint" style="margin:0">It checks the whole site, says what is missing, and then goes through the steps with you.</p></div>';
+        echo '<p class="rf-hint" style="margin:0">It checks the whole site, says what is missing, and then goes through the steps with you. To use one of your own layouts, copy its message under <a href="'.esc_url(admin_url('admin.php?page='.Raddito_Flow_Json_Screen::SLUG)).'">JSON sections</a>.</p></div>';
     }
     private static function ago($time) {
         return $time?human_time_diff($time).' ago':'Not used yet';

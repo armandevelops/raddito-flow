@@ -20,6 +20,7 @@ final class Raddito_Flow_Design_Check {
         'form'=>array('fix','The form that is chosen here does not exist or is not published.'),
         'image'=>array('fix','Images that are not in the media library.'),
         'text'=>array('fix','Placeholder text of Elementor.'),
+        'marker'=>array('fix','Text that still has to be written. It came with a JSON section.'),
         'link'=>array('fix','Links to a page of this site that does not exist or is not published.'),
         'h1'=>array('fix','A page needs exactly one H1 heading.'),
         'px'=>array('fix','Space set in px. Use rem.'),
@@ -99,7 +100,9 @@ final class Raddito_Flow_Design_Check {
         $plugin=\Elementor\Plugin::$instance;$palette=self::palette();
         $values=static function($value,$key,$el,$button) use (&$values,$hit){
             if(is_string($value)){
-                if(preg_match(self::LEFTOVER,trim(wp_strip_all_tags($value))))$hit('text',$el);
+                $bare=trim(wp_strip_all_tags($value));
+                if(preg_match(self::LEFTOVER,$bare))$hit('text',$el);
+                elseif(preg_match(Raddito_Flow_Json::MARKER,$bare))$hit('marker',$el);
                 return;
             }
             if(!is_array($value))return;

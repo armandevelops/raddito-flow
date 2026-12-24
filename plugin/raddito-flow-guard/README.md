@@ -2,6 +2,7 @@
 
 - **Site setup:** prepare a new site in five steps: WordPress basics with Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, Elementor global colors and fonts, pages, menus with an empty header and footer in ElementsKit, and a check. Every change is shown before it is made.
 - **Project steps:** the way from the empty site to the finished kit, with what is done, what comes next and who does it. A connected AI app follows the same list, and asks before each part of the design whether it should build it or guide you.
+- **JSON sections:** a library of Elementor JSON files with your favourite layouts. Add the files once, pick one, and copy the message for your AI app. The app builds that layout with the colors, fonts, buttons and spacing of the site, or reuses a finished section that already has it. Text, images, links and custom code of the file are not taken over.
 - **Design check:** finds mistakes in finished Elementor designs, such as space in px, colors and fonts outside the global styles, dead links, missing alt text and placeholder text. It changes nothing, and it cannot see how a page looks.
 - **Compressor:** compress PNG, JPG and WebP images in your browser, then add them to the site or save them.
 - **Media cleanup:** find images the site does not use, move them to Trash, restore them or delete them. No tool can detect every use of an image, so keep a backup and review the list.
