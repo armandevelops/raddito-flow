@@ -29,9 +29,9 @@ final class Raddito_Flow_AI_Tools {
         return array(
             'site_overview'=>array('Site overview','Site name, versions, active builder plugins, front page, global colors and fonts, menus with their items and hash, and design counts. Call this first.',array(),array(),false),
             'project_steps'=>array('Check the site and the next step','Checks the whole site and says whether the basic setup is complete, which step of the project comes now (setup, header, footer, home page, inner pages, final check, Envato export, listing), what to ask the user, and who does what. Call it when the user starts or continues the project or asks what comes next. Follow what_to_do in the answer.',array(),array(),false),
-            'check_site_setup'=>array('Check the WordPress basics','Compares the site with step 1 of Site setup and changes nothing: starter content, Hello Elementor, Elementor, ElementsKit, Jeg Kit, MetForm, permalinks, timezone, search engine visibility and the basic Elementor settings. It works before Elementor is installed.',array(
+            'check_site_setup'=>array('Check the WordPress basics','Compares the site with step 1 of Site setup and changes nothing: starter content, Hello Elementor, extra themes, Elementor, ElementsKit, Jeg Kit, MetForm, permalinks, timezone, search engine visibility and the basic Elementor settings. It works before Elementor is installed.',array(
                 'timezone'=>$text('Optional city, such as Asia/Dhaka, to compare with. Ask the user where they work if you do not know it.')),array(),false),
-            'apply_site_setup'=>array('Set up the WordPress basics','Does what check_site_setup lists: moves the starter content of WordPress to Trash, installs and activates the theme and the four plugins from WordPress.org, and sets permalinks, timezone, search engine visibility and the basic Elementor settings. Nothing else can be installed. Each call installs at most one thing, so call it again until left is empty. Without ids it takes everything that is safe on this site. Items under ask_first change an existing site: send their ids with confirmed only after the user said yes to them.',array(
+            'apply_site_setup'=>array('Set up the WordPress basics','Does what check_site_setup lists: moves the starter content of WordPress to Trash, installs and activates the theme and the four plugins from WordPress.org, deletes the extra default themes of WordPress so that the active theme and one backup are left, and sets permalinks, timezone, search engine visibility and the basic Elementor settings. Nothing else can be installed. Each call installs at most one thing, so call it again until left is empty. Without ids it takes everything that is safe on this site. Items under ask_first change an existing site: send their ids with confirmed only after the user said yes to them.',array(
                 'timezone'=>$text('Optional city, such as Asia/Dhaka. Send the same value in every call.'),
                 'ids'=>array('type'=>'array','items'=>array('type'=>'string'),'description'=>'Optional ids from check_site_setup, to do only these.'),
                 'confirmed'=>array('type'=>'boolean','description'=>'true only after the user agreed to the items under ask_first that you send.')),array(),true),
@@ -514,7 +514,11 @@ final class Raddito_Flow_AI_Tools {
     private static function basics($args) {
         $zone=self::text($args,'timezone');$input=$zone===''?array():array('timezone'=>$zone);
         $list=array();
-        foreach(Raddito_Flow_Setup::plan('site',$input) as $c)$list[$c['id']]=$c;
+        foreach(Raddito_Flow_Setup::plan('site',$input) as $c){
+            // Deleting themes came in version 2.6.1, so older approvals do not cover it.
+            if(strpos($c['id'],'themes')===0&&$c['state']==='change'&&empty(self::$connection['themes']))$c=array('state'=>'blocked','tick'=>false,'note'=>'The user approved this connection before it could delete themes. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app.')+$c;
+            $list[$c['id']]=$c;
+        }
         return array($input,$list);
     }
     private static function basics_answer($list) {

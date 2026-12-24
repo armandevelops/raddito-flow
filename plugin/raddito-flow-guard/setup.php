@@ -180,6 +180,7 @@ final class Raddito_Flow_Setup {
             'run'=>static function() use ($theme){self::theme($theme->exists());},'tick'=>$default||$fresh,
             'note'=>$default||$fresh?'':'The look of every page changes when the theme changes. '.$live,
             'blocked'=>$active->parent()&&$active->get_template()==='hello-elementor'?'A child theme of Hello Elementor is active, which is fine.':self::barred(!$theme->exists(),'install_themes','switch_themes',$direct,'Hello Elementor','Appearance → Themes')));
+        foreach(self::themes($direct) as $c)$list[]=$c;
         if(!function_exists('get_plugins'))require_once ABSPATH.'wp-admin/includes/plugin.php';
         $installed=get_plugins();
         foreach(self::PLUGINS as $slug=>$p){
@@ -264,6 +265,44 @@ final class Raddito_Flow_Setup {
         $ok=validate_theme_requirements('hello-elementor');
         if(is_wp_error($ok))self::stop(wp_strip_all_tags($ok->get_error_message()));
         switch_theme('hello-elementor');
+    }
+    // One active theme and one backup: the newest default theme of WordPress. WordPress falls back to it when the active one breaks.
+    // Its other default themes can always be installed again. Any other theme could be the only copy, so that one is never ticked.
+    private static function themes($direct) {
+        if(is_multisite())return array();
+        $active=wp_get_theme();$backup=WP_Theme::get_core_default_theme();
+        $keep=array($active->get_stylesheet(),$active->get_template(),$backup?$backup->get_stylesheet():'');
+        $extra=array('themes'=>array(),'themes-other'=>array());
+        foreach(wp_get_themes() as $slug=>$t){
+            $slug=(string)$slug;
+            if(in_array($slug,$keep,true))continue;
+            $extra[self::stock($slug,$t)?'themes':'themes-other'][$slug]=(string)$t->get('Name');
+        }
+        $why=$active->get_template()!=='hello-elementor'?'Hello Elementor has to be active first. Then preview again.':
+            (!current_user_can('delete_themes')?'Deleting themes is switched off on this site or for your login.':($direct?'':'This hosting asks for an FTP login. Delete them in Appearance → Themes.'));
+        $goal='Only '.$active->get('Name').($backup?' and the backup '.$backup->get('Name'):', no backup theme');
+        $out=array();
+        foreach(array('themes'=>array('Extra WordPress themes',true,'They are deleted, not moved to Trash. You can install them again from WordPress.org.'),
+            'themes-other'=>array('Other unused themes',false,'They are deleted for good and may have no other copy. Check that nobody needs them.')) as $id=>$d){
+            $names=$extra[$id];
+            if(!$names&&$id==='themes-other')continue;
+            $out[]=self::change($id,'Theme and plugins',$d[0],$names?'Also installed: '.implode(', ',$names):$goal,$goal,array('tick'=>$d[1],'note'=>$d[2],'blocked'=>$why,'run'=>static function() use ($names){
+                // WordPress remembers the list of themes, also when one of them could not be deleted.
+                try{foreach(array_keys($names) as $slug)self::drop((string)$slug);}finally{wp_clean_themes_cache();}
+            }));
+        }
+        return $out;
+    }
+    private static function stock($slug,$theme) {
+        return (strpos($slug,'twenty')===0||$slug===WP_DEFAULT_THEME)&&strcasecmp(trim(wp_strip_all_tags((string)$theme->get('Author'))),'the WordPress team')===0&&!$theme->parent();
+    }
+    private static function drop($slug) {
+        // The active theme and its parent are looked up again, right before the files go.
+        if(in_array($slug,array('',get_stylesheet(),get_template()),true))self::stop('This theme is in use.');
+        foreach(array('file','theme') as $part)require_once ABSPATH.'wp-admin/includes/'.$part.'.php';
+        $done=delete_theme($slug);
+        if(is_wp_error($done))self::stop(wp_strip_all_tags($done->get_error_message()),503);
+        if(!$done)self::stop('WordPress could not delete the theme '.$slug.'.',503);
     }
     private static function plugin($slug,$file) {
         require_once ABSPATH.'wp-admin/includes/plugin.php';require_once ABSPATH.'wp-admin/includes/plugin-install.php';
