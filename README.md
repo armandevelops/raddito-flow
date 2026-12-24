@@ -1,6 +1,6 @@
 # Raddito Flow
 
-A WordPress plugin for people who build Elementor sites and template kits. Made by [Arman Ahmed](https://github.com/armandevelops).
+A WordPress plugin for people who build Elementor sites and template kits, and a separate [image compressor page](https://armandevelops.github.io/raddito-flow/). Made by [Arman Ahmed](https://github.com/armandevelops).
 
 - **Site setup:** prepare a new site in five steps: WordPress basics with Hello Elementor, Elementor, Jeg Kit and MetForm, Elementor global colors and fonts, pages, menus, and a check. Every change is shown before it is made. Raddito Flow asks WordPress.org for the theme and plugins only when you apply that step.
 - **Compressor:** compress PNG, JPG and WebP images in your browser, then add them to the site or save them.
@@ -26,14 +26,31 @@ Needs WordPress 6.2 or later, PHP 7.4 or later and an administrator account.
 
 If Raddito Flow Media Guard is already installed, this version replaces it. The plugin folder keeps its old name so that updates reach those sites.
 
-## The older web page
+## The image compressor page
 
-[Raddito Flow 1.8](https://armandevelops.github.io/raddito-flow/) still works as a separate page with its own saved logins. `docs/index.html` is that page as it was released, and it is no longer built from this source.
+**[Open Raddito Flow Compressor](https://armandevelops.github.io/raddito-flow/)**
 
-## Releasing a new version
+A separate page that compresses, resizes and renames images in your browser. It has no connection to WordPress or the plugin, and it cannot send your images anywhere. It also works offline: download the repository and open `docs/index.html`.
+
+There is no build step. The files are in `docs/`:
+
+| File | What it does |
+| --- | --- |
+| `index.html` | The page itself |
+| `css/style.css` | All styles |
+| `js/app.js` | Settings, presets, the file list and saving |
+| `js/files.js` | Reading images, output names, alt text sheet and downloads |
+| `js/encoder.js` | Compression and resizing, in a background worker |
+| `js/zip.js` | Reading and writing ZIP files |
+| `js/viewer.js` | Thumbnails and the preview window |
+| `js/ui.js`, `js/icons.js` | Small helpers and icons |
+
+After a change, raise the version in `index.html` (the badge and every `?v=`), so browsers load the new files.
+
+## Releasing a new plugin version
 
 Everything on `main` is live on every site that has auto-updates on.
 
 1. Edit the files in `plugin/raddito-flow-guard/`. `raddito-flow-guard.php` and `setup.php` work inside the site and `app.html` holds the screens. The AI connection is in `ai-connect.php` (sign-in and MCP), `ai-tools.php` (what an AI app may do) and `ai-screen.php`.
 2. Raise `Version` in the PHP file and update `plugin/changes.txt`. Test with a current WordPress and note that version in `plugin/tested.txt`.
-3. Run `python3 build.py`, check the result, then commit and push. Do not edit `docs/` by hand, and keep the old ZIP files. Never add logins or backup files to this repository.
+3. Run `python3 build.py`, check the result, then commit and push. Do not edit `docs/guard/` by hand, and keep the old ZIP files there. Never add logins or backup files to this repository.
