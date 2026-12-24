@@ -2468,9 +2468,13 @@ async function runCheck(){
   const el=node('div','planItem fixed '+(c.ok===true?'good':c.ok===null?'':'bad')),body=node('div','')
   el.append(icon(c.ok===true?'circle-check':c.ok===null?'info':'circle-alert'));body.append(node('strong','',c.label));if(c.detail)body.append(node('small',c.ok===false?'warn':'',c.detail));el.append(body);return el
  }))
- const n=node('div','kitNote');n.append(node('strong','','Not checked here'),'How pages look on each screen size, whether the values match Figma, form sending and the final Envato import. Test those by hand.');n.style.marginBottom='16px';$('checkRows').append(n)
+ const n=node('div','kitNote');n.append(node('strong','','Not checked here'),'How pages look on each screen size, whether the values match Figma, form sending and the final Envato import. Test those by hand.');n.style.marginBottom='16px';
+ const next=node('div','kitNote'),link=node('a','','Open project steps');link.href='admin.php?page=raddito-flow-steps';link.target='_top';
+ next.append(node('strong','',bad?'After these fixes: the design':'Next: the design'),'Header, footer, home page, inner pages. Project steps shows what comes next, and your AI app can take you through it. ',link);next.style.marginBottom='16px'
+ $('checkRows').append(next,n)
 }
 showStep('site')
+if(['setup','cleanup','kit'].includes(boot.open))page(boot.open)
 tip();render();resetReview()
 all('.version,.versionBadge').forEach(n=>n.textContent='v'+boot.version)
 $('credits').textContent=licenseText

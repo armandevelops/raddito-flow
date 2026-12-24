@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.2.4
+ * Version: 2.3.0
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -13,6 +13,8 @@
  */
 defined('ABSPATH') || exit;
 require_once __DIR__.'/setup.php';
+require_once __DIR__.'/design-check.php';
+require_once __DIR__.'/project.php';
 
 final class Raddito_Flow_Media_Guard_15 {
     const MARK = '_rf15_trashed';
@@ -934,7 +936,7 @@ final class Raddito_Flow_Screen {
     }
     public static function page() {
         echo '<style>#wpcontent{padding-left:0}#wpbody-content{padding-bottom:0}#wpfooter{display:none}#raddito-flow{display:block;border:0;width:100%;height:calc(100vh - 32px)}@media(max-width:782px){#wpbody{padding-top:46px}#raddito-flow{height:calc(100vh - 46px)}}</style>';
-        echo '<iframe id="raddito-flow" title="Raddito Flow" allow="clipboard-write" src="'.esc_url(admin_url('admin-post.php?action='.self::SLUG)).'"></iframe>';
+        echo '<iframe id="raddito-flow" title="Raddito Flow" allow="clipboard-write" src="'.esc_url(admin_url('admin-post.php?action='.self::SLUG.(isset($_GET['open'])&&is_string($_GET['open'])?'&open='.sanitize_key($_GET['open']):''))).'"></iframe>';
     }
     public static function app() {
         if(!current_user_can('manage_options'))wp_die('This needs an administrator login.','',array('response'=>403));
@@ -942,7 +944,7 @@ final class Raddito_Flow_Screen {
         if(!$html)wp_die('Raddito Flow is not installed completely. Install the plugin ZIP again.');
         $nonce=base64_encode(random_bytes(18));
         $data=get_file_data(__FILE__,array('version'=>'Version'));
-        $boot=wp_json_encode(array('site'=>home_url('/'),'rest'=>rest_url(),'nonce'=>wp_create_nonce('wp_rest'),'version'=>$data['version']),JSON_HEX_TAG|JSON_HEX_AMP);
+        $boot=wp_json_encode(array('site'=>home_url('/'),'rest'=>rest_url(),'nonce'=>wp_create_nonce('wp_rest'),'version'=>$data['version'],'open'=>isset($_GET['open'])&&is_string($_GET['open'])?sanitize_key($_GET['open']):''),JSON_HEX_TAG|JSON_HEX_AMP);
         nocache_headers();
         header('Content-Type: text/html; charset=utf-8');
         header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; worker-src blob:; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");
@@ -1016,6 +1018,8 @@ add_action('rest_api_init',array('Raddito_Flow_Kit_Prep','routes'));
 add_action('admin_menu',array('Raddito_Flow_Screen','menu'));
 add_action('admin_post_'.Raddito_Flow_Screen::SLUG,array('Raddito_Flow_Screen','app'));
 add_filter('plugin_action_links_'.plugin_basename(__FILE__),array('Raddito_Flow_Screen','link'));
+
+require_once __DIR__.'/project-screen.php';
 
 // The AI connection. It stays off until an administrator turns it on.
 foreach(array('connect','tools','screen') as $part)require_once __DIR__.'/ai-'.$part.'.php';

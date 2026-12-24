@@ -78,6 +78,37 @@ final class Raddito_Flow_AI_Screen {
         echo '<p class="rf-hint">On OpenCode 2, add <code>--global</code> to the first command, so that the site is available in every folder.</p>';
         echo '</div>';
     }
+    // Shared with the project steps, like style().
+    public static function copying() {
+        ?><script>document.querySelector('.rf-ai').addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;
+var done=function(ok){b.textContent=ok?'Copied':'Select it';setTimeout(function(){b.textContent='Copy'},1800)};
+if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(function(){done(true)},function(){done(false)});else done(false)})</script><?php
+    }
+    public static function style() {
+        ?><style>
+.rf-ai{max-width:860px;margin:24px 20px 40px 0;font-size:14px;line-height:1.6;color:#171927}.rf-ai h1{font-size:24px;font-weight:650;margin:0 0 4px}.rf-ai h2{font-size:17px;margin:0 0 12px}.rf-ai h3{font-size:14px;margin:18px 0 4px}
+.rf-ai p{font-size:14px;margin:0 0 12px}.rf-ai .rf-box{background:#fff;border:1px solid #e2e5ed;border-radius:12px;padding:22px;margin-top:18px}.rf-ai ol{margin:14px 0 14px 20px}.rf-ai li{margin-bottom:7px}
+.rf-row{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.rf-row>div{flex:1;min-width:240px}.rf-row p:last-child{margin:0}
+.rf-btn{display:inline-block;box-sizing:border-box;text-decoration:none;white-space:nowrap;font:600 13px/1.3 sans-serif;font-family:inherit;padding:11px 15px;border:1px solid #d5d9e4;border-radius:8px;background:#fff;color:#171927;cursor:pointer}.rf-btn:hover{background:#f6f7fb}.rf-btn.main{background:#4f45f1;border-color:#4f45f1;color:#fff}.rf-btn.main:hover{background:#4037d8}.rf-btn.red{color:#b32d40}
+.rf-ai button:focus-visible,.rf-ai a:focus-visible,.rf-ai summary:focus-visible{outline:3px solid #a9a4ff;outline-offset:2px}.rf-copy{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.rf-copy code{flex:1;min-width:0;overflow-wrap:anywhere;background:#f3f4fb;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.5}.rf-copy .rf-btn{flex:none;min-width:72px}
+.rf-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #e2e5ed;margin-bottom:18px}.rf-tabs button{border:0;background:none;padding:10px 14px;font:550 14px/1.2 inherit;font-family:inherit;color:#5d6579;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}.rf-tabs [aria-selected=true]{color:#4f45f1;border-color:#4f45f1}
+.rf-ai .rf-hint{color:#5d6579;font-size:13px}.rf-note{background:#f1f0ff;border-radius:10px;padding:12px 15px;margin-top:16px}.rf-note.bad{background:#fff1f2;color:#8c2333}.rf-ai table{width:100%;border-collapse:collapse}.rf-ai th{text-align:left;font-weight:600;color:#5d6579;font-size:12.5px;padding:0 10px 8px 0}.rf-ai td{border-top:1px solid #eceef4;padding:11px 10px 11px 0;vertical-align:middle;overflow-wrap:anywhere}.rf-ai td:last-child{padding-right:0}.rf-ai td.rf-more{border-top:0;padding-top:0}
+@media(max-width:600px){.rf-ai{margin-right:10px}.rf-ai .rf-box{padding:16px}.rf-ai .rf-wide{display:none}.rf-copy{flex-direction:column}}
+.rf-steps details.rf-box{padding:0;margin-top:10px}.rf-steps details.now{border-color:#4f45f1}.rf-ai summary{display:flex;gap:12px;align-items:center;justify-content:space-between;cursor:pointer;padding:15px 20px;border-radius:12px;list-style:none}.rf-ai summary::-webkit-details-marker{display:none}.rf-state{color:#5d6579;font-size:13px;text-align:right}.rf-state.good{color:#14734a}.rf-state.bad{color:#b32d40}.rf-state.now{color:#4f45f1;font-weight:600}
+.rf-steps .rf-box>:not(summary){margin-left:20px;margin-right:20px}.rf-steps .rf-box>:last-child{margin-bottom:20px}.rf-steps dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 16px;margin-top:2px;margin-bottom:16px}.rf-steps dt{font-weight:600}.rf-steps dd{margin:0}.rf-steps ul{list-style:disc;padding-left:18px;margin-top:0;margin-bottom:14px}.rf-steps small{color:#5d6579;font-size:12.5px;overflow-wrap:anywhere}
+.rf-acts{display:flex;gap:8px;flex-wrap:wrap}.rf-steps td .rf-acts{justify-content:flex-end}.rf-steps table{width:calc(100% - 40px);margin-bottom:16px}#design-check details{border-top:1px solid #eceef4}#design-check summary{padding:12px 0}#design-check{margin-bottom:16px}
+@media(max-width:600px){.rf-steps dl{grid-template-columns:1fr;gap:2px}.rf-steps dd{margin-bottom:8px}.rf-steps td{display:block;border:0;padding:3px 0}.rf-steps tr{display:block;border-top:1px solid #eceef4;padding:10px 0}.rf-steps td .rf-acts{justify-content:flex-start}}
+</style><?php
+    }
+    public static function prompt() {
+        if(!Raddito_Flow_AI::on()||!Raddito_Flow_AI::connections()){
+            echo '<div class="rf-note">No AI app is connected yet. You can follow the steps by hand, or <a href="'.esc_url(admin_url('admin.php?page='.self::SLUG)).'">connect an AI app</a>.</div>';
+            return;
+        }
+        echo '<div class="rf-box"><h2>Tell your AI app</h2>';
+        self::copy('Check my site with Raddito Flow and take me through the project step by step.','message for your AI app');
+        echo '<p class="rf-hint" style="margin:0">It checks the whole site, says what is missing, and then goes through the steps with you.</p></div>';
+    }
     private static function ago($time) {
         return $time?human_time_diff($time).' ago':'Not used yet';
     }
@@ -85,16 +116,8 @@ final class Raddito_Flow_AI_Screen {
         $on=Raddito_Flow_AI::on();$blocked=Raddito_Flow_AI::blocked();
         $done=isset($_GET['done'])&&is_string($_GET['done'])?$_GET['done']:'';
         $messages=array('on'=>'AI connection is on. Choose your AI app below.','off'=>'AI connection is off and every app is disconnected.','gone'=>'The app is disconnected.','wide'=>'The app can now also change menus, the header and footer and the site details.');
-        ?><style>
-.rf-ai{max-width:860px;margin:24px 20px 40px 0;font-size:14px;line-height:1.6;color:#171927}.rf-ai h1{font-size:24px;font-weight:650;margin:0 0 4px}.rf-ai h2{font-size:17px;margin:0 0 12px}.rf-ai h3{font-size:14px;margin:18px 0 4px}
-.rf-ai p{font-size:14px;margin:0 0 12px}.rf-ai .rf-box{background:#fff;border:1px solid #e2e5ed;border-radius:12px;padding:22px;margin-top:18px}.rf-ai ol{margin:14px 0 14px 20px}.rf-ai li{margin-bottom:7px}
-.rf-row{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap}.rf-row>div{flex:1;min-width:240px}.rf-row p:last-child{margin:0}
-.rf-btn{white-space:nowrap;font:600 13px/1 inherit;font-family:inherit;padding:11px 15px;border:1px solid #d5d9e4;border-radius:8px;background:#fff;color:#171927;cursor:pointer}.rf-btn:hover{background:#f6f7fb}.rf-btn.main{background:#4f45f1;border-color:#4f45f1;color:#fff}.rf-btn.main:hover{background:#4037d8}.rf-btn.red{color:#b32d40}
-.rf-ai button:focus-visible{outline:3px solid #a9a4ff;outline-offset:2px}.rf-copy{display:flex;gap:8px;align-items:stretch;margin:0 0 10px}.rf-copy code{flex:1;min-width:0;overflow-wrap:anywhere;background:#f3f4fb;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.5}.rf-copy .rf-btn{flex:none;min-width:72px}
-.rf-tabs{display:flex;gap:4px;flex-wrap:wrap;border-bottom:1px solid #e2e5ed;margin-bottom:18px}.rf-tabs button{border:0;background:none;padding:10px 14px;font:550 14px/1.2 inherit;font-family:inherit;color:#5d6579;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}.rf-tabs [aria-selected=true]{color:#4f45f1;border-color:#4f45f1}
-.rf-ai .rf-hint{color:#5d6579;font-size:13px}.rf-note{background:#f1f0ff;border-radius:10px;padding:12px 15px;margin-top:16px}.rf-note.bad{background:#fff1f2;color:#8c2333}.rf-ai table{width:100%;border-collapse:collapse}.rf-ai th{text-align:left;font-weight:600;color:#5d6579;font-size:12.5px;padding:0 10px 8px 0}.rf-ai td{border-top:1px solid #eceef4;padding:11px 10px 11px 0;vertical-align:middle;overflow-wrap:anywhere}.rf-ai td:last-child{padding-right:0}.rf-ai td.rf-more{border-top:0;padding-top:0}
-@media(max-width:600px){.rf-ai{margin-right:10px}.rf-ai .rf-box{padding:16px}.rf-ai .rf-wide{display:none}.rf-copy{flex-direction:column}}
-</style><div class="rf-ai"><h1>AI connection</h1><p>Let an AI app build and change your Elementor pages. You approve each app, and you can disconnect it here at any time.</p><?php
+        self::style();
+        ?><div class="rf-ai"><h1>AI connection</h1><p>Let an AI app build and change your Elementor pages. You approve each app, and you can disconnect it here at any time.</p><?php
         if(isset($messages[$done])&&($done!=='on'||$on))echo '<div class="rf-note" role="status">'.esc_html($messages[$done]).'</div>';
         echo '<div class="rf-box rf-row"><div><h2>'.($on?'AI connection is on':'AI connection is off').'</h2>';
         if($blocked)echo '<p>'.esc_html($blocked).'</p>';
@@ -130,6 +153,7 @@ final class Raddito_Flow_AI_Screen {
                 echo '</tbody></table>';
             }
             echo '</div>';
+            if($list)echo '<div class="rf-box rf-row"><div><h2>Project steps</h2><p>Let the AI app check the site and take you through the project: setup, header, footer, home page, inner pages, final check and export.</p></div><a class="rf-btn main" href="'.esc_url(admin_url('admin.php?page='.Raddito_Flow_Project_Screen::SLUG)).'">Open project steps</a></div>';
         }
         $log=Raddito_Flow_AI::history();
         if($log){
@@ -139,13 +163,11 @@ final class Raddito_Flow_AI_Screen {
         }
         echo '<div class="rf-box"><h2>What an AI app can do</h2><p><b>View only:</b> read pages (drafts too), templates, forms, menus, global styles and the image list.</p><p><b>View and edit:</b> also create and change pages, saved sections, forms, menus and the Jeg Kit header and footer, publish them, change global styles, the site title, tagline, homepage and icon, and add images. Every design change keeps an earlier version when the site keeps revisions.</p><p style="margin:0"><b>Never:</b> delete pages, install plugins, change files or users, run code, or read form entries and passwords.</p></div></div>';
         if(!$on)return;
+        self::copying();
         ?><script>(function(){
 var root=document.querySelector('.rf-ai'),tabs=[].slice.call(root.querySelectorAll('[role=tab]'));
 function show(tab,focus){tabs.forEach(function(t){var on=t===tab;t.setAttribute('aria-selected',on);t.tabIndex=on?0:-1;document.getElementById(t.getAttribute('aria-controls')).hidden=!on});if(focus)tab.focus()}
 tabs.forEach(function(t,i){t.addEventListener('click',function(){show(t)});t.addEventListener('keydown',function(e){var d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){e.preventDefault();show(tabs[(i+d+tabs.length)%tabs.length],true)}})});
-root.addEventListener('click',function(e){var b=e.target.closest('[data-copy]');if(!b)return;
-var done=function(ok){b.textContent=ok?'Copied':'Select it';setTimeout(function(){b.textContent='Copy'},1800)};
-if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(function(){done(true)},function(){done(false)});else done(false)});
 // Knocks without a login and with a made-up token, as an AI app would. A healthy site refuses both in its own words.
 var test=document.getElementById('rf-test');if(!test)return;
 // Some hosts block every address with .well-known in it, and AI apps read the sign-in details there.

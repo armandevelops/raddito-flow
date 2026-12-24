@@ -3,7 +3,7 @@ defined('ABSPATH') || exit;
 
 // The only actions a connected AI app can take. There is none for running code, files, plugins, users or deleting content.
 final class Raddito_Flow_AI_Tools {
-    const GUIDE = 'This WordPress site is built with classic Elementor V3 (containers and widgets). Work like this: '
+    const GUIDE = 'This WordPress site is built with classic Elementor V3 (containers and widgets). When the user wants to start or continue a website project, or asks what comes next, call project_steps first and follow its what_to_do. It checks the whole site and leads through basic setup, header, footer, home page, inner pages, final check, Envato export and listing, in that order, and you ask before each part of the design whether you should build it or guide the user. For one single change you do not need it. Work like this: '
         .'1) Call site_overview first. 2) Before you build a section, look for an equivalent one with read_design or find_elements and reuse it with the copy operation of edit_design, then change only what differs. '
         .'3) Read a design right before you edit it, because every edit needs its current hash. 4) Use widget_settings to look up exact setting names; never guess them. '
         .'5) Use global colors and fonts through __globals__, for example {"title_color":"globals/colors?id=primary"}, instead of repeating values. '
@@ -27,6 +27,8 @@ final class Raddito_Flow_AI_Tools {
         $element=array('type'=>'object','description'=>'Elementor element: {"elType":"container","settings":{},"elements":[]} or {"elType":"widget","widgetType":"heading","settings":{"title":"Hello"}}. IDs are added automatically.');
         return array(
             'site_overview'=>array('Site overview','Site name, versions, active builder plugins, front page, global colors and fonts, menus with their items and hash, and design counts. Call this first.',array(),array(),false),
+            'project_steps'=>array('Check the site and the next step','Checks the whole site and says whether the basic setup is complete, which step of the project comes now (setup, header, footer, home page, inner pages, final check, Envato export, listing), what to ask the user, and who does what. Call it when the user starts or continues the project or asks what comes next. Follow what_to_do in the answer.',array(),array(),false),
+            'check_design'=>array('Check finished designs','Looks for mistakes in the saved Elementor design: space in px, colors and fonts outside the global styles, dead links, missing alt text, wrong headings, leftovers, and things a template kit must not have. With an ID it checks one design, without one the header, footer, all published pages and forms, and it lists the plugins they need. It cannot see how a page looks.',array('id'=>$id),array(),false),
             'list_content'=>array('List designs','Lists pages, headers, footers, saved templates and forms with their IDs.',array(
                 'type'=>$text('Optional post type, such as page, elementor_library, jkit-header, jkit-footer or metform-form.'),'search'=>$text('Optional words in the title.'),'page'=>$page),array(),false),
             'read_design'=>array('Read a design','Reads one Elementor design and its hash. The outline shows every element with its ID. Pass element_id for the full settings of one element and its children.',array(
@@ -40,6 +42,10 @@ final class Raddito_Flow_AI_Tools {
             'list_images'=>array('List images','Finds images in the media library with their ID, address, size and alt text.',array('search'=>$text('Optional words.'),'page'=>$page),array(),false),
             'render_design'=>array('Show the output','Returns the HTML that visitors get for a design, to check the result of an edit.',array('id'=>$id),array('id'),false),
             'list_versions'=>array('List versions','Lists the earlier versions of a design that restore_version can bring back.',array('id'=>$id),array('id'),false),
+            'update_project_steps'=>array('Save an answer in the project steps','Saves what the user answered about one step, so that every chat continues there. Save only what the user said. It returns the steps with the next thing to do, and changes nothing else on the site.',array(
+                'step'=>array('type'=>'string','enum'=>array_keys(Raddito_Flow_Project::PARTS)),
+                'answer'=>array('type'=>'string','enum'=>Raddito_Flow_Project::ANSWERS,'description'=>'ai: you build it. guide: the user builds it and you guide. finished: the user says that it is finished. skip: the user wants to leave it out, or for setup, to go on without the rest. reopen: work on it again.'),
+                'page'=>array('type'=>'integer','description'=>'For the step inner with finished or reopen: the page ID.')),array('step','answer'),true),
             'create_design'=>array('Create a design','Creates a new page (as a draft unless status is publish), a reusable saved section, a MetForm form, or the Jeg Kit header or footer (always a draft; publish it with update_page). Forms save entries only; e-mail notifications are set up by the user in MetForm.',array(
                 'kind'=>array('type'=>'string','enum'=>array('page','section','form','header','footer')),'title'=>$text('Title.'),'slug'=>$text('Optional address part for a page.'),
                 'status'=>array('type'=>'string','enum'=>array('draft','publish'),'description'=>'For a page only.'),
@@ -98,7 +104,7 @@ final class Raddito_Flow_AI_Tools {
         $write=self::tools()[$name][4];
         list($out,$ok)=self::attempt($write?$connection:null,self::tools()[$name][0],static function(&$what) use ($name,$args,$connection,$write){
             if($write&&$connection['level']!=='edit')self::stop('This connection can only view. The user can disconnect it in Raddito Flow → AI connection and connect again with "View and edit".');
-            if(!in_array($name,array('site_overview','list_content','list_images','add_image','start_image_upload','update_site','update_menu'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. The user can install and activate it in Raddito Flow → Site setup.');
+            if(!in_array($name,array('site_overview','project_steps','update_project_steps','list_content','list_images','add_image','start_image_upload','update_site','update_menu'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. The user can install and activate it in Raddito Flow → Site setup.');
             // Elementor leaves style settings out of its lists on normal pages. They are needed here.
             if(class_exists('\Elementor\Core\Frontend\Performance'))\Elementor\Core\Frontend\Performance::set_use_style_controls(true);
             self::$connection=$connection;
@@ -468,10 +474,20 @@ final class Raddito_Flow_AI_Tools {
             'metform'=>class_exists('\MetForm\Plugin'),'jeg_kit'=>defined('JEG_ELEMENTOR_KIT_VERSION')||post_type_exists('jkit-header'),
             'front_page'=>get_option('show_on_front')==='page'?(int)get_option('page_on_front'):null,'visible_to_search_engines'=>(bool)get_option('blog_public'),
             'designs'=>$counts,'menus'=>$menus);
+        $hint=Raddito_Flow_Project::hint();
+        if($hint)$about=array('project'=>$hint)+$about;
         if(!class_exists('\Elementor\Plugin'))return $about+array('note'=>'Elementor is not active, so designs cannot be read or changed yet. The user can install and activate it in Raddito Flow → Site setup.');
         $kit=self::plugin()->kits_manager->get_active_kit();
         return $about+array('breakpoints'=>array_map(static function($b){return $b->get_value();},self::plugin()->breakpoints->get_active_breakpoints()),
             'colors'=>self::colors($kit),'fonts'=>self::fonts($kit));
+    }
+    private static function project_steps($args) {
+        return Raddito_Flow_Project::show(self::$connection);
+    }
+    private static function check_design($args) {
+        $id=self::number($args,'id');
+        if(!$id)return Raddito_Flow_Design_Check::site();
+        return Raddito_Flow_Design_Check::review(self::design($id));
     }
     private static function list_content($args) {
         $types=self::types();
@@ -673,6 +689,16 @@ final class Raddito_Flow_AI_Tools {
         if($kind==='form')$answer['use']='Show it with the metform widget and the setting mf_form_id "'.$id.'". The user sets the e-mail notifications in MetForm.';
         if($notes)$answer['warnings']=array_slice($notes,0,40);
         return $answer+($elements?array('outline'=>self::outline($elements)):array());
+    }
+    private static function update_project_steps($args,&$what) {
+        $step=self::choice($args,'step',array_keys(Raddito_Flow_Project::PARTS),'');
+        $answer=self::choice($args,'answer',Raddito_Flow_Project::ANSWERS,'');
+        if($step===''||$answer==='')self::stop('step and answer are required.');
+        $what='Project step: '.Raddito_Flow_Project::PARTS[$step].', '.$answer;
+        $page=self::number($args,'page');
+        $why=self::locked('project',static function() use ($step,$answer,$page){return Raddito_Flow_Project::answer($step,$answer,$page);});
+        if($why!=='')self::stop($why);
+        return Raddito_Flow_Project::show(self::$connection);
     }
     private static function update_page($args,&$what) {
         $id=self::number($args,'id');
