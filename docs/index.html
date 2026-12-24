@@ -9,10 +9,10 @@
       content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
     />
     <meta name="robots" content="noindex" />
-    <title>Raddito Flow Compressor</title>
+    <title>Raddito Flow</title>
     <link rel="icon" type="image/webp" sizes="100x100" href="img/icon.webp" />
     <link rel="apple-touch-icon" sizes="300x300" href="img/apple-touch-icon.webp" />
-    <link rel="stylesheet" href="css/style.css?v=2.0.0" />
+    <link rel="stylesheet" href="css/style.css?v=2.1.0" />
   </head>
   <body>
     <input type="file" id="picker" multiple accept=".zip,.png,.webp,.jpg,.jpeg" hidden />
@@ -67,6 +67,9 @@
             ></path></svg
           ><span class="appName">Flow</span>
         </div>
+        <nav aria-label="Main">
+          <button data-page="compressor"><i data-i="image"></i>Compressor</button><button data-page="prompts"><i data-i="message"></i>Prompts</button>
+        </nav>
         <button class="icon" title="About" id="settings" aria-label="About"><i data-i="info"></i></button>
       </div>
     </header>
@@ -177,10 +180,45 @@
           </div>
         </div>
       </section>
+      <section id="prompts" hidden>
+        <div class="intro">
+          <div>
+            <h1>Prompts</h1>
+            <p lang="bn">নতুন project-এর শুরু থেকে শেষ। প্রতিটা ধাপে prompt copy করে আপনার AI-কে দিন।</p>
+          </div>
+        </div>
+        <div class="grid guideGrid">
+          <div class="left">
+            <div class="guideProgress"><span id="guideCount" role="status"></span><progress id="guideMeter" aria-label="Steps done"></progress></div>
+            <div id="guideSteps"></div>
+            <div id="anytime"><h2>Prompts for any time</h2></div>
+          </div>
+          <div class="right panel">
+            <h2>Your project</h2>
+            <fieldset>
+              <legend>What do you have?</legend>
+              <div class="segments four">
+                <button data-start="figma">Figma</button><button data-start="html">HTML</button><button data-start="niche">Only a niche</button
+                ><button data-start="own">Own idea</button>
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend>What will it be?</legend>
+              <div class="segments"><button data-kind="kit">Template kit</button><button data-kind="client" id="clientKind">Client website</button></div>
+            </fieldset>
+            <label for="brief" id="briefLabel"></label>
+            <textarea id="brief" rows="4" maxlength="4000" placeholder="Dental clinic in Dhaka, wants online booking"></textarea>
+            <label for="site">Site address (after the install)</label>
+            <input id="site" type="text" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://example.com/project" />
+            <p class="hint">Both go into the prompts by themselves and stay in this browser. Do not write passwords here.</p>
+            <div class="actions"><button class="btn" id="newProject">Start a new project</button></div>
+          </div>
+        </div>
+      </section>
       <footer class="note">
-        <div class="compressionNote"><i data-i="lock-keyhole"></i><span>Images stay on your computer. This page cannot upload them.</span></div>
+        <div class="compressionNote"><i data-i="lock-keyhole"></i><span>Everything stays on your computer. This page cannot send anything.</span></div>
         <small class="byline">By <a href="https://github.com/armandevelops" target="_blank" rel="noopener noreferrer">Arman Ahmed</a></small>
-        <small class="versionBadge">Compressor 2.0.0</small>
+        <small class="versionBadge">Version 2.1.0</small>
       </footer>
     </main>
     <aside class="progress" id="progress" hidden>
@@ -245,7 +283,7 @@
     </dialog>
     <dialog id="options" aria-labelledby="aboutTitle">
       <div class="row">
-        <h2 id="aboutTitle">About Raddito Flow Compressor</h2>
+        <h2 id="aboutTitle">About Raddito Flow</h2>
         <button class="icon" aria-label="Close" id="close"><i data-i="x"></i></button>
       </div>
       <p>
@@ -275,12 +313,13 @@
       </div>
       <p><a href="licenses.txt" target="_blank">Third-party licenses</a></p>
     </dialog>
-    <script src="js/icons.js?v=2.0.0"></script>
-    <script src="js/encoder.js?v=2.0.0"></script>
-    <script src="js/ui.js?v=2.0.0"></script>
-    <script src="js/zip.js?v=2.0.0"></script>
-    <script src="js/files.js?v=2.0.0"></script>
-    <script src="js/viewer.js?v=2.0.0"></script>
-    <script src="js/app.js?v=2.0.0"></script>
+    <script src="js/icons.js?v=2.1.0"></script>
+    <script src="js/encoder.js?v=2.1.0"></script>
+    <script src="js/ui.js?v=2.1.0"></script>
+    <script src="js/zip.js?v=2.1.0"></script>
+    <script src="js/files.js?v=2.1.0"></script>
+    <script src="js/viewer.js?v=2.1.0"></script>
+    <script src="js/app.js?v=2.1.0"></script>
+    <script src="js/prompts.js?v=2.1.0"></script>
   </body>
 </html>

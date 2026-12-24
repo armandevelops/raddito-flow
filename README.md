@@ -1,6 +1,6 @@
 # Raddito Flow
 
-A WordPress plugin for people who build Elementor sites and template kits, and a separate [image compressor page](https://armandevelops.github.io/raddito-flow/). Made by [Arman Ahmed](https://github.com/armandevelops).
+A WordPress plugin for people who build Elementor sites and template kits, and a separate [image compressor and prompts page](https://armandevelops.github.io/raddito-flow/). Made by [Arman Ahmed](https://github.com/armandevelops).
 
 - **Site setup:** prepare a new site in five steps: WordPress basics with Hello Elementor, Elementor, Jeg Kit and MetForm, Elementor global colors and fonts, pages, menus, and a check. Every change is shown before it is made. Raddito Flow asks WordPress.org for the theme and plugins only when you apply that step.
 - **Project steps:** the way from the empty site to the finished kit: setup, header, footer, home page, inner pages, final check, Envato export and listing. It shows what is done, what comes next and who does it. A connected AI app follows the same list, and asks before each part of the design whether it should build it or guide you.
@@ -28,11 +28,11 @@ Needs WordPress 6.2 or later, PHP 7.4 or later and an administrator account.
 
 If Raddito Flow Media Guard is already installed, this version replaces it. The plugin folder keeps its old name so that updates reach those sites.
 
-## The image compressor page
+## The compressor and prompts page
 
-**[Open Raddito Flow Compressor](https://armandevelops.github.io/raddito-flow/)**
+**[Open Raddito Flow](https://armandevelops.github.io/raddito-flow/)**
 
-A separate page that compresses, resizes and renames images in your browser. It has no connection to WordPress or the plugin, and it cannot send your images anywhere. It also works offline: download the repository and open `docs/index.html`.
+A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. The page has no connection to WordPress or the plugin, and it cannot send anything anywhere. It also works offline: download the repository and open `docs/index.html`.
 
 There is no build step. The files are in `docs/`:
 
@@ -41,6 +41,7 @@ There is no build step. The files are in `docs/`:
 | `index.html` | The page itself |
 | `css/style.css` | All styles |
 | `js/app.js` | Settings, presets, the file list and saving |
+| `js/prompts.js` | The Prompts screen: all steps and prompt texts, and the menu |
 | `js/files.js` | Reading images, output names, alt text sheet and downloads |
 | `js/encoder.js` | Compression and resizing, in a background worker |
 | `js/zip.js` | Reading and writing ZIP files |

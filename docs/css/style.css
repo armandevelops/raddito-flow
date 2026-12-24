@@ -1596,3 +1596,204 @@ html:has(#viewer[open]) {
 #options p {
   white-space: normal;
 }
+
+/* Menu and the Prompts page */
+nav {
+  display: flex;
+  gap: 6px;
+  margin-inline: auto;
+}
+nav button {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  color: var(--sub);
+}
+nav button.active {
+  color: var(--accent);
+  background: var(--light);
+}
+nav svg {
+  width: 16px;
+  height: 16px;
+}
+textarea {
+  display: block;
+  width: 100%;
+  margin-top: 9px;
+  padding: 10px 12px;
+  border: 1px solid #dcdfea;
+  border-radius: 8px;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+textarea:focus-visible,
+.promptBox pre:focus-visible {
+  outline: 3px solid #bbb8ff;
+  outline-offset: 2px;
+}
+textarea + label {
+  margin-top: 17px;
+}
+.segments.four {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.guideGrid .left {
+  gap: 12px;
+}
+.guideProgress {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.guideProgress progress {
+  flex: 1;
+  height: 6px;
+  accent-color: var(--accent);
+}
+#guideSteps,
+#anytime {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 10px;
+}
+#anytime h2 {
+  margin: 22px 0 2px;
+}
+.step summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 15px 20px;
+  font-size: 14px;
+  list-style: none;
+  border-radius: 16px;
+}
+.step summary::-webkit-details-marker {
+  display: none;
+}
+.step summary b {
+  flex: 1;
+  font-weight: 630;
+}
+.step[open] summary {
+  border-bottom: 1px solid var(--line);
+  border-radius: 16px 16px 0 0;
+}
+.stepNumber {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: #f1f2f7;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+.stepNumber svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: 2.6;
+}
+.done .stepNumber {
+  background: #e7f5ee;
+  color: var(--green);
+}
+.stepState {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--green);
+}
+.stepState.now {
+  color: var(--accent);
+}
+.stepBody {
+  padding: 18px 20px 20px;
+}
+.stepBody p {
+  margin: 0 0 14px;
+}
+.stepBody ol {
+  margin: 0 0 16px;
+  padding-left: 20px;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.stepBody li + li {
+  margin-top: 4px;
+}
+.stepBody a {
+  color: var(--accent);
+  font-weight: 620;
+}
+.promptBox {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f9faff;
+  padding: 14px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  justify-items: start;
+}
+.promptBox pre {
+  width: 100%;
+  margin: 0;
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font:
+    12.5px/1.65 Inter,
+    'Segoe UI',
+    sans-serif;
+  border-radius: 4px;
+}
+.stepActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+@media (max-width: 800px) {
+  .guideGrid .right {
+    order: -1;
+  }
+}
+@media (max-width: 480px) {
+  nav {
+    gap: 2px;
+  }
+  nav button {
+    padding: 0 9px;
+    font-size: 13px;
+  }
+  nav button i {
+    display: none;
+  }
+  .step summary,
+  .stepBody {
+    padding-inline: 15px;
+  }
+}
+
+@media (max-width: 480px) {
+  .bar nav {
+    order: 3;
+    flex-basis: 100%;
+    justify-content: center;
+    margin-block: 4px 8px;
+  }
+}
+.guideProgress {
+  padding-bottom: 2px;
+}

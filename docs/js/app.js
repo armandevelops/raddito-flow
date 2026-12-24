@@ -311,6 +311,7 @@ $('save').onclick = () => files.length && task(compressAndSave)
 // Files arrive from the picker, by drag and drop, or by paste.
 function intake(list) {
   if (busy || !list.length || document.querySelector('dialog[open]')) return
+  showPage('compressor')
   task(async () => accept(await addInputs(list)))
 }
 $('picker').onchange = (e) => {

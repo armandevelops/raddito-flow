@@ -1,0 +1,553 @@
+// The Prompts screen: the way of a project from the first message to the end, with a prompt to copy at each step.
+// The texts are plain templates. Nothing here is sent anywhere; the choices are kept in this browser only.
+const guideKey = 'raddito.prompts.v1'
+const guide = { start: 'figma', kind: 'kit', brief: '', site: '', done: [] }
+
+const talk = 'Talk to me in simple Bangla and keep technical words in English.'
+const builder =
+  'The site will be built with free Elementor (classic containers and widgets, no V4 elements), Hello Elementor, Jeg Elementor Kit and MetForm.'
+
+const isDesigned = () => guide.start === 'figma' || guide.start === 'html'
+const isOwn = () => guide.start === 'own'
+const isKit = () => guide.kind === 'kit'
+const product = () =>
+  isKit() ? 'an Elementor template kit for ThemeForest' : isOwn() ? 'a website' : 'a website for a client'
+const quoted = (label) => (guide.brief.trim() ? '\n\n' + label + '\n"""\n' + guide.brief.trim() + '\n"""' : '')
+const designName = () =>
+  ({
+    figma: 'the approved Figma design (I attach it or send the link)',
+    html: 'the approved HTML design (I attach the file)',
+    niche: 'the approved design from our design step (I attach the file)',
+    own: 'the approved design from our design step (I attach the file)',
+  })[guide.start]
+const connection = () =>
+  guide.site.trim()
+    ? 'Work on this site with its Raddito Flow connection: ' + guide.site.trim()
+    : 'Work on my site with Raddito Flow. If more than one site is connected, ask me which one.'
+// Every prompt after the connection starts and ends the same way.
+const onSite = (text) => connection() + '\nThe design is ' + designName() + '.\n\n' + text + '\n\n' + talk
+
+const firstPrompts = {
+  figma: () =>
+    'This is the Figma design for ' +
+    product() +
+    '. Review all of it before we start.' +
+    quoted('More about the project:') +
+    `
+
+Tell me in a short list:
+1. Brand name, niche and type of website.
+2. The pages in the design, and the pages that are missing but needed.
+3. Colors, fonts and font sizes, exactly as in the design.
+4. The menu, the forms and anything that moves or opens.
+5. Anything that free Elementor cannot do as designed, with the closest simple way.
+
+Do not guess a value you cannot read. Mark it, and ask me only about what is really unclear. Do not change the design.
+${builder}
+
+${talk}`,
+  html: () =>
+    'This is the HTML design for ' +
+    product() +
+    '. Review all of it, with its CSS, before we start.' +
+    quoted('More about the project:') +
+    `
+
+Treat it as the approved design. We will build it again with Elementor widgets and not paste the HTML, CSS or scripts into WordPress.
+
+Tell me in a short list:
+1. Brand name, niche and type of website.
+2. The pages and sections it has, and the pages that are missing but needed.
+3. Colors, fonts, font sizes and spacing, taken from the CSS.
+4. The menu, the forms, and what the scripts do.
+5. Anything that free Elementor cannot do in the same way, with the closest simple way.
+6. Fonts, icons and images whose license I have to check.
+
+Ask me only about what is really unclear. Do not change the design.
+${builder}
+
+${talk}`,
+  niche: () =>
+    'I am starting ' +
+    product() +
+    '. There is no design yet, only a niche or a short brief.' +
+    (quoted('What I know:') || '\n\nNiche: [write the niche here]') +
+    `
+
+Do not build anything yet. First give me a plan to approve:
+1. Type of website, who visits it and what they should do there.
+2. ${isKit() ? 'Five brand name ideas that sound real, with your favorite.' : 'The brand name. If it is missing, ask me to get it from the client.'}
+3. The pages, and the sections of the home page in order, with one line on what each section says.
+4. The look: colors with HEX codes, a font pair from Google Fonts, button and image style.
+5. ${isKit() ? 'What similar kits do, and how this one will be different.' : 'A short list of questions for the client: logo, texts, photos, phone, address, opening hours, domain.'}
+
+Mark what is a guess. Never invent facts such as reviews, awards, prices or numbers of customers${isKit() ? '. Sample texts are fine when they are clearly samples' : ''}.
+${builder}
+
+${talk}`,
+  own: () =>
+    'I want to start ' +
+    product() +
+    ' of my own.' +
+    (quoted('My idea:') ||
+      '\n\nI have no niche yet. Suggest five niches first, say in one line why each is worth it, and wait for my choice.') +
+    `
+
+Do not build anything yet. After the niche is clear, give me a plan to approve:
+1. Type of website, who visits it and what they should do there.
+2. Five brand name ideas that sound real, with your favorite.
+3. The pages, and the sections of the home page in order, with one line on what each section says.
+4. The look: colors with HEX codes, a font pair from Google Fonts, button and image style.
+5. What similar ${isKit() ? 'kits' : 'websites'} do, and how this one will be different.
+
+Mark what is a guess. The design must be original, not a copy of another site.
+${builder}
+
+${talk}`,
+}
+
+// who: what the user does, in simple Bangla. prompt: what the user copies. go: a button to the compressor.
+const guideSteps = [
+  {
+    id: 'plan',
+    title: () => (isDesigned() ? 'Review the design' : 'Plan the project'),
+    who: () =>
+      isDesigned()
+        ? [
+            'একটা নতুন AI chat খুলুন।',
+            guide.start === 'figma'
+              ? 'Prompt-টা দিন, সাথে Figma link, <b>.fig</b> ফাইল বা screenshot দিন।'
+              : 'Prompt-টা দিন, সাথে client-এর HTML ফাইল বা ZIP দিন।',
+            'AI নাম, niche আর page-এর তালিকা বলবে। ভুল থাকলে ঠিক করে দিন।',
+          ]
+        : [
+            '<b>Your project</b>-এর ঘরে niche বা যা জানেন লিখুন। Prompt-এ নিজে বসে যাবে।',
+            'একটা নতুন AI chat খুলে prompt-টা দিন।',
+            'Plan পছন্দ হলে "approved" লিখুন, না হলে কী বদলাবে বলুন।',
+          ],
+    prompt: () => firstPrompts[guide.start](),
+  },
+  {
+    id: 'design',
+    title: () => 'Make the design',
+    show: () => !isDesigned(),
+    who: () => [
+      'একই chat-এ prompt-টা দিন।',
+      'আগে Home page দেখুন। পছন্দ হওয়ার পর বাকি page করতে বলুন।',
+      'শেষ HTML ফাইলটা নিজের কম্পিউটারে রাখুন। পরের সব chat-এ এটাই design।',
+    ],
+    prompt: () => `The plan is approved. Now make the design as one HTML file that I can open in a browser.
+
+1. Start with the header, the home page and the footer only, and wait until I approve them.
+2. Then add the inner pages in the same style, each with its own button at the top of the file.
+3. It must look right at 1440, 768 and 390 pixels wide.
+4. Use the approved colors and fonts, and the same style for every button, card and heading.
+5. Use only layouts that classic Elementor containers and widgets can do. Nothing that needs custom code.
+6. Use plain placeholder boxes for photos, and write in each box what the photo should show.
+
+This file is only the design. We will build it again in Elementor and not paste the HTML there.
+
+${talk}`,
+  },
+  {
+    id: 'install',
+    title: () => 'Install WordPress',
+    who: () => [
+      'একই chat-এ prompt-টা দিন, সাথে installer-এর screenshot দিন। Password থাকলে ঢেকে দিন।',
+      'AI-এর দেওয়া মানগুলো copy করে installer-এ বসান।',
+      '<b>আসল password chat-এ লিখবেন না।</b> Installer-এর generator বা password manager থেকে নিন। AI-এর password শুধু উদাহরণ।',
+    ],
+    prompt:
+      () => `Now guide me through the WordPress install on my hosting. I will send you a screenshot of the installer.
+
+Give me a table with every field I can see and a value to copy:
+- https, domain, and a folder name in small letters
+- site name and tagline that fit this project
+- 5 usernames, never admin, and say which one is best
+- 5 example passwords of 20 or more characters. They are only examples; I will make the real one myself
+- admin email, language and table prefix
+- Multisite off, WordPress Cron left on, no extra plugins or themes
+- your advice for automatic updates and backup
+
+Before I click Install, tell me the final address and check with me that no other site is in that folder. Never ask me for a password. Give me one step at a time.
+
+
+
+${talk}`,
+  },
+  {
+    id: 'connect',
+    title: () => 'Connect Raddito Flow',
+    who: () => [
+      '<a href="guard/raddito-flow-guard.zip" download>Plugin ZIP download করুন</a>। WordPress-এ <b>Plugins → Add Plugin → Upload Plugin</b> থেকে install আর activate করুন।',
+      '<b>Raddito Flow → Site setup → 1 Basics</b> খুলে theme, plugin আর setting বসান। প্রতিটা বদল আগে দেখাবে।',
+      '<b>Raddito Flow → AI connection</b>-এ <b>Turn on</b> চাপুন। আপনার AI app বেছে নিয়ে সেখানকার ধাপগুলো করুন।',
+      'অনুমতি চাইলে <b>View and edit</b> বেছে <b>Allow</b> চাপুন।',
+      '<b>Your project</b>-এর ঘরে site-এর ঠিকানা লিখুন। এরপর সব prompt ঠিক site-এ কাজ করবে।',
+    ],
+  },
+  {
+    id: 'setup',
+    title: () => 'Check the site and finish the setup',
+    who: () => [
+      'AI app-এ connector চালু আছে কি না দেখুন, তারপর prompt আর design দিন।',
+      'AI রং, font, page আর menu দেখাবে। ঠিক থাকলে অনুমতি দিন।',
+    ],
+    prompt: () =>
+      onSite(`Check the whole site with project_steps and tell me what is ready and what is missing.
+
+Then finish the basic setup with me:
+1. Global colors and fonts, exactly from the design.
+2. The pages from the design, as empty Elementor pages, and the homepage.
+3. The main menu and the footer menus.
+4. Site title, tagline and site icon.
+
+Show me the list before you change anything. Do not guess a value; ask me. Give me one step at a time, and do not start the header yet.`),
+  },
+  {
+    id: 'images',
+    title: () => 'Prepare the images',
+    go: true,
+    who: () => [
+      'Prompt দিন। AI বলবে কোন ছবি লাগবে, কী নামে আর কত বড়।',
+      'ছবিগুলো <b>Compressor</b>-এ দিন: বড় ছবিতে Hero, ছোট ছবিতে Card, logo-তে Logo preset।',
+      'Compress করা ছবি chat-এ দিন, বা WordPress Media Library-তে upload করুন।',
+      isKit()
+        ? 'Kit-এর প্রতিটা ছবির license আর source link লিখে রাখুন। শেষে লাগবে।'
+        : isOwn()
+          ? 'ছবিগুলোর license আছে কি না দেখে নিন।'
+          : 'ছবিগুলো ব্যবহারের অনুমতি আছে কি না client-এর কাছে জেনে নিন।',
+    ],
+    prompt: () =>
+      onSite(`List every image the design needs, in one table: page and section, what it shows, file name in small letters with hyphens, width in pixels, format, and alt text. Leave the alt text empty for pure decoration.
+
+Look in the Media Library first and mark what is already there. When I give you the finished files, upload them with their alt text and check that none is there twice.`),
+  },
+  {
+    id: 'shell',
+    title: () => 'Header and footer',
+    who: () => [
+      'AI আগে জিজ্ঞেস করবে: সে বানাবে, নাকি আপনি বানাবেন আর সে guide করবে। যেটা চান বলুন।',
+      'Computer, tablet আর phone-এ দেখে তারপর publish করতে বলুন।',
+    ],
+    prompt: () =>
+      onSite(`Continue with project_steps. We do the header first and then the footer.
+
+Before each one, ask me: should you build it, or guide me while I build it myself?
+Follow the design exactly: same text, order, sizes and colors. Use the global colors and fonts and the real menus. The menu must open and close on a phone.
+After each one run check_design, fix what it finds, and let me look at it before you publish.`),
+  },
+  {
+    id: 'home',
+    title: () => 'Home page',
+    who: () => [
+      'AI একটা একটা section করবে। প্রতিটা দেখে "ok" বলুন, না হলে কী ভুল তা লিখুন।',
+      'ভুল বোঝাতে screenshot দিলে কাজ দ্রুত হয়।',
+    ],
+    prompt: () =>
+      onSite(`Continue with project_steps. Now the home page.
+
+Ask me first: should you build it, or guide me while I build it myself?
+Then work section by section, in the order of the design, and show me each one before the next.
+Follow the design exactly. Do not add, leave out or reword anything. Before you build a card, button or heading, look for the same thing on this site and copy it. Use the global colors and fonts. Set the tablet and phone sizes right away.
+At the end run check_design and fix what it finds.`),
+  },
+  {
+    id: 'inner',
+    title: () => 'Inner pages',
+    who: () => [
+      'একবারে একটা page করুন। একটা শেষ হলে "next page" লিখুন।',
+      'Chat অনেক লম্বা হলে নিচের <b>Continue in a new chat</b> prompt দিয়ে নতুন chat-এ যান।',
+    ],
+    prompt: () =>
+      onSite(`Continue with project_steps. Now the inner pages, one page at a time.
+
+Tell me which pages are open and start with the first one. Ask me whether you build it or guide me.
+Use the sections that are already on the site again: page title area, cards, call to action, forms. Change only the content. If the design has no picture for a page, show me a short plan of its sections first and wait for my yes.
+Run check_design after each page, let me look at it, then go to the next.`),
+  },
+  {
+    id: 'check',
+    title: () => 'Final check',
+    who: () => [
+      'AI যা ঠিক করতে পারে করবে।',
+      'আপনি নিজে computer, tablet আর phone-এ প্রতিটা page খুলুন। Menu, link আর প্রতিটা form একবার করে পরীক্ষা করুন।',
+      'ভুল পেলে page-এর নাম আর screenshot দিন।',
+    ],
+    prompt: () =>
+      onSite(`Continue with project_steps. Every page is built, so do the final check.
+
+1. Run check_design for the whole site. Fix the clear mistakes and ask me about the rest.
+2. Compare every page with the design: text, order, spacing, colors, images.
+3. Check links, menus, one H1 on each page, alt text, and leftover sample text.
+4. Give me a short list of what I have to test myself on real devices, with each form.
+
+Do not say that something works if you did not test it. At the end tell me clearly: ready, or not ready and why.`),
+  },
+  {
+    id: 'export',
+    title: () => 'Envato export',
+    show: isKit,
+    who: () => [
+      '<b>Media cleanup</b>-এ অব্যবহৃত ছবি Trash-এ দিন।',
+      'প্রতিটা page, header, footer আর form-এর screenshot (PNG বা JPG) আর একটা cover image Media Library-তে দিন।',
+      '<b>Template export</b>-এ scan করে <b>Prepare templates</b> চাপুন।',
+      'প্রতিটা ছবির <b>#</b> বদলে আসল source link দিন, তারপর ZIP export করুন।',
+      'ZIP-টা একটা খালি test site-এ import করে সব template দেখুন।',
+    ],
+    prompt: () =>
+      onSite(`Continue with project_steps. This is a template kit, so take me through the Envato export, one step at a time.
+
+Rules:
+- The original pages stay as they are. Only copies go into the Envato plugin.
+- One blog list page and one blog details page. No single articles.
+- Every separate form has the type Other.
+- # is only a temporary image source. Tell me which images still need a real link and license.
+
+Check the current Envato rules on their own help pages before you state one. Tell me when I need to do something by hand. After I import the ZIP on a clean test site, go through the result with me. If something is wrong, we fix it here and export again.`),
+  },
+  {
+    id: 'deliver',
+    title: () => (isKit() ? 'ThemeForest listing' : isOwn() ? 'Launch the website' : 'Hand over to the client'),
+    who: () =>
+      isKit()
+        ? [
+            'AI title, description, tag আর buyer guide লিখবে। পড়ে ঠিক করুন।',
+            'Thumbnail, preview image আর দাম আপনি দেবেন। Submit-ও আপনি করবেন।',
+          ]
+        : isOwn()
+          ? [
+              'Google-এ দেখাতে চাইলে এখন search engine-এর অনুমতি চালু করুন।',
+              'Backup চালু আছে কি না দেখুন।',
+              'আর না লাগলে <b>AI connection</b> থেকে app disconnect করুন।',
+            ]
+          : [
+              'Client-এর জন্য লেখা guide-টা পড়ে দেখুন, তারপর পাঠান।',
+              'Client-কে আলাদা login দিন। নিজের password পাঠাবেন না।',
+              'কাজ শেষে না লাগলে <b>AI connection</b> থেকে app disconnect করুন।',
+            ],
+    prompt: () =>
+      isKit()
+        ? onSite(`Continue with project_steps. The exported ZIP passed the import test. Write in simple English, for me to review:
+
+1. Item title, short summary, three key features and the full description.
+2. The list of templates and the plugins the buyer needs.
+3. Tags.
+4. A buyer guide: install, import order, homepage, menus, header and footer, forms, changing colors, fonts, logo and images, image credits.
+
+Check the current ThemeForest limits on their own help pages. Claim only what is in the kit and was tested. I make the thumbnail, set the price and submit it myself.`)
+        : isOwn()
+          ? onSite(`Continue with project_steps. This is my own website, so skip the Envato export and prepare the launch.
+
+1. Check with me: search engines may see the site, each form sends to my address, there is a backup, and no sample text is left.
+2. Write a title and a short search description for each page. Tell me which ones I have to enter by hand.
+3. Give me a short list of what to look after each month: updates, backups, forms.
+
+Never ask me for a password.`)
+          : onSite(`Continue with project_steps. This is a website for a client, so skip the Envato export and prepare the handover.
+
+1. Check with me: search engines may see the site, each form sends to the client's address, there is a backup, and no sample text is left.
+2. Write a short guide for the client, in the client's language: log in, change text and images, menus, colors and fonts, and where form entries arrive.
+3. Write a short, friendly message that I can send with the guide.
+
+Never put a password in the guide or the message.`),
+  },
+]
+
+const anytimePrompts = [
+  {
+    title: 'Continue in a new chat',
+    note: 'Chat লম্বা হলে বা পরের দিন শুরু করলে। Design-টা আবার দিন।',
+    prompt: () =>
+      onSite(
+        'We already started this project. Call project_steps, look at what is on the site, and tell me in a few lines what is finished and what comes next. Do not start again and do not change finished parts. Then go on from there.',
+      ),
+  },
+  {
+    title: 'Something looks wrong',
+    note: 'সাথে screenshot দিন, আর page-এর নাম লিখুন।',
+    prompt: () =>
+      onSite(`Something looks wrong.
+Page and section: [write here]
+What is wrong: [write here]
+Device: [computer, tablet or phone]
+
+Find the cause first and tell me in one line. Fix only that, with Elementor settings and no custom code. Then check that the other screen sizes and pages are still right.`),
+  },
+  {
+    title: 'The client wants changes',
+    note: 'Client-এর message-টা জায়গামতো বসান।',
+    prompt: () =>
+      onSite(`The client sent these changes:
+"""
+[paste the message here]
+"""
+
+Make a numbered list: what to change, on which page, and what is unclear. Say what is a small change and what is new work. Wait for my yes, then do them one by one and tell me what you changed.`),
+  },
+]
+
+const guideList = () => guideSteps.filter((s) => !s.show || s.show())
+
+function saveGuide() {
+  try {
+    localStorage.setItem(guideKey, JSON.stringify(guide))
+  } catch {}
+}
+
+function promptBox(prompt) {
+  const box = node('div', 'promptBox')
+  const text = node('pre', '')
+  text.tabIndex = 0
+  text.setAttribute('aria-label', 'Prompt text')
+  const fill = () => (text.textContent = prompt())
+  const label = 'Copy prompt'
+  const copy = button('btn solid', 'copy', label, async () => {
+    try {
+      await navigator.clipboard.writeText(prompt())
+      copy.lastChild.textContent = 'Copied'
+      setTimeout(() => (copy.lastChild.textContent = label), 1600)
+    } catch {
+      window.getSelection().selectAllChildren(text)
+      copy.lastChild.textContent = 'Press Ctrl+C'
+    }
+  })
+  fill()
+  box.append(text, copy)
+  box.fill = fill
+  return box
+}
+
+function stepCard(step, index, current) {
+  const done = guide.done.includes(step.id)
+  const card = node('details', 'panel step' + (done ? ' done' : ''))
+  card.id = 'step-' + step.id
+  card.open = step.id === current
+  const head = node('summary', '')
+  const number = node('span', 'stepNumber', done ? null : String(index + 1))
+  if (done) number.append(icon('check'))
+  head.append(number, node('b', '', step.title()))
+  if (done) head.append(node('span', 'stepState', 'Done'))
+  else if (step.id === current) head.append(node('span', 'stepState now', 'Now'))
+  const body = node('div', 'stepBody')
+  const list = node('ol', '')
+  list.lang = 'bn'
+  for (const line of step.who()) {
+    const item = node('li', '')
+    item.innerHTML = line // fixed text from this file, never something that was typed in
+    list.append(item)
+  }
+  body.append(list)
+  if (step.prompt) body.append(promptBox(step.prompt))
+  const row = node('div', 'stepActions')
+  if (step.go) row.append(button('btn', 'image', 'Open Compressor', () => showPage('compressor')))
+  row.append(
+    button('btn', done ? '' : 'check', done ? 'Not done yet' : 'Done, next step', () => {
+      guide.done = done ? guide.done.filter((x) => x !== step.id) : [...guide.done, step.id]
+      saveGuide()
+      const next = renderGuide()
+      const target = $('step-' + (done ? step.id : next))
+      if (!target) return
+      target.open = true
+      target.querySelector('summary').focus({ preventScroll: true })
+      target.scrollIntoView({ block: 'nearest' })
+    }),
+  )
+  body.append(row)
+  card.append(head, body)
+  return card
+}
+
+// Returns the step that is open now, or '' when everything is done.
+function renderGuide() {
+  const steps = guideList()
+  const current = steps.find((s) => !guide.done.includes(s.id))?.id || ''
+  const finished = steps.filter((s) => guide.done.includes(s.id)).length
+  $('guideCount').textContent = current ? finished + ' of ' + steps.length + ' steps done' : 'All steps done'
+  $('guideMeter').max = steps.length
+  $('guideMeter').value = finished
+  $('guideSteps').replaceChildren(...steps.map((s, i) => stepCard(s, i, current)))
+  $('briefLabel').textContent = {
+    figma: 'More about the project (optional)',
+    html: 'More about the project (optional)',
+    niche: 'Niche, or what the client said',
+    own: 'Your idea (empty: the AI suggests niches)',
+  }[guide.start]
+  $('clientKind').textContent = isOwn() ? 'Website' : 'Client website'
+  for (const key of ['start', 'kind']) {
+    all('[data-' + key + ']').forEach((n) => {
+      const on = n.dataset[key] === guide[key]
+      n.classList.toggle('active', on)
+      n.setAttribute('aria-pressed', on)
+    })
+  }
+  return current
+}
+
+for (const key of ['start', 'kind']) {
+  all('[data-' + key + ']').forEach((n) => {
+    n.onclick = () => {
+      guide[key] = n.dataset[key]
+      saveGuide()
+      renderGuide()
+    }
+  })
+}
+for (const key of ['brief', 'site']) {
+  $(key).oninput = () => {
+    guide[key] = $(key).value
+    saveGuide()
+    all('.promptBox').forEach((box) => box.fill())
+  }
+}
+$('newProject').onclick = async () => {
+  const text =
+    'This clears the ticks, the brief and the site address on this page. Your websites and chats stay as they are.'
+  if (!(await ask('Start a new project?', text, 'Start new'))) return
+  Object.assign(guide, { brief: '', site: '', done: [] })
+  $('brief').value = $('site').value = ''
+  saveGuide()
+  renderGuide()
+  window.scrollTo(0, 0)
+}
+
+// The two screens. The address keeps the choice, so #prompts can be a bookmark.
+function showPage(id) {
+  all('main>section').forEach((n) => (n.hidden = n.id !== id))
+  all('[data-page]').forEach((n) => {
+    n.classList.toggle('active', n.dataset.page === id)
+    if (n.dataset.page === id) n.setAttribute('aria-current', 'page')
+    else n.removeAttribute('aria-current')
+  })
+  if (location.hash.slice(1) !== (id === 'prompts' ? id : '')) location.hash = id === 'prompts' ? id : ''
+  window.scrollTo(0, 0)
+}
+all('[data-page]').forEach((n) => (n.onclick = () => showPage(n.dataset.page)))
+const pageFromAddress = () => showPage(location.hash === '#prompts' ? 'prompts' : 'compressor')
+window.addEventListener('hashchange', pageFromAddress)
+
+try {
+  const saved = JSON.parse(localStorage.getItem(guideKey)) || {}
+  if (firstPrompts[saved.start]) guide.start = saved.start
+  if (['kit', 'client'].includes(saved.kind)) guide.kind = saved.kind
+  if (typeof saved.brief === 'string') guide.brief = saved.brief
+  if (typeof saved.site === 'string') guide.site = saved.site
+  if (Array.isArray(saved.done)) guide.done = saved.done.filter((x) => guideSteps.some((s) => s.id === x))
+} catch {}
+$('brief').value = guide.brief
+$('site').value = guide.site
+$('anytime').append(
+  ...anytimePrompts.map((p) => {
+    const card = node('details', 'panel step')
+    const head = node('summary', '')
+    head.append(node('b', '', p.title))
+    const note = node('p', '', p.note)
+    note.lang = 'bn'
+    const body = node('div', 'stepBody')
+    body.append(note, promptBox(p.prompt))
+    card.append(head, body)
+    return card
+  }),
+)
+renderGuide()
+pageFromAddress()
