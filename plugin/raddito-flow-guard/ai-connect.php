@@ -310,26 +310,42 @@ final class Raddito_Flow_AI {
         header("Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; frame-ancestors 'none'");
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: no-referrer');
-        $user=wp_get_current_user();
+        $user=wp_get_current_user();$site=wp_specialchars_decode(get_bloginfo('name'),ENT_QUOTES);
+        $tile=static function($text){$first=preg_match('/[\p{L}\p{N}]/u',$text,$m)?$m[0]:'?';return '<i>'.esc_html(function_exists('mb_strtoupper')?mb_strtoupper($first):strtoupper($first)).'</i>';};
+        $list=static function($lines){return '<span class="can">'.implode('',array_map(static function($l){return '<span>'.esc_html($l).'</span>';},$lines)).'</span>';};
         ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect <?php echo esc_html($label); ?></title><style>
-*{box-sizing:border-box}body{font:15px/1.55 Inter,'Segoe UI',sans-serif;color:#171927;background:#f6f7fb;margin:0;padding:6vh 16px}main{max-width:480px;margin:auto;background:#fff;border:1px solid #e2e5ed;border-radius:14px;padding:28px}
-h1{font-size:22px;line-height:1.3;margin:0 0 6px}p{margin:0 0 16px;color:#4f576b}b{color:#171927;overflow-wrap:anywhere}label{display:flex;gap:11px;border:1px solid #d5d9e4;border-radius:10px;padding:13px;margin:0 0 10px;cursor:pointer}
-label:has(:checked){border-color:#4f45f1;background:#f1f0ff}input{margin:4px 0 0;flex:none;accent-color:#4f45f1}label span{display:block;color:#4f576b;font-size:14px}label b{display:block}
-.warn{border:1px solid #e4b9bf;background:#fff4f5;border-radius:10px;padding:13px;margin-bottom:12px}.warn p{color:#8c2333;margin:0 0 10px}.warn label{background:#fff;margin:0}
-.row{display:flex;gap:10px;margin-top:20px}button{font:600 15px/1 inherit;font-family:inherit;padding:13px 18px;border-radius:9px;border:1px solid #d5d9e4;background:#fff;color:#171927;cursor:pointer}button.main{background:#4f45f1;border-color:#4f45f1;color:#fff;flex:1}
-button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offset:2px}small{display:block;margin-top:18px;color:#5d6579}</style></head><body><main>
+*{box-sizing:border-box}body{font:15px/1.5 Inter,'Segoe UI',system-ui,sans-serif;color:#171927;background:#eef0f7;margin:0;padding:24px;min-height:100vh;display:grid;align-items:center}
+main{width:100%;max-width:920px;margin:auto;background:#fff;border-radius:20px;display:grid;grid-template-columns:320px minmax(0,1fr);overflow:hidden;box-shadow:0 1px 2px #1719270f,0 24px 60px -24px #17192733}
+aside{background:#1d1a4b;color:#fff;padding:32px;display:flex;flex-direction:column}.brand{font-size:14px;font-weight:600;color:#c9c6ff}
+.link{display:flex;align-items:center;margin:44px 0 22px}.link i{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:24px;font-weight:700;font-style:normal;line-height:1;background:#fff;color:#1d1a4b;flex:none}.link i:last-child{background:#6a61ff;color:#fff}
+.link i+i{margin-left:52px;position:relative}.link i+i::before{content:"";position:absolute;right:calc(100% + 8px);top:50%;width:36px;border-top:2px dashed #8d88d6}
+h1{font-size:27px;line-height:1.22;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere;text-wrap:balance}dl{margin:auto 0 0;padding-top:36px}dt{font-size:13px;color:#b4b0ee}dd{margin:1px 0 14px;font-weight:600;overflow-wrap:anywhere}dd:last-child{margin:1px 0 0}dd span{display:block;font-weight:400;font-size:14px;color:#dddbff}
+form{padding:32px}fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;font-size:17px;font-weight:650;margin-bottom:14px;overflow-wrap:anywhere}
+label{display:flex;gap:12px;border:1px solid #d5d9e4;border-radius:12px;padding:15px 16px;margin:0 0 10px;cursor:pointer}label:hover{border-color:#a9a4ff}label:has(:checked){border-color:#4f45f1;box-shadow:inset 0 0 0 1px #4f45f1;background:#f8f7ff}
+input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:#4f45f1}label>span{min-width:0}label b{display:block}.can span{display:block;position:relative;padding-left:21px;margin-top:5px;color:#454c60;font-size:14px;line-height:1.45}
+.can span::before{content:"";position:absolute;left:3px;top:4px;width:5px;height:9px;border:solid #19815a;border-width:0 2px 2px 0;transform:rotate(42deg)}
+.live,.none{display:block;margin-top:9px;font-size:14px;font-weight:600;color:#8a5200}.none{color:#454c60}.never{margin:16px 0 0;font-size:14px;color:#454c60}.never b{color:#171927}
+.warn{border:1px solid #e4b9bf;background:#fff4f5;border-radius:12px;padding:14px 16px;margin-bottom:14px}.warn p{color:#8c2333;margin:0 0 10px}.warn label{background:#fff;margin:0;box-shadow:none}.note{margin:0 0 14px;color:#454c60}
+.row{display:flex;gap:10px;margin-top:22px}button{font:inherit;font-weight:600;line-height:1;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid #d5d9e4;background:#fff;color:#171927;cursor:pointer}button:hover{border-color:#a9a4ff}button.main{background:#4f45f1;border-color:#4f45f1;color:#fff;flex:1}button.main:hover{background:#4036dc}
+button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offset:2px}
+@media(max-width:760px){body{padding:0;background:#fff;align-items:start}main{grid-template-columns:minmax(0,1fr);margin:0;border-radius:0;box-shadow:none}aside{padding:22px 20px}.link{margin:20px 0 14px}.link i{width:46px;height:46px;border-radius:13px;font-size:19px}h1{font-size:23px}dl{padding-top:18px}dd{margin-bottom:9px}form{padding:22px 20px 28px}}
+</style></head><body><main><aside>
+<div class="brand">Raddito Flow</div><div class="link" aria-hidden="true"><?php echo $tile($site?:$host),$tile($label); ?></div>
 <h1>Connect <?php echo esc_html($label); ?> to this site?</h1>
-<p><b><?php echo esc_html(home_url('/')); ?></b><br>Signed in as <?php echo esc_html($user->display_name); ?>. After you allow it, the sign-in returns to <b><?php echo esc_html($local?'an app on this computer':$host); ?></b>.</p>
-<form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+<dl><dt>Site</dt><dd><?php echo esc_html($site); ?><span><?php echo esc_html(preg_replace('~^https?://|/$~','',home_url('/'))); ?></span></dd>
+<dt>Signed in as</dt><dd><?php echo esc_html($user->display_name); ?></dd>
+<dt>After you allow it, the sign-in returns to</dt><dd><?php echo esc_html($local?'an app on this computer':$host); ?></dd></dl>
+</aside><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
 <input type="hidden" name="action" value="<?php echo esc_attr(self::CONSENT); ?>"><?php
         wp_nonce_field($action,'_wpnonce',false);
         foreach($q as $key=>$value)echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
         if(!$known)echo '<div class="warn"><p>Raddito Flow does not know this address. Continue only if you started this connection yourself.</p><label><input type="checkbox" name="known" value="1" required><span>I started this and I know '.esc_html($host).'</span></label></div>';
-        elseif($local)echo '<p>Continue only if you just started this from an app on this computer.</p>';
-        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>Can build and change pages, sections, forms, menus, the header and footer and global styles, publish them, add images, and change the site title, tagline, homepage and icon. Changes to anything published go live at once.</span></label>';
-        echo '<label><input type="radio" name="level" value="read"'.($edit?'':' checked').'><span><b>View only</b>Can read designs, menus, styles and the image list, drafts included. Cannot change anything.</span></label>';
-        ?><div class="row"><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></form>
-<small>It can never delete pages, install plugins, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</small>
+        elseif($local)echo '<p class="note">Continue only if you just started this from an app on this computer.</p>';
+        echo '<fieldset><legend>What may it do?</legend>';
+        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>'.$list(array('Build, change and publish pages, sections, forms and menus','Change the header, footer and global styles','Add images and JSON sections','Change the site title, tagline, homepage and icon')).'<span class="live">Changes to anything published go live at once.</span></span></label>';
+        echo '<label><input type="radio" name="level" value="read"'.($edit?'':' checked').'><span><b>View only</b>'.$list(array('Read designs, menus, styles and the image list, drafts included')).'<span class="none">Cannot change anything.</span></span></label></fieldset>';
+        ?><p class="never"><b>Never:</b> delete pages, install plugins, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</p>
+<div class="row"><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></form>
 </main></body></html><?php
         exit;
     }
