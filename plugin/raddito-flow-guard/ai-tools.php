@@ -95,6 +95,10 @@ final class Raddito_Flow_AI_Tools {
             'add_image'=>array('Add an image','Downloads one image from a public https address into the media library.',array(
                 'url'=>$text('Direct https address of a JPG, PNG, WebP or GIF file.'),'title'=>$text('Optional title.'),'alt'=>$text('Alt text that describes the image.')),array('url','alt'),true),
             'start_image_upload'=>array('Upload image files','For image files on your side. Returns an address and a temporary header, so that you can send the files to the media library directly, for example with curl. Never put file contents into a tool call.',array(),array(),true),
+            'update_images'=>array('Update image texts','Changes the title and alt text of images that are already in the media library. The file, its address and the pages stay as they are. A good title is short and readable, not a file name. Alt text describes the image, and visitors with a screen reader hear it. The answer holds the earlier texts.',array(
+                'images'=>array('type'=>'array','minItems'=>1,'maxItems'=>50,'items'=>array('type'=>'object','properties'=>array(
+                    'id'=>array('type'=>'integer','description'=>'Image ID from list_images.'),'title'=>$text('Optional new title.'),
+                    'alt'=>$text('Optional new alt text. Empty text clears it, for an image that is only decoration.')),'required'=>array('id')))),array('images'),true),
             'restore_version'=>array('Restore a version','Brings an earlier version of a design or of the global styles back. The current state is kept as a version too.',array(
                 'id'=>$id,'version'=>array('type'=>'integer','description'=>'Version number from list_versions or an edit answer.')),array('id','version'),true)
         );
@@ -106,7 +110,7 @@ final class Raddito_Flow_AI_Tools {
             $schema=array('type'=>'object','properties'=>$t[2]?:new stdClass());
             if($t[3])$schema['required']=$t[3];
             $list[]=array('name'=>$name,'title'=>$t[0],'description'=>$t[1],'inputSchema'=>$schema,'annotations'=>array('title'=>$t[0],'readOnlyHint'=>!$t[4],
-                'destructiveHint'=>in_array($name,array('edit_design','update_page','delete_page','update_global_styles','update_site','update_menu','restore_version','apply_site_setup'),true),'idempotentHint'=>!$t[4],'openWorldHint'=>in_array($name,array('add_image','apply_site_setup'),true)));
+                'destructiveHint'=>in_array($name,array('edit_design','update_page','delete_page','update_global_styles','update_site','update_menu','update_images','restore_version','apply_site_setup'),true),'idempotentHint'=>!$t[4],'openWorldHint'=>in_array($name,array('add_image','apply_site_setup'),true)));
         }
         return $list;
     }
@@ -117,7 +121,7 @@ final class Raddito_Flow_AI_Tools {
         $write=self::tools()[$name][4];
         list($out,$ok)=self::attempt($write?$connection:null,self::tools()[$name][0],static function(&$what) use ($name,$args,$connection,$write){
             if($write&&$connection['level']!=='edit')self::stop('This connection can only view. The user can disconnect it in Raddito Flow → AI connection and connect again with "View and edit".');
-            if(!in_array($name,array('site_overview','project_steps','update_project_steps','check_site_setup','apply_site_setup','list_content','list_images','add_image','start_image_upload','update_site','update_menu','delete_page','restore_page'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. Install it with apply_site_setup, or the user does it in Raddito Flow → Site setup.');
+            if(!in_array($name,array('site_overview','project_steps','update_project_steps','check_site_setup','apply_site_setup','list_content','list_images','add_image','start_image_upload','update_site','update_menu','delete_page','restore_page','update_images'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. Install it with apply_site_setup, or the user does it in Raddito Flow → Site setup.');
             // Elementor leaves style settings out of its lists on normal pages. They are needed here.
             if(class_exists('\Elementor\Core\Frontend\Performance'))\Elementor\Core\Frontend\Performance::set_use_style_controls(true);
             self::$connection=$connection;
@@ -1200,6 +1204,36 @@ final class Raddito_Flow_AI_Tools {
         }finally{
             if(is_file($tmp))wp_delete_file($tmp);
         }
+    }
+    private static function update_images($args,&$what) {
+        $what='Update image texts';
+        if(empty(self::$connection['images']))self::stop('The user approved this connection before it could change images that are already in the media library. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app.');
+        $items=self::tree($args['images']??null,'images');
+        if(isset($items['id']))$items=array($items);
+        if(!$items||count($items)>50)self::stop('Send 1 to 50 images.');
+        // Everything is checked first, so that a wrong ID leaves all images as they are.
+        $todo=array();
+        foreach($items as $item){
+            $item=self::tree($item,'image');$id=self::number($item,'id');
+            if(!$id||!wp_attachment_is_image($id)||get_post_status($id)==='trash'||!current_user_can('edit_post',$id))self::stop('There is no image with ID '.$id.'. Use list_images. Nothing was changed.');
+            if(isset($todo[$id]))self::stop('The image '.$id.' is there twice. Nothing was changed.');
+            $title=sanitize_text_field(self::text($item,'title'));$alt=isset($item['alt'])?sanitize_text_field(self::text($item,'alt')):null;
+            if($title===''&&$alt===null)self::stop('Send a title or an alt text for the image '.$id.'. Nothing was changed.');
+            $todo[$id]=array($title,$alt);
+        }
+        $done=array();
+        foreach($todo as $id=>$new){
+            $before=array('title'=>get_post($id)->post_title,'alt'=>(string)get_post_meta($id,'_wp_attachment_image_alt',true));
+            if($new[0]!==''&&$new[0]!==$before['title']){
+                $saved=wp_update_post(wp_slash(array('ID'=>$id,'post_title'=>$new[0])),true);
+                if(is_wp_error($saved))self::stop('Image '.$id.': '.$saved->get_error_message().' Changed before that: '.(implode(', ',array_column($done,'id'))?:'none').'.');
+            }
+            if($new[1]!==null)update_post_meta($id,'_wp_attachment_image_alt',wp_slash($new[1]));
+            $done[]=array('id'=>$id,'title'=>get_post($id)->post_title,'alt'=>(string)get_post_meta($id,'_wp_attachment_image_alt',true),'before'=>$before);
+        }
+        // Elementor keeps finished parts of pages, with the old alt text in them.
+        delete_post_meta_by_key('_elementor_element_cache');
+        return array('images'=>$done);
     }
     private static function start_image_upload($args,&$what) {
         $what='Open an image upload';
