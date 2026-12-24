@@ -19,9 +19,11 @@ final class Raddito_Flow_AI_Screen {
         $done='';
         if($do==='on'&&!Raddito_Flow_AI::blocked()){update_option(Raddito_Flow_AI::SWITCH,'1');$done='on';}
         // Switching off also ends every connection, so nothing comes back when it is switched on again.
-        if($do==='off'){update_option(Raddito_Flow_AI::SWITCH,'0');Raddito_Flow_AI::disconnect_user(0);$done='off';}
+        if($do==='off'){update_option(Raddito_Flow_AI::SWITCH,'0');delete_option(Raddito_Flow_AI::ALWAYS);Raddito_Flow_AI::disconnect_user(0);$done='off';}
         if($do==='disconnect'&&isset($_POST['key'])&&is_string($_POST['key'])&&Raddito_Flow_AI::disconnect(wp_unslash($_POST['key'])))$done='gone';
         if($do==='widen'&&isset($_POST['key'])&&is_string($_POST['key'])&&Raddito_Flow_AI::widen(wp_unslash($_POST['key'])))$done='wide';
+        if($do==='always'&&Raddito_Flow_AI::on()){update_option(Raddito_Flow_AI::ALWAYS,'1');$done='always';}
+        if($do==='ask'){delete_option(Raddito_Flow_AI::ALWAYS);$done='ask';}
         if($do==='later'&&isset($_POST['key'])&&is_string($_POST['key'])){
             Raddito_Flow_AI::widen(wp_unslash($_POST['key']),false);
             wp_safe_redirect(wp_get_referer()?:admin_url());
@@ -122,7 +124,7 @@ if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(functi
             $more=Raddito_Flow_AI::lacks($c);
             if(!$more||!empty($c['later']))continue;
             echo '<div class="notice notice-info"><p><b>Raddito Flow: allow '.esc_html($c['app']).' to do more?</b><br>It could then also '.esc_html(implode(', and ',$more)).'. It cannot install anything else.</p><div style="display:flex;gap:8px;margin:0 0 10px">';
-            foreach(array('widen'=>array('Allow these too','button-primary'),'later'=>array('Not now','')) as $do=>$b){
+            foreach(array('widen'=>array('Allow these too','button-primary'),'always'=>array('Always allow, do not ask again',''),'later'=>array('Not now','')) as $do=>$b){
                 echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="'.esc_attr(self::SLUG).'"><input type="hidden" name="do" value="'.esc_attr($do).'"><input type="hidden" name="key" value="'.esc_attr($key).'">';
                 wp_nonce_field(self::SLUG,'_wpnonce',$do==='later');
                 echo '<button class="button '.esc_attr($b[1]).'">'.esc_html($b[0]).'</button></form>';
@@ -136,7 +138,7 @@ if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(functi
     public static function page() {
         $on=Raddito_Flow_AI::on();$blocked=Raddito_Flow_AI::blocked();
         $done=isset($_GET['done'])&&is_string($_GET['done'])?$_GET['done']:'';
-        $messages=array('on'=>'AI connection is on. Choose your AI app below.','off'=>'AI connection is off and every app is disconnected.','gone'=>'The app is disconnected.','wide'=>'Allowed. The app can now do everything that View and edit covers.');
+        $messages=array('on'=>'AI connection is on. Choose your AI app below.','off'=>'AI connection is off and every app is disconnected.','gone'=>'The app is disconnected.','wide'=>'Allowed. The app can now do everything that View and edit covers.','always'=>'Done. Raddito Flow does not ask for permission again on this site.','ask'=>'Raddito Flow asks again before an app gets something new.');
         self::style();
         ?><div class="rf-ai"><h1>AI connection</h1><p>Let an AI app build and change your Elementor pages. You approve each app, and you can disconnect it here at any time.</p><?php
         if(isset($messages[$done])&&($done!=='on'||$on))echo '<div class="rf-note" role="status">'.esc_html($messages[$done]).'</div>';
@@ -173,6 +175,11 @@ if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(functi
                 }
                 echo '</tbody></table>';
             }
+            echo '</div>';
+            $always=Raddito_Flow_AI::always();
+            echo '<div class="rf-box rf-row"><div><h2>'.($always?'New permissions are allowed automatically':'Skip new permission questions').'</h2><p>'.($always?'Every app with View and edit also gets':'Click once, and every app with View and edit also gets').' what later versions of Raddito Flow add. Apps with View only stay as they are, and a new app still needs your approval. Before it deletes a page, an app still has to ask you in the chat.</p></div>';
+            if($always)self::form('ask','Ask me again');
+            else self::form('always','Always allow','main');
             echo '</div>';
             if($list)echo '<div class="rf-box rf-row"><div><h2>Project steps</h2><p>Let the AI app check the site and take you through the project: setup, header, footer, home page, inner pages, final check and export.</p></div><a class="rf-btn main" href="'.esc_url(admin_url('admin.php?page='.Raddito_Flow_Project_Screen::SLUG)).'">Open project steps</a></div>';
         }

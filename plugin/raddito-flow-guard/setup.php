@@ -20,8 +20,8 @@ final class Raddito_Flow_Setup {
     const FACTORY = array('primary'=>'#6EC1E4','secondary'=>'#54595F','text'=>'#7A7A7A','accent'=>'#61CE70');
     const COLORS = array('primary'=>'Primary','secondary'=>'Secondary','text'=>'Text','accent'=>'Accent');
     const UTILITY = array('Transparent'=>'#00000000',
-        'White 10%'=>'#FFFFFF1A','White 20%'=>'#FFFFFF33','White 30%'=>'#FFFFFF4D','White 50%'=>'#FFFFFF80','White 70%'=>'#FFFFFFB3',
-        'Black 10%'=>'#0000001A','Black 20%'=>'#00000033','Black 30%'=>'#0000004D','Black 50%'=>'#00000080','Black 70%'=>'#000000B3');
+        'White 10%'=>'#FFFFFF1A','White 20%'=>'#FFFFFF33','White 50%'=>'#FFFFFF80','White 70%'=>'#FFFFFFB3',
+        'Black 10%'=>'#0000001A','Black 20%'=>'#00000033','Black 50%'=>'#00000080','Black 70%'=>'#000000B3');
     // H1 to H4 live in the four System Fonts. The other roles are Custom Fonts, unless an equal one exists.
     const SYSTEM = array('h1'=>'primary','h2'=>'secondary','h3'=>'text','h4'=>'accent');
     const ROLES = array('h1'=>'H1','h2'=>'H2','h3'=>'H3','h4'=>'H4','h5'=>'H5','h6'=>'H6','body'=>'Body','button'=>'Button','nav'=>'Navigation');
