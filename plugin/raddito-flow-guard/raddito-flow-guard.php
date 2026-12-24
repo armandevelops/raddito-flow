@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.8.0
+ * Version: 2.8.1
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -26,12 +26,19 @@ final class Raddito_Flow_Media_Guard_15 {
         'blogs','blogmeta','signups','site','sitemeta','registration_log','blog_versions','sitecategories','categories','post2cat','link2cat');
     private $rows = array();
     private $names = array();
+    private $doubts = array();
     private $size = 0;
     private $started;
+    // Earlier versions of posts, and whether one is being read right now.
+    private $versions = array();
+    private $old = false;
     // A number stored under one of these names is a measurement or a setting, never a Media ID.
     const MEASURE = '/(?:^|[_-])(?:width|height|size|sizes|count|columns?|cols|gap|spacing|space|padding|margin|radius|opacity|duration|delay|speed|position|indent|rotate|angle|zoom|version|limit|quality|weight|offset|interval|timeout|timestamp|per_page|per_row)$/';
     // Stops "18px" or "1.8em" from being read as Media ID 18 or 1.
-    const NOT_UNIT = '(?![0-9]|\.[0-9]|(?:px|r?em|%|v[hw]|vmin|vmax|pt|pc|cm|mm|ms|s|deg|fr|ch|ex)(?![a-z0-9]))';
+    // A letter after the digits also means that it is no Media ID: Elementor names its elements like "7f3a2b1".
+    const NOT_UNIT = '(?![0-9a-z_%]|\.[0-9])';
+    // Statistics and bookkeeping of Elementor. They count widgets and never use an image.
+    const COUNTERS = '/^_?elementor_(?:controls_usage|page_assets|global_class_usage_indexed(?:_preview)?|data_last_editor|migrations_state_[a-z0-9]+|log)$/D';
 
     public static function unmarked($id) {
         if (get_post_type($id)==='attachment') delete_post_meta($id,self::MARK);
@@ -67,15 +74,28 @@ final class Raddito_Flow_Media_Guard_15 {
     }
     private function keep($id,$reason) {
         $id=(int)$id;
-        if (isset($this->rows[$id]) && $this->rows[$id]['state']==='candidate') {
+        if (!isset($this->rows[$id])) return;
+        if ($this->old && $this->rows[$id]['state']==='candidate') {$this->doubt($id,$reason.', but only in an earlier version');return;}
+        // A real use counts more than a doubt.
+        if ($this->rows[$id]['state']==='candidate' || (!$this->old && isset($this->doubts[$id]))) {
+            unset($this->doubts[$id]);
             $this->rows[$id]['state']='protected';
             $this->rows[$id]['reason']=$reason;
         }
+    }
+    // Protected as well, although no use was found.
+    private function doubt($id,$reason) {
+        if ($this->rows[$id]['state']!=='candidate') return;
+        $this->rows[$id]['state']='protected';
+        $this->rows[$id]['reason']=$reason;
+        $this->doubts[$id]=true;
     }
     private static function norm($s) {
         $s=rawurldecode(html_entity_decode((string)$s, ENT_QUOTES|ENT_HTML5, 'UTF-8'));
         $s=str_ireplace(array('\\u002f','\\u002e','\\u002d','\\u005f','\\/'),array('/','.','-','_','/'),$s);
         $s=str_ireplace(array('\\u0022','\\u0027','\\u003a','\\u003d'),array('"',"'",':','='),$s);
+        // Other escaped characters right after a number, such as a tag or a new line, must not look like letters.
+        $s=(string)preg_replace(array('/(?<=[0-9])\\\\+u00[2-7][0-9a-f]/i','/(?<=[0-9])\\\\+[nrt]/'),' ',$s);
         return strtolower(str_replace('\\','',$s));
     }
     private function names($id,$file,$meta) {
@@ -92,7 +112,7 @@ final class Raddito_Flow_Media_Guard_15 {
                 $this->names[$alias][$id]=true;
                 $this->rows[$id]['names'][]=$alias;
             }
-            if (preg_match('/logo|favicon|site[-_ ]?icon|apple[-_ ]?touch|brand[-_ ]?mark|logotype|site[-_ ]?identity|app[-_ ]?icon/i',$n)) $this->keep($id,'Brand or site icon filename');
+            if (preg_match('/logo|favicon|site[-_ ]?icon|apple[-_ ]?touch|brand[-_ ]?mark|logotype|site[-_ ]?identity|app[-_ ]?icon/i',$n)) $this->doubt($id,'The file name looks like a logo or site icon');
         }
     }
     // $strict is for theme code and stylesheets, where most bare numbers are sizes. File names always count.
@@ -168,7 +188,7 @@ final class Raddito_Flow_Media_Guard_15 {
                 'reason'=>'No reference found','names'=>array(),
                 'width'=>(int)($meta['width']??0),'height'=>(int)($meta['height']??0));
             if ($id===$logo || $id===$icon) $this->keep($id,'Site logo or favicon');
-            if (preg_match('/logo|favicon|site[-_ ]?icon|brand[-_ ]?mark|app[-_ ]?icon/i',$a['post_title'].' '.$a['post_name'])) $this->keep($id,'Brand or icon name');
+            if (preg_match('/logo|favicon|site[-_ ]?icon|brand[-_ ]?mark|app[-_ ]?icon/i',$a['post_title'].' '.$a['post_name'])) $this->doubt($id,'The name looks like a logo or icon');
             if ($a['post_parent']) $this->keep($id,'Attached to post #'.(int)$a['post_parent']);
             $trashed=$trash&&$a['post_status']==='trash';
             if (!$trashed&&(get_post_meta($id,self::MARK,true)||$a['post_status']!=='inherit'||!current_user_can('edit_post',$id)||!current_user_can('delete_post',$id))) $this->keep($id,'Restricted or nonstandard item');
@@ -194,16 +214,20 @@ final class Raddito_Flow_Media_Guard_15 {
     }
     private function database() {
         global $wpdb;
+        // An autosave can hold work that is not saved yet, so it counts like the page itself.
+        foreach($this->query("SELECT ID FROM {$wpdb->posts} WHERE post_type='revision' AND post_name NOT LIKE '%-autosave-%'") as $r)$this->versions[(int)$r['ID']]=true;
         $this->walk($wpdb->posts,'ID','post_type,post_content,post_excerpt,post_content_filtered,post_title,post_parent',function($r,$id){
             $type=$r['post_type'];unset($r['post_type']);
+            $this->old=isset($this->versions[$id]);
             $why=preg_match('/elementor|envato|template|kit|metform|jeg/i',$type)?'Saved template #'.$id:'Content #'.$id;
             $this->keep((int)$r['post_parent'],'Parent of another record');unset($r['post_parent']);
             if ($type==='attachment') unset($r['post_title']);
             foreach($r as $s)$this->inspect($s,$why);
+            $this->old=false;
         });
         $this->walk($wpdb->postmeta,'meta_id','post_id,meta_key,meta_value',function($r){
             $key=$r['meta_key'];$owner=(int)$r['post_id'];
-            if(in_array($key,array('_wp_attachment_metadata','_wp_attached_file','_wp_attachment_backup_sizes',self::MARK,'_edit_lock','_edit_last','_wp_trash_meta_time','_wp_trash_meta_status'),true))return;
+            if(in_array($key,array('_wp_attachment_metadata','_wp_attached_file','_wp_attachment_backup_sizes',self::MARK,'_edit_lock','_edit_last','_wp_trash_meta_time','_wp_trash_meta_status'),true)||preg_match(self::COUNTERS,$key))return;
             if (preg_match('/_wp_attachment_(is_|context)|favicon|custom_logo|site_icon/i',$key)) $this->keep($owner,'Branding metadata');
             if ($key==='_elementor_data' && trim((string)$r['meta_value'])!=='') {
                 if(strlen($r['meta_value'])>16777216) self::stop('Elementor content is too large to verify.');
@@ -212,17 +236,19 @@ final class Raddito_Flow_Media_Guard_15 {
                 unset($elements);
             }
             if ($key==='_thumbnail_id')$reason='Featured image for #'.$owner;
-            elseif(preg_match('/elementor|envato|template|kit|metform|jeg/i',$key))$reason='Builder or kit #'.$owner;
-            else $reason='Post settings #'.$owner;
+            elseif(preg_match('/elementor|envato|template|kit|metform|jeg/i',$key))$reason='Builder or kit #'.$owner.' ('.$key.')';
+            else $reason='Post settings #'.$owner.' ('.$key.')';
+            $this->old=isset($this->versions[$owner]);
             $this->inspect($r['meta_value'],$reason,$key);
+            $this->old=false;
         });
         $this->walk($wpdb->options,'option_id','option_name,option_value',function($r){
             $key=$r['option_name'];
             // The list of changes by AI names images, but does not use them.
-            if($key==='rf_ai_log')return;
+            if($key==='rf_ai_log'||preg_match(self::COUNTERS,$key))return;
             if(preg_match('/^(_site_)?_?transient_|^(_site_transient_|close_comments_days_old$|thread_comments_depth$|cron$|rewrite_rules$|posts_per_page$|posts_per_rss$|start_of_week$|gmt_offset$|comment_max_links$|initial_db_version$|db_version$|users_can_register$|blog_public$|comments_per_page$|thumbnail_size_|medium_size_|large_size_)/',$key)) return;
             if(preg_match('/(?:envato|elementor|template_kit|favicon|site_icon|logo)/i',$key))$this->inspect($key,'Site or kit identifier');
-            $this->inspect($r['option_value'],'Site settings, widget or kit',$key);
+            $this->inspect($r['option_value'],'Site setting '.$key,$key);
         });
         foreach(array($wpdb->termmeta=>'meta_id',$wpdb->usermeta=>'umeta_id',$wpdb->commentmeta=>'meta_id') as $table=>$col){
             $this->walk($table,$col,'meta_key,meta_value',function($r){
@@ -424,7 +450,8 @@ final class Raddito_Flow_Media_Guard_15 {
         return !get_post($id);
     }
     // The same cleanup for the AI connection. Every call scans the whole site again, right before it moves anything.
-    public function tidy($ids,$move) {
+    // $doubtful also moves images without any use that only have the name of a logo or stand in an earlier version.
+    public function tidy($ids,$move,$doubtful=false) {
         $this->started=microtime(true);
         if(!self::allowed())self::stop('This needs an administrator login.');
         if((int)EMPTY_TRASH_DAYS<1)self::stop('The Trash is switched off on this site, so this would delete the images for good. The user has to do it in WordPress.');
@@ -432,12 +459,13 @@ final class Raddito_Flow_Media_Guard_15 {
         $this->database();
         $this->styles();
         $this->budget();
-        $out=array('unused'=>array(),'kept'=>array(),'moved'=>array());
+        $out=array('unused'=>array(),'doubtful'=>array(),'kept'=>array(),'moved'=>array());
         foreach($ids as $id){
             $row=$this->rows[$id]??null;
             $item=array('id'=>$id)+($row?array('name'=>$row['name']):array());
             if(!$row)$out['kept'][]=$item+array('why'=>'There is no image with this ID.');
-            elseif($row['state']!=='candidate')$out['kept'][]=$item+array('why'=>$row['reason']);
+            elseif(isset($this->doubts[$id])&&!($move&&$doubtful))$out['doubtful'][]=$item+array('why'=>$row['reason']);
+            elseif($row['state']!=='candidate'&&!isset($this->doubts[$id]))$out['kept'][]=$item+array('why'=>$row['reason']);
             elseif(!$move)$out['unused'][]=$item;
             elseif($this->move($id,false))$out['moved'][]=$item;
             else $out['kept'][]=$item+array('why'=>'WordPress could not move it to the Trash.');

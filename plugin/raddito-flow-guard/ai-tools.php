@@ -100,9 +100,10 @@ final class Raddito_Flow_AI_Tools {
                 'images'=>array('type'=>'array','minItems'=>1,'maxItems'=>50,'items'=>array('type'=>'object','properties'=>array(
                     'id'=>array('type'=>'integer','description'=>'Image ID from list_images.'),'title'=>$text('Optional new title.'),
                     'alt'=>$text('Optional new alt text. Empty text clears it, for an image that is only decoration.')),'required'=>array('id')))),array('images'),true),
-            'delete_images'=>array('Move unused images to Trash','Moves images that the site does not use to the Trash. Use it only when the user asked to remove images. First call it without confirmed: it checks pages, templates, settings, theme files and Elementor data, and says which images are unused and which stay and why. Name the unused ones to the user, wait for a yes, then send the same ids with confirmed. An image that is used is never moved. restore_images brings them back until WordPress empties the Trash. It cannot delete for good.',array(
+            'delete_images'=>array('Move unused images to Trash','Moves images that the site does not use to the Trash. Use it only when the user asked to remove images. First call it without confirmed: it checks pages, templates, settings, theme files and Elementor data, and says which images are unused and which stay and why. Name the unused ones to the user, wait for a yes, then send the same ids with confirmed. An image that is used is never moved. Images under doubtful are not in use, but have the name of a logo or stand in an earlier version of a page: say that to the user, and send doubtful as true only after a yes to these too. restore_images brings them back until WordPress empties the Trash. It cannot delete for good.',array(
                 'ids'=>array('type'=>'array','minItems'=>1,'maxItems'=>50,'items'=>array('type'=>'integer'),'description'=>'Image IDs from list_images.'),
-                'confirmed'=>array('type'=>'boolean','description'=>'true only after the user said yes to deleting exactly these images.')),array('ids'),true),
+                'confirmed'=>array('type'=>'boolean','description'=>'true only after the user said yes to deleting exactly these images.'),
+                'doubtful'=>array('type'=>'boolean','description'=>'true only after the user also said yes to the images listed under doubtful.')),array('ids'),true),
             'restore_images'=>array('Restore images','Brings images back that delete_images or Media cleanup moved to the Trash.',array(
                 'ids'=>array('type'=>'array','minItems'=>1,'maxItems'=>50,'items'=>array('type'=>'integer'),'description'=>'Image IDs, as delete_images returned them.')),array('ids'),true),
             'restore_version'=>array('Restore a version','Brings an earlier version of a design or of the global styles back. The current state is kept as a version too.',array(
@@ -1246,16 +1247,18 @@ final class Raddito_Flow_AI_Tools {
     private static function delete_images($args,&$what) {
         $what='Move images to Trash';
         self::may_images();
-        $ids=self::image_ids($args);$sure=self::flag($args,'confirmed')===true;
+        $ids=self::image_ids($args);$sure=self::flag($args,'confirmed')===true;$doubtful=self::flag($args,'doubtful')===true;
         if(!$sure)$what='Check whether images are unused';
-        return self::locked('images',static function() use ($ids,$sure,&$what){
-            $out=(new Raddito_Flow_Media_Guard_15())->tidy($ids,$sure);
+        return self::locked('images',static function() use ($ids,$sure,$doubtful,&$what){
+            $out=(new Raddito_Flow_Media_Guard_15())->tidy($ids,$sure,$doubtful);
             if($sure)$what='Move '.count($out['moved']).' images to Trash';
             unset($out[$sure?'unused':'moved']);
+            if(!$out['doubtful'])unset($out['doubtful']);
             // Tables of other plugins that the check cannot read.
             if($out['not_checked']===array())unset($out['not_checked']);
             $out['next']=$sure?'restore_images brings them back for '.(int)EMPTY_TRASH_DAYS.' days. After that WordPress deletes them for good.'
                 :($out['unused']?'Nothing was moved yet. Name the unused images to the user. After a yes, send their ids with confirmed: true.':'Nothing was moved, because none of these images can go.');
+            if(isset($out['doubtful']))$out['next'].=' The images under doubtful are not in use as far as the check can see. Tell the user why they are listed. After a yes, send their ids with confirmed and doubtful as true. After that, an earlier version that is restored can miss its image.';
             if(isset($out['not_checked']))$out['next'].=' The check cannot read what is under not_checked. Tell the user if an image could be used there.';
             return $out;
         });
