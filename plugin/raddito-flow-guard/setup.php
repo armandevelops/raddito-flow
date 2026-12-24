@@ -16,6 +16,8 @@ final class Raddito_Flow_Setup {
         'jeg-elementor-kit'=>array('jeg-elementor-kit/jeg-elementor-kit.php','Jeg Kit'),
         'metform'=>array('metform/metform.php','MetForm')
     );
+    // What a new WordPress brings along. Both can be installed again from WordPress.org.
+    const BUNDLED = array('akismet/akismet.php','hello.php','hello-dolly/hello.php');
     // Elementor's own starting values. A site that still has them has not been styled.
     const FACTORY = array('primary'=>'#6EC1E4','secondary'=>'#54595F','text'=>'#7A7A7A','accent'=>'#61CE70');
     const COLORS = array('primary'=>'Primary','secondary'=>'Secondary','text'=>'Text','accent'=>'Accent');
@@ -180,9 +182,13 @@ final class Raddito_Flow_Setup {
             'run'=>static function() use ($theme){self::theme($theme->exists());},'tick'=>$default||$fresh,
             'note'=>$default||$fresh?'':'The look of every page changes when the theme changes. '.$live,
             'blocked'=>$active->parent()&&$active->get_template()==='hello-elementor'?'A child theme of Hello Elementor is active, which is fine.':self::barred(!$theme->exists(),'install_themes','switch_themes',$direct,'Hello Elementor','Appearance → Themes')));
+        $spare=self::spare($direct);
+        if($spare)$list[]=$spare;
         foreach(self::themes($direct) as $c)$list[]=$c;
         if(!function_exists('get_plugins'))require_once ABSPATH.'wp-admin/includes/plugin.php';
         $installed=get_plugins();
+        $bundled=self::bundled($installed,$direct);
+        if($bundled)$list[]=$bundled;
         foreach(self::PLUGINS as $slug=>$p){
             $there=isset($installed[$p[0]]);
             // A site whose header or footer was made with Jeg Kit does not need a second plugin for them.
@@ -212,6 +218,23 @@ final class Raddito_Flow_Setup {
             flush_rewrite_rules();
         }));
         $set('search','Search engines','blog_public','0',get_option('blog_public')?'Can index this site':'Asked not to index','Asked not to index',array('tick'=>$fresh,'note'=>$fresh?'':'Do not use this on a live site. It disappears from Google.'));
+        // A value that somebody chose stays, unless the user ticks it. One that WordPress came with is changed.
+        $days=array('Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday');
+        $role=(string)get_option('default_role');$week=(int)get_option('start_of_week');
+        $usual=array(
+            'membership'=>array('Membership','users_can_register','0',get_option('users_can_register')?'Anyone can register':'Off','Off','0'),
+            'role'=>array('New user role','default_role','subscriber',translate_user_role(wp_roles()->roles[$role]['name']??$role),translate_user_role('Subscriber'),'subscriber'),
+            'week'=>array('Week starts on','start_of_week','6',$days[$week]??(string)$week,'Saturday','1'),
+            'posts'=>array('Posts on a blog page','posts_per_page','10',(string)get_option('posts_per_page'),'10','10'),
+            'feed'=>array('Posts in the feed','posts_per_rss','10',(string)get_option('posts_per_rss'),'10','10'),
+            'excerpt'=>array('Text in the feed','rss_use_excerpt','1',get_option('rss_use_excerpt')?'Excerpt':'Full text','Excerpt','0')
+        );
+        // In a network these two belong to the network administrator.
+        if(is_multisite())unset($usual['membership'],$usual['role']);
+        foreach($usual as $key=>$d){
+            $safe=$fresh||(string)(get_option($d[1])?:'0')===$d[5];
+            $set('wp-'.$key,$d[0],$d[1],$d[2],$d[3],$d[4],array('tick'=>$safe,'note'=>$safe?'':'Somebody chose the value that is there now. '.$live));
+        }
         // 4. Elementor
         $wait=self::elementor()?'':'Elementor has to be active first. Apply the changes above, then preview again.';
         foreach(array('colors'=>array('Disable Default Colors','elementor_disable_color_schemes'),'fonts'=>array('Disable Default Fonts','elementor_disable_typography_schemes')) as $key=>$d){
@@ -255,16 +278,42 @@ final class Raddito_Flow_Setup {
         if($error)self::stop(wp_strip_all_tags($error->get_error_message().' '.(is_string($error->get_error_data())?$error->get_error_data():'')),503);
         if(!$done)self::stop('WordPress could not install it.',503);
     }
+    private static function fetch_theme($slug) {
+        require_once ABSPATH.'wp-admin/includes/theme.php';
+        $info=themes_api('theme_information',array('slug'=>$slug,'fields'=>array('sections'=>false)));
+        if(is_wp_error($info))self::stop('WordPress.org could not be reached: '.wp_strip_all_tags($info->get_error_message()),503);
+        self::upgrader('theme',$info->download_link);
+    }
     private static function theme($there) {
         require_once ABSPATH.'wp-admin/includes/theme.php';
-        if(!$there){
-            $info=themes_api('theme_information',array('slug'=>'hello-elementor','fields'=>array('sections'=>false)));
-            if(is_wp_error($info))self::stop('WordPress.org could not be reached: '.wp_strip_all_tags($info->get_error_message()),503);
-            self::upgrader('theme',$info->download_link);
-        }
+        if(!$there)self::fetch_theme('hello-elementor');
         $ok=validate_theme_requirements('hello-elementor');
         if(is_wp_error($ok))self::stop(wp_strip_all_tags($ok->get_error_message()));
         switch_theme('hello-elementor');
+    }
+    // The backup theme, when there is none.
+    private static function spare($direct) {
+        if(is_multisite())return null;
+        $there=WP_Theme::get_core_default_theme();
+        return self::change('backup','Theme and plugins','Backup theme',$there?'Installed':'None','Installed',array('blocked'=>self::barred(true,'install_themes','switch_themes',$direct,'a default theme of WordPress','Appearance → Themes'),
+            'note'=>'WordPress falls back to one of its own themes when the active one breaks. It stays inactive.','run'=>static function(){self::fetch_theme(WP_DEFAULT_THEME);wp_clean_themes_cache();}));
+    }
+    // Akismet and Hello Dolly, as long as nobody activated them.
+    private static function bundled($installed,$direct) {
+        if(is_multisite())return null;
+        $names=array();
+        foreach(self::BUNDLED as $file)if(isset($installed[$file])&&!is_plugin_active($file))$names[$file]=(string)$installed[$file]['Name'];
+        return self::change('unused-plugins','Theme and plugins','Unused default plugins',$names?'Installed, not active: '.implode(', ',$names):'None','None',array(
+            'blocked'=>!current_user_can('delete_plugins')?'Deleting plugins is switched off on this site or for your login.':($direct?'':'This hosting asks for an FTP login. Delete them in Plugins.'),
+            'note'=>'They are deleted, not moved to Trash. You can install them again from WordPress.org.','run'=>static function() use ($names){
+                foreach(array('file','plugin') as $part)require_once ABSPATH.'wp-admin/includes/'.$part.'.php';
+                // Looked up again, right before the files go.
+                $files=array_values(array_filter(array_keys($names),static function($file){return !is_plugin_active($file);}));
+                $done=$files?delete_plugins($files):true;
+                wp_clean_plugins_cache(false);
+                if(is_wp_error($done))self::stop(wp_strip_all_tags($done->get_error_message()),503);
+                if(!$done)self::stop('WordPress could not delete them.',503);
+            }));
     }
     // One active theme and one backup: the newest default theme of WordPress. WordPress falls back to it when the active one breaks.
     // Its other default themes can always be installed again. Any other theme could be the only copy, so that one is never ticked.
@@ -856,12 +905,7 @@ final class Raddito_Flow_Setup {
                 'blocked'=>$missing?'No published page fits: '.implode(', ',$missing).'. Make it under Pages first, or publish it if it is a draft. You can also write the address after a line, such as '.$missing[0].' | about-us.':'',
                 'run'=>static function() use ($name,$want){self::build($name,$want);}));
             if($main){
-                $auto=in_array($menu?$menu->term_id:0,array_map('intval',(array)(((array)get_option('nav_menu_options'))['auto_add']??array())),true);
-                if($menu&&$auto)$list[]=self::change('auto','Menus','Add new pages to '.$name.' automatically','On','Off',array('run'=>static function() use ($menu){
-                    $o=(array)get_option('nav_menu_options');
-                    $o['auto_add']=array_values(array_diff(array_map('intval',(array)($o['auto_add']??array())),array((int)$menu->term_id)));
-                    update_option('nav_menu_options',$o);
-                }));
+                if($menu&&self::adds_pages($menu))$list[]=self::change('auto','Menus','Add new pages to '.$name.' automatically','On','Off',array('run'=>static function() use ($menu){self::adds_pages($menu,true);}));
             }
             // The theme shows its own menu until a designed header or footer replaces it.
             $spot='';
@@ -894,6 +938,15 @@ final class Raddito_Flow_Setup {
         return self::written(self::current($menu));
     }
     // $place is header, footer or ''. Returns whether the menu now has that place in the theme.
+    // Does WordPress put every new top-level page into this menu by itself?
+    public static function adds_pages($menu,$off=false) {
+        $all=(array)get_option('nav_menu_options');$ids=array_map('intval',(array)($all['auto_add']??array()));
+        if(!in_array((int)$menu->term_id,$ids,true))return false;
+        if(!$off)return true;
+        $all['auto_add']=array_values(array_diff($ids,array((int)$menu->term_id)));
+        update_option('nav_menu_options',$all);
+        return self::adds_pages($menu);
+    }
     public static function write_menu($name,$lines,$place) {
         if(!current_user_can('edit_theme_options'))self::stop('Your login cannot edit menus.',403);
         $input=array('menus'=>array(array('name'=>$name,'lines'=>$lines,'main'=>$place==='header')));
@@ -1092,8 +1145,8 @@ final class Raddito_Flow_Setup {
         $fresh=array('site'=>array(),'menus'=>array());
         foreach(self::site(array()) as $c){
             if($c['group']==='Starter content'){$fresh['site'][]=$c['label'];continue;}
-            // Permalinks and search engines are a choice on a site that is already public.
-            $add($c['group'],$c['label'],$c['state']==='done'?true:($c['id']==='search'?null:false),$c['id']==='search'?'Search engines may index this site. Fine for a live site.':'Now: '.$c['now'].($c['state']==='blocked'?'. '.$c['note']:''));
+            // Search engines are a choice on a site that is already public, and the usual settings are only a suggestion.
+            $add($c['group'],$c['label'],$c['state']==='done'?true:($c['id']==='search'||(strpos($c['id'],'wp-')===0&&empty($c['tick']))?null:false),$c['id']==='search'?'Search engines may index this site. Fine for a live site.':'Now: '.$c['now'].($c['state']==='blocked'?'. '.$c['note']:''));
         }
         $add('WordPress settings','Starter content removed',!$fresh['site'],'Still there: '.implode(', ',$fresh['site']).'.');
         $zone=(string)get_option('timezone_string');

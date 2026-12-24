@@ -8,7 +8,7 @@ final class Raddito_Flow_AI {
     // Set by an administrator: apps with View and edit also get what later versions add.
     const ALWAYS = 'raddito_flow_ai_always';
     // What came after the first version. A new entry here also needs its line in lacks().
-    const POWERS = array('site'=>1,'setup'=>1,'themes'=>1,'pages'=>1,'images'=>1);
+    const POWERS = array('site'=>1,'setup'=>1,'themes'=>1,'pages'=>1,'images'=>1,'basics'=>1);
     const CONNECTION = 'rf_ai_conn_';
     const CODE = 'rf_ai_code_';
     const UPLOAD = 'rf_ai_up_';
@@ -178,14 +178,15 @@ final class Raddito_Flow_AI {
     public static function disconnect($key) {
         return preg_match('/^[a-f0-9]{16}$/D',$key)&&self::drop(self::CONNECTION.$key);
     }
-    // What an older approval does not cover yet. Version 2.2.4 added the site itself, version 2.6.0 the basic setup, version 2.6.1 the extra themes, version 2.6.2 deleting pages, version 2.8.0 images that are already there.
+    // What an older approval does not cover yet. Version 2.2.4 added the site itself, version 2.6.0 the basic setup, version 2.6.1 the extra themes, version 2.6.2 deleting pages, version 2.8.0 images that are already there and the rest of the basics.
     public static function lacks($record) {
         if(($record['level']??'')!=='edit'||self::always())return array();
         return array_merge(empty($record['site'])?array('change menus, the header and footer, and the site title, tagline, homepage and icon'):array(),
             empty($record['setup'])?array('install and activate Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the starter content of WordPress to Trash, and set permalinks, timezone, search engine visibility and the basic Elementor settings'):array(),
             empty($record['themes'])?array('delete unused themes, so that the active theme and one backup are left'):array(),
             empty($record['pages'])?array('move pages to Trash after you say yes, and restore them'):array(),
-            empty($record['images'])?array('change the title and alt text of images, move unused images to Trash and restore them'):array());
+            empty($record['images'])?array('change the title and alt text of images, move unused images to Trash and restore them'):array(),
+            empty($record['basics'])?array('delete Akismet and Hello Dolly when they are not active, install a backup theme, set the site logo, and set membership, new user role, start of the week, blog and feed settings'):array());
     }
     // An administrator adds the rest with one click, or says not now, which only ends the notice.
     public static function widen($key,$allow=true) {
@@ -358,7 +359,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         if(!$known)echo '<div class="warn"><p>Raddito Flow does not know this address. Continue only if you started this connection yourself.</p><label><input type="checkbox" name="known" value="1" required><span>I started this and I know '.esc_html($host).'</span></label></div>';
         elseif($local)echo '<p class="note">Continue only if you just started this from an app on this computer.</p>';
         echo '<fieldset><legend>What may it do?</legend>';
-        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>'.$list(array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Change the header, footer and global styles','Add images, change their title and alt text, and move unused images to Trash','Change the site title, tagline, homepage and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, and set the WordPress basics')).'<span class="live">Changes to anything published go live at once.'.(self::always()?' This site also allows what later versions of Raddito Flow add.':'').'</span></span></label>';
+        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>'.$list(array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Change the header, footer and global styles','Add images, change their title and alt text, and move unused images to Trash','Change the site title, tagline, homepage, logo and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, delete Akismet and Hello Dolly when they are not active, and set the WordPress basics')).'<span class="live">Changes to anything published go live at once.'.(self::always()?' This site also allows what later versions of Raddito Flow add.':'').'</span></span></label>';
         echo '<label><input type="radio" name="level" value="read"'.($edit?'':' checked').'><span><b>View only</b>'.$list(array('Read designs, menus, styles and the image list, drafts included')).'<span class="none">Cannot change anything.</span></span></label></fieldset>';
         ?><p class="never"><b>Never:</b> delete pages or images for good, install any other plugin, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</p>
 <div class="row"><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></form>

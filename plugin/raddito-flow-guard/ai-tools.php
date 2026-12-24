@@ -29,9 +29,9 @@ final class Raddito_Flow_AI_Tools {
         return array(
             'site_overview'=>array('Site overview','Site name, versions, active builder plugins, front page, global colors and fonts, menus with their items and hash, and design counts. Call this first.',array(),array(),false),
             'project_steps'=>array('Check the site and the next step','Checks the whole site and says whether the basic setup is complete, which step of the project comes now (setup, header, footer, home page, inner pages, final check, Envato export, listing), what to ask the user, and who does what. Call it when the user starts or continues the project or asks what comes next. Follow what_to_do in the answer.',array(),array(),false),
-            'check_site_setup'=>array('Check the WordPress basics','Compares the site with step 1 of Site setup and changes nothing: starter content, Hello Elementor, extra themes, Elementor, ElementsKit, Jeg Kit, MetForm, permalinks, timezone, search engine visibility and the basic Elementor settings. It works before Elementor is installed.',array(
+            'check_site_setup'=>array('Check the WordPress basics','Compares the site with step 1 of Site setup and changes nothing: starter content, Hello Elementor, backup and extra themes, Elementor, ElementsKit, Jeg Kit, MetForm, unused default plugins, permalinks, timezone, search engine visibility, membership, new user role, start of the week, blog and feed settings, and the basic Elementor settings. It works before Elementor is installed.',array(
                 'timezone'=>$text('Optional city, such as Asia/Dhaka, to compare with. Ask the user where they work if you do not know it.')),array(),false),
-            'apply_site_setup'=>array('Set up the WordPress basics','Does what check_site_setup lists: moves the starter content of WordPress to Trash, installs and activates the theme and the four plugins from WordPress.org, deletes the extra default themes of WordPress so that the active theme and one backup are left, and sets permalinks, timezone, search engine visibility and the basic Elementor settings. Nothing else can be installed. Each call installs at most one thing, so call it again until left is empty. Without ids it takes everything that is safe on this site. Items under ask_first change an existing site: send their ids with confirmed only after the user said yes to them.',array(
+            'apply_site_setup'=>array('Set up the WordPress basics','Does what check_site_setup lists: moves the starter content of WordPress to Trash, installs and activates the theme and the four plugins from WordPress.org, deletes the extra default themes of WordPress so that the active theme and one backup are left, deletes Akismet and Hello Dolly when they are not active, and sets permalinks, timezone, search engine visibility, membership, new user role, start of the week, blog and feed settings and the basic Elementor settings. Nothing else can be installed. Each call installs at most one thing, so call it again until left is empty. Without ids it takes everything that is safe on this site. Items under ask_first change an existing site: send their ids with confirmed only after the user said yes to them.',array(
                 'timezone'=>$text('Optional city, such as Asia/Dhaka. Send the same value in every call.'),
                 'ids'=>array('type'=>'array','items'=>array('type'=>'string'),'description'=>'Optional ids from check_site_setup, to do only these.'),
                 'confirmed'=>array('type'=>'boolean','description'=>'true only after the user agreed to the items under ask_first that you send.')),array(),true),
@@ -68,10 +68,11 @@ final class Raddito_Flow_AI_Tools {
                 'id'=>array('type'=>'integer','description'=>'Page ID from list_content.'),'confirmed'=>array('type'=>'boolean','description'=>'true only after the user said yes to deleting exactly this page.')),array('id'),true),
             'restore_page'=>array('Restore a page','Brings a page back from the Trash with its earlier address and status, so a page that was public is public again.',array(
                 'id'=>array('type'=>'integer','description'=>'Page ID from list_content with trash.')),array('id'),true),
-            'update_site'=>array('Update site details','Changes the site title, the tagline, the homepage or the site icon. Visitors see this at once. The answer holds the earlier values.',array(
+            'update_site'=>array('Update site details','Changes the site title, the tagline, the homepage, the site logo or the site icon. Visitors see this at once. The answer holds the earlier values.',array(
                 'title'=>$text('New site title.'),'tagline'=>$text('New tagline. Empty text clears it.'),'front_page'=>array('type'=>'integer','description'=>'ID of a published page that becomes the homepage.'),
+                'site_logo'=>array('type'=>'integer','description'=>'ID of an image from the media library that becomes the site logo of WordPress and Elementor.'),
                 'site_icon'=>array('type'=>'integer','description'=>'ID of a square image from the media library, at least 512 pixels wide.')),array(),true),
-            'update_menu'=>array('Write a menu','Creates a menu, or replaces the items of the menu with this name. Items that stay keep their settings, and pages are never deleted. The answer holds the earlier items.',array(
+            'update_menu'=>array('Write a menu','Creates a menu, or replaces the items of the menu with this name. Items that stay keep their settings, and pages are never deleted. It also switches off that WordPress adds new pages to this menu by itself. The answer holds the earlier items.',array(
                 'name'=>$text('Menu name, such as Primary Menu.'),
                 'items'=>$text('One item per line: Label | address. The address is a page path such as about-us, a full https, mailto or tel link, or #. Leave it out when the label is the title of a published page. Put - before a dropdown item and -- before the level below it.'),
                 'location'=>array('type'=>'string','enum'=>array('header','footer'),'description'=>'Optional: also show it in this menu place of the theme. A header template picks its menu in its own widget: ekit-nav-menu of ElementsKit, setting elementskit_nav_menu, with the slug of the menu from site_overview.'),
@@ -91,7 +92,7 @@ final class Raddito_Flow_AI_Tools {
                 'colors'=>array('type'=>'array','items'=>array('type'=>'object','properties'=>array('id'=>$text('primary, secondary, text, accent or a custom ID.'),'title'=>$text('Name.'),'color'=>$text('Hex color, such as #112233 or #11223380.')))),
                 'fonts'=>array('type'=>'array','items'=>array('type'=>'object','properties'=>array('id'=>$text('primary, secondary, text, accent or a custom ID.'),'title'=>$text('Name.'),'settings'=>array('type'=>'object','description'=>'typography_font_family, typography_font_weight, typography_font_size and so on.')))),
                 'remove_colors'=>array('type'=>'array','items'=>array('type'=>'string'),'description'=>'IDs of custom colors to delete, only when the user asked for it. A color that is still used is refused, with the places. The four system colors cannot be deleted.'),
-                'settings'=>array('type'=>'object','description'=>'Other kit settings, such as h1_typography_font_size. Look them up with widget_settings and the widget name kit.')),array('hash'),true),
+                'settings'=>array('type'=>'object','description'=>'Other kit settings, such as h1_typography_font_size. Look them up with widget_settings and the widget name kit. Others stay as they are, also the links in __globals__. An empty text removes one link.')),array('hash'),true),
             'add_image'=>array('Add an image','Downloads one image from a public https address into the media library.',array(
                 'url'=>$text('Direct https address of a JPG, PNG, WebP or GIF file.'),'title'=>$text('Optional title.'),'alt'=>$text('Alt text that describes the image.')),array('url','alt'),true),
             'start_image_upload'=>array('Upload image files','For image files on your side. Returns an address and a temporary header, so that you can send the files to the media library directly, for example with curl. Never put file contents into a tool call.',array(),array(),true),
@@ -498,7 +499,7 @@ final class Raddito_Flow_AI_Tools {
         $places=array_flip(array_map('intval',get_nav_menu_locations()));
         foreach(wp_get_nav_menus() as $menu){
             $items=Raddito_Flow_Setup::menu_text($menu);
-            $menus[]=array('name'=>wp_specialchars_decode($menu->name,ENT_QUOTES),'slug'=>$menu->slug,'location'=>$places[$menu->term_id]??'','items'=>$items,'hash'=>self::hash($items));
+            $menus[]=array('name'=>wp_specialchars_decode($menu->name,ENT_QUOTES),'slug'=>$menu->slug,'location'=>$places[$menu->term_id]??'','items'=>$items,'adds_new_pages'=>Raddito_Flow_Setup::adds_pages($menu),'hash'=>self::hash($items));
         }
         $counts=array();
         foreach(self::types() as $type){
@@ -530,6 +531,8 @@ final class Raddito_Flow_AI_Tools {
         foreach(Raddito_Flow_Setup::plan('site',$input) as $c){
             // Deleting themes came in version 2.6.1, so older approvals do not cover it.
             if(strpos($c['id'],'themes')===0&&$c['state']==='change'&&empty(self::$connection['themes']))$c=array('state'=>'blocked','tick'=>false,'note'=>'The user approved this connection before it could delete themes. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app.')+$c;
+            // The rest of the WordPress basics came in version 2.8.0.
+            if(($c['id']==='unused-plugins'||$c['id']==='backup'||strpos($c['id'],'wp-')===0)&&$c['state']==='change'&&empty(self::$connection['basics']))$c=array('state'=>'blocked','tick'=>false,'note'=>'The user approved this connection before it could do this. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app.')+$c;
             $list[$c['id']]=$c;
         }
         return array($input,$list);
@@ -542,6 +545,8 @@ final class Raddito_Flow_AI_Tools {
             $out[$c['state']==='blocked'?'locked':($c['tick']?'left':'ask_first')][]=$row;
         }
         $out['timezone']=(string)get_option('timezone_string')?:'No city is chosen. Send timezone to set one.';
+        // Only shown. These depend on the project, so the user sets them in Settings → General.
+        $out['formats']=array('date'=>(string)get_option('date_format'),'time'=>(string)get_option('time_format'),'language'=>get_locale());
         return $out;
     }
     private static function check_site_setup($args) {
@@ -568,7 +573,7 @@ final class Raddito_Flow_AI_Tools {
             $pick=array_filter($list,$wanted);
             foreach($pick as $c)if(!$c['tick']&&!$sure)self::stop('"'.$c['label'].'" needs a yes from the user first: '.$c['note'].' Ask, then send confirmed: true.');
             // The quick ones go together. Then one theme or plugin, so that a slow server does not run out of time.
-            $slow=static function($c){return $c['id']==='theme'||strpos($c['id'],'plugin-')===0;};
+            $slow=static function($c){return in_array($c['id'],array('theme','backup'),true)||strpos($c['id'],'plugin-')===0;};
             $done=array();$failed=array();
             $run=static function($job) use ($input,&$done,&$failed){
                 $reply=Raddito_Flow_Setup::apply('site',$input,array_column($job,'token','id'));
@@ -622,6 +627,7 @@ final class Raddito_Flow_AI_Tools {
             if($p->post_type==='elementor_library')$row['kind']=$kind;
             if($p->post_type===Raddito_Flow_Setup::EKIT){$row['kind']=Raddito_Flow_Setup::part($p);$row['status']=Raddito_Flow_Setup::status($p);}
             if($p->ID===$front)$row['front_page']=true;
+            if($p->post_type==='page')$row['hide_title']=self::title_hidden($p->ID);
             if($trash){
                 $row['slug']=(string)get_post_meta($p->ID,'_wp_desired_post_slug',true)?:$row['slug'];
                 $row['deleted']=wp_date('Y-m-d H:i:s',(int)get_post_meta($p->ID,'_wp_trash_meta_time',true));
@@ -636,6 +642,7 @@ final class Raddito_Flow_AI_Tools {
         $post=self::design($id);
         $data=self::elements($id);
         $head=array('id'=>$id,'title'=>$post->post_title,'type'=>$post->post_type,'status'=>$post->post_status,'template'=>(string)get_post_meta($id,'_wp_page_template',true)?:'default','hash'=>self::hash($data),'elements'=>self::count_elements($data));
+        if($post->post_type==='page')$head['hide_title']=self::title_hidden($id);
         $lock=self::open_editor($id);
         if($lock)$head['warnings']=$lock;
         $element=self::text($args,'element_id');
@@ -931,6 +938,10 @@ final class Raddito_Flow_AI_Tools {
             return array('id'=>$id,'title'=>$post->post_title,'slug'=>$post->post_name,'status'=>$post->post_status,'url'=>get_permalink($id));
         });
     }
+    private static function title_hidden($id) {
+        $settings=get_post_meta($id,'_elementor_page_settings',true);
+        return is_array($settings)&&($settings['hide_title']??'')==='yes';
+    }
     private static function hide_title($id,$hide) {
         self::locked($id,static function() use ($id,$hide){
             self::keep($id);
@@ -949,10 +960,15 @@ final class Raddito_Flow_AI_Tools {
         self::whole_site();
         if(!current_user_can('manage_options'))self::stop('This user cannot change the site details.');
         $front=get_option('show_on_front')==='page'?(int)get_option('page_on_front'):0;
-        $before=array('title'=>wp_specialchars_decode((string)get_option('blogname'),ENT_QUOTES),'tagline'=>wp_specialchars_decode((string)get_option('blogdescription'),ENT_QUOTES),'front_page'=>$front?:null,'site_icon'=>(int)get_option('site_icon')?:null);
+        $before=array('title'=>wp_specialchars_decode((string)get_option('blogname'),ENT_QUOTES),'tagline'=>wp_specialchars_decode((string)get_option('blogdescription'),ENT_QUOTES),'front_page'=>$front?:null,'site_logo'=>(int)get_theme_mod('custom_logo')?:null,'site_icon'=>(int)get_option('site_icon')?:null);
         $title=sanitize_text_field(self::text($args,'title'));
-        $page=self::number($args,'front_page');$icon=self::number($args,'site_icon');
-        if($title===''&&!isset($args['tagline'])&&!$page&&!$icon)self::stop('Nothing to change.');
+        $page=self::number($args,'front_page');$icon=self::number($args,'site_icon');$logo=self::number($args,'site_logo');
+        if($title===''&&!isset($args['tagline'])&&!$page&&!$icon&&!$logo)self::stop('Nothing to change.');
+        if($logo){
+            if(empty(self::$connection['basics']))self::stop('The user approved this connection before it could set the site logo. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app.');
+            if(!current_theme_supports('custom-logo'))self::stop('The active theme has no place for a site logo.');
+            if(!wp_attachment_is_image($logo)||get_post_status($logo)==='trash')self::stop('site_logo must be the ID of an image from the media library.');
+        }
         if($page){
             $post=get_post($page);
             if(!$post||$post->post_type!=='page'||$post->post_status!=='publish')self::stop('front_page must be the ID of a published page.');
@@ -968,8 +984,9 @@ final class Raddito_Flow_AI_Tools {
             if((int)get_option('page_for_posts')===$page)update_option('page_for_posts',0);
         }
         if($icon)update_option('site_icon',$icon);
+        if($logo)set_theme_mod('custom_logo',$logo);
         $front=get_option('show_on_front')==='page'?(int)get_option('page_on_front'):0;
-        return array('title'=>wp_specialchars_decode((string)get_option('blogname'),ENT_QUOTES),'tagline'=>wp_specialchars_decode((string)get_option('blogdescription'),ENT_QUOTES),'front_page'=>$front?:null,'site_icon'=>(int)get_option('site_icon')?:null,'before'=>$before);
+        return array('title'=>wp_specialchars_decode((string)get_option('blogname'),ENT_QUOTES),'tagline'=>wp_specialchars_decode((string)get_option('blogdescription'),ENT_QUOTES),'front_page'=>$front?:null,'site_logo'=>(int)get_theme_mod('custom_logo')?:null,'site_icon'=>(int)get_option('site_icon')?:null,'before'=>$before);
     }
     private static function update_menu($args,&$what) {
         $name=sanitize_text_field(self::text($args,'name',true));
@@ -990,6 +1007,8 @@ final class Raddito_Flow_AI_Tools {
             if(!$menu)self::stop('WordPress could not save the menu.');
             $now=Raddito_Flow_Setup::menu_text($menu);
             $answer=array('name'=>$name,'slug'=>$menu->slug,'items'=>$now,'hash'=>self::hash($now),'before'=>$before);
+            // Otherwise WordPress adds pages that nobody chose for this menu.
+            if(Raddito_Flow_Setup::adds_pages($menu)){Raddito_Flow_Setup::adds_pages($menu,true);$answer['note']='WordPress added every new top-level page to this menu by itself. That is switched off now.';}
             if($place!=='')$answer['location']=$placed?$place:'This theme has no '.$place.' menu place. Choose the menu in the widget of the '.$place.' template.';
             return $answer;
         });
@@ -1103,16 +1122,21 @@ final class Raddito_Flow_AI_Tools {
         $label=($widget?:$kind).' '.$target;
         $settings=is_array($el['settings']??null)?$el['settings']:array();
         $new=self::check_settings($object,$label,self::clean(self::tree($op['settings']??array(),'settings'),$label,$notes),$notes);
+        $settings=self::merge($settings,$new);
+        foreach(self::tree($op['unset']??array(),'unset') as $key)if(is_string($key))unset($settings[$key],$settings['__globals__'][$key]);
+        if(isset($settings['__globals__'])&&!$settings['__globals__'])unset($settings['__globals__']);
+        $home[$at]['settings']=$settings;
+        return array('op'=>$do,'element_id'=>$target);
+    }
+    // New settings on top of the old ones. Links to global styles are added one by one, so the others stay.
+    private static function merge($settings,$new) {
         foreach($new as $key=>$value){
             if(in_array($key,array('__globals__','__dynamic__'),true)&&is_array($value))$value=array_merge(is_array($settings[$key]??null)?$settings[$key]:array(),$value);
             // A plain value replaces the global style that the setting used before, as in the editor.
             elseif(!isset($new['__globals__'][$key])&&isset($settings['__globals__'][$key]))unset($settings['__globals__'][$key]);
             $settings[$key]=$value;
         }
-        foreach(self::tree($op['unset']??array(),'unset') as $key)if(is_string($key))unset($settings[$key],$settings['__globals__'][$key]);
-        if(isset($settings['__globals__'])&&!$settings['__globals__'])unset($settings['__globals__']);
-        $home[$at]['settings']=$settings;
-        return array('op'=>$do,'element_id'=>$target);
+        return $settings;
     }
     private static function update_global_styles($args,&$what) {
         $what='Change global styles';
@@ -1166,7 +1190,7 @@ final class Raddito_Flow_AI_Tools {
             }
             $more=self::tree($args['settings']??array(),'settings');
             foreach($more as $key=>$value)if(preg_match('/^(?:site_|post_|(?:system|custom)_(?:colors|typography)$|template$)/',(string)$key))self::stop('"'.$key.'" cannot be changed here.');
-            $saved=array_merge($saved,self::check_settings($kit,'kit',self::clean($more,'kit',$notes),$notes));
+            $saved=self::merge($saved,self::check_settings($kit,'kit',self::clean($more,'kit',$notes),$notes));
             $version=self::keep($id);
             if(!$kit->save(array('settings'=>$saved)))self::stop('Elementor did not save the global styles.');
             clean_post_cache($id);

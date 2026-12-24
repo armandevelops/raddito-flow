@@ -2429,7 +2429,7 @@ $('setupApply').onclick=()=>task(async()=>{
  const uses=section==='design'&&setup.form.designs?'\n\n'+setup.form.designs+(setup.form.designs===1?' published design uses':' published designs use')+' these global styles.':''
  if(!await ask('Apply '+picked.length+(picked.length===1?' change?':' changes?'),'This changes '+boot.site+uses+(care.length?'\n\nCheck again: '+care.map(c=>c.label).join(', ')+'.':''),'Apply'))return
  // Downloads run one at a time, so a slow server does not run out of time.
- const slow=picked.filter(c=>c.id==='theme'||c.id.startsWith('plugin-')),rest=picked.filter(c=>!slow.includes(c))
+ const slow=picked.filter(c=>c.id==='theme'||c.id==='backup'||c.id.startsWith('plugin-')),rest=picked.filter(c=>!slow.includes(c))
  const jobs=[...(rest.length?[rest]:[]),...slow.map(c=>[c])],failed=[];let applied=0,n=0
  for(const job of jobs){
   progress(job.length===1?job[0].label+'…':'Applying '+job.length+' changes…',Math.round(100*n/jobs.length),jobs.length>1)
