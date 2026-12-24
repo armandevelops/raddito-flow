@@ -91,10 +91,11 @@ final class Raddito_Flow_AI_Tools {
                     'name'=>$text('For json_section: its name.'),'colors'=>array('type'=>'object','description'=>'For json_section, optional: which global color takes the place of a color in the file, such as {"#D00E00":"accent"}.'),
                     'element'=>$element,'settings'=>array('type'=>'object','description'=>'Settings to add or change. Others stay as they are.'),
                     'unset'=>array('type'=>'array','items'=>array('type'=>'string'))),'required'=>array('op')))),array('id','hash','operations'),true),
-            'update_global_styles'=>array('Update global styles','Adds or changes global colors, global fonts and theme style settings of the active kit. This affects the whole site at once. Items with a known id are changed, and items without an id are added.',array(
+            'update_global_styles'=>array('Update global styles','Adds or changes global colors, global fonts and theme style settings of the active kit. This affects the whole site at once. Items with a known id are changed, and items without an id are added. remove_colors deletes custom colors that nothing uses.',array(
                 'hash'=>$text('The hash from read_global_styles.'),
                 'colors'=>array('type'=>'array','items'=>array('type'=>'object','properties'=>array('id'=>$text('primary, secondary, text, accent or a custom ID.'),'title'=>$text('Name.'),'color'=>$text('Hex color, such as #112233 or #11223380.')))),
                 'fonts'=>array('type'=>'array','items'=>array('type'=>'object','properties'=>array('id'=>$text('primary, secondary, text, accent or a custom ID.'),'title'=>$text('Name.'),'settings'=>array('type'=>'object','description'=>'typography_font_family, typography_font_weight, typography_font_size and so on.')))),
+                'remove_colors'=>array('type'=>'array','items'=>array('type'=>'string'),'description'=>'IDs of custom colors to delete, only when the user asked for it. A color that is still used is refused, with the places. The four system colors cannot be deleted.'),
                 'settings'=>array('type'=>'object','description'=>'Other kit settings, such as h1_typography_font_size. Look them up with widget_settings and the widget name kit.')),array('hash'),true),
             'add_image'=>array('Add an image','Downloads one image from a public https address into the media library.',array(
                 'url'=>$text('Direct https address of a JPG, PNG, WebP or GIF file.'),'title'=>$text('Optional title.'),'alt'=>$text('Alt text that describes the image.')),array('url','alt'),true),
@@ -1127,7 +1128,7 @@ final class Raddito_Flow_AI_Tools {
             $saved=self::kit_settings($id);
             if(!hash_equals(self::hash($saved),self::text($args,'hash',true)))self::stop('The global styles changed since you read them. Call read_global_styles again.');
             $kit=self::plugin()->documents->get($id,false);
-            $notes=array();$added=array();
+            $notes=array();$added=array();$removed=array();
             foreach(array('colors'=>array('system_colors','custom_colors'),'fonts'=>array('system_typography','custom_typography')) as $group=>$keys){
                 $items=self::tree($args[$group]??array(),$group);
                 if(!$items)continue;
@@ -1158,16 +1159,43 @@ final class Raddito_Flow_AI_Tools {
                     $added[]=array('id'=>$new,'title'=>$row['title']);
                 }
             }
+            $drop=self::tree($args['remove_colors']??array(),'remove_colors');
+            foreach($drop?array_unique(array_map(static function($x){return is_string($x)?trim($x):'';},$drop)):array() as $color){
+                if(!isset($saved['custom_colors'])||!is_array($saved['custom_colors']))$saved['custom_colors']=array_values(array_filter((array)$kit->get_settings('custom_colors'),'is_array'));
+                $at=null;
+                foreach($saved['custom_colors'] as $i=>$row)if($color!==''&&($row['_id']??'')===$color)$at=$i;
+                if($at===null)self::stop('There is no custom color with the ID "'.$color.'". Use read_global_styles. The four system colors cannot be deleted.');
+                $used=self::color_used($color,$args);
+                if($used)self::stop('"'.($saved['custom_colors'][$at]['title']??$color).'" is still used, so nothing was changed: '.implode(', ',$used).'. Give these places another color first.');
+                $removed[]=array('id'=>$color,'title'=>$saved['custom_colors'][$at]['title']??'');
+                array_splice($saved['custom_colors'],$at,1);
+            }
             $more=self::tree($args['settings']??array(),'settings');
             foreach($more as $key=>$value)if(preg_match('/^(?:site_|post_|(?:system|custom)_(?:colors|typography)$|template$)/',(string)$key))self::stop('"'.$key.'" cannot be changed here.');
             $saved=array_merge($saved,self::check_settings($kit,'kit',self::clean($more,'kit',$notes),$notes));
             $version=self::keep($id);
             if(!$kit->save(array('settings'=>$saved)))self::stop('Elementor did not save the global styles.');
             clean_post_cache($id);
-            $answer=array('hash'=>self::hash(self::kit_settings($id)),'added'=>$added,'undo'=>$version?'restore_version with id '.$id.' and version '.$version:'Not available, because this site keeps no revisions.');
+            $answer=array('hash'=>self::hash(self::kit_settings($id)),'added'=>$added)+($removed?array('removed'=>$removed):array())+array('undo'=>$version?'restore_version with id '.$id.' and version '.$version:'Not available, because this site keeps no revisions.');
             if($notes)$answer['warnings']=array_slice(array_values(array_unique($notes)),0,40);
             return $answer;
         });
+    }
+    // Where a global color is used: as a link in Elementor settings, or as a CSS variable anywhere.
+    private static function color_used($color,$args) {
+        global $wpdb;
+        $find='/(?:colors\\?id=|--e-global-color-)'.preg_quote($color,'/').'(?![\w-])/';
+        $places=array();
+        if(preg_match($find,(string)wp_json_encode(array($args['settings']??'',$args['colors']??''),JSON_UNESCAPED_SLASHES)))$places['this request']=true;
+        $a='%'.$wpdb->esc_like('colors?id='.$color).'%';$b='%'.$wpdb->esc_like('--e-global-color-'.$color).'%';
+        // Generated CSS and the element cache are made again from the settings.
+        $rows=$wpdb->get_results($wpdb->prepare("SELECT p.ID,p.post_title,p.post_type,p.post_status,m.meta_value AS body FROM {$wpdb->postmeta} m JOIN {$wpdb->posts} p ON p.ID=m.post_id WHERE p.post_type<>'revision' AND m.meta_key NOT IN ('_elementor_css','_elementor_element_cache') AND (m.meta_value LIKE %s OR m.meta_value LIKE %s)",$a,$b));
+        $rows=array_merge((array)$rows,(array)$wpdb->get_results($wpdb->prepare("SELECT ID,post_title,post_type,post_status,post_content AS body FROM {$wpdb->posts} WHERE post_type<>'revision' AND post_content LIKE %s",$b)));
+        foreach($rows as $r)if(preg_match($find,$r->body))$places['"'.$r->post_title.'" (ID '.$r->ID.', '.($r->post_status==='trash'?'in the Trash':$r->post_type).')']=true;
+        foreach((array)$wpdb->get_results($wpdb->prepare("SELECT option_name,option_value FROM {$wpdb->options} WHERE option_name NOT LIKE %s AND option_name NOT LIKE %s AND (option_value LIKE %s OR option_value LIKE %s)",$wpdb->esc_like('_elementor_').'%',$wpdb->esc_like('_transient_').'%',$a,$b)) as $r)
+            if(preg_match($find,$r->option_value))$places['the site setting '.$r->option_name]=true;
+        if($wpdb->last_error!=='')self::stop('The site could not check where this color is used, so nothing was changed.');
+        return array_slice(array_keys($places),0,20);
     }
     private static function add_image($args,&$what) {
         $what='Add an image';
