@@ -99,6 +99,11 @@ final class Raddito_Flow_AI_Tools {
                 'images'=>array('type'=>'array','minItems'=>1,'maxItems'=>50,'items'=>array('type'=>'object','properties'=>array(
                     'id'=>array('type'=>'integer','description'=>'Image ID from list_images.'),'title'=>$text('Optional new title.'),
                     'alt'=>$text('Optional new alt text. Empty text clears it, for an image that is only decoration.')),'required'=>array('id')))),array('images'),true),
+            'delete_images'=>array('Move unused images to Trash','Moves images that the site does not use to the Trash. Use it only when the user asked to remove images. First call it without confirmed: it checks pages, templates, settings, theme files and Elementor data, and says which images are unused and which stay and why. Name the unused ones to the user, wait for a yes, then send the same ids with confirmed. An image that is used is never moved. restore_images brings them back until WordPress empties the Trash. It cannot delete for good.',array(
+                'ids'=>array('type'=>'array','minItems'=>1,'maxItems'=>50,'items'=>array('type'=>'integer'),'description'=>'Image IDs from list_images.'),
+                'confirmed'=>array('type'=>'boolean','description'=>'true only after the user said yes to deleting exactly these images.')),array('ids'),true),
+            'restore_images'=>array('Restore images','Brings images back that delete_images or Media cleanup moved to the Trash.',array(
+                'ids'=>array('type'=>'array','minItems'=>1,'maxItems'=>50,'items'=>array('type'=>'integer'),'description'=>'Image IDs, as delete_images returned them.')),array('ids'),true),
             'restore_version'=>array('Restore a version','Brings an earlier version of a design or of the global styles back. The current state is kept as a version too.',array(
                 'id'=>$id,'version'=>array('type'=>'integer','description'=>'Version number from list_versions or an edit answer.')),array('id','version'),true)
         );
@@ -110,7 +115,7 @@ final class Raddito_Flow_AI_Tools {
             $schema=array('type'=>'object','properties'=>$t[2]?:new stdClass());
             if($t[3])$schema['required']=$t[3];
             $list[]=array('name'=>$name,'title'=>$t[0],'description'=>$t[1],'inputSchema'=>$schema,'annotations'=>array('title'=>$t[0],'readOnlyHint'=>!$t[4],
-                'destructiveHint'=>in_array($name,array('edit_design','update_page','delete_page','update_global_styles','update_site','update_menu','update_images','restore_version','apply_site_setup'),true),'idempotentHint'=>!$t[4],'openWorldHint'=>in_array($name,array('add_image','apply_site_setup'),true)));
+                'destructiveHint'=>in_array($name,array('edit_design','update_page','delete_page','update_global_styles','update_site','update_menu','update_images','delete_images','restore_version','apply_site_setup'),true),'idempotentHint'=>!$t[4],'openWorldHint'=>in_array($name,array('add_image','apply_site_setup'),true)));
         }
         return $list;
     }
@@ -121,7 +126,7 @@ final class Raddito_Flow_AI_Tools {
         $write=self::tools()[$name][4];
         list($out,$ok)=self::attempt($write?$connection:null,self::tools()[$name][0],static function(&$what) use ($name,$args,$connection,$write){
             if($write&&$connection['level']!=='edit')self::stop('This connection can only view. The user can disconnect it in Raddito Flow → AI connection and connect again with "View and edit".');
-            if(!in_array($name,array('site_overview','project_steps','update_project_steps','check_site_setup','apply_site_setup','list_content','list_images','add_image','start_image_upload','update_site','update_menu','delete_page','restore_page','update_images'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. Install it with apply_site_setup, or the user does it in Raddito Flow → Site setup.');
+            if(!in_array($name,array('site_overview','project_steps','update_project_steps','check_site_setup','apply_site_setup','list_content','list_images','add_image','start_image_upload','update_site','update_menu','delete_page','restore_page','update_images','delete_images','restore_images'),true)&&!class_exists('\Elementor\Plugin'))self::stop('Elementor is not active on this site. Install it with apply_site_setup, or the user does it in Raddito Flow → Site setup.');
             // Elementor leaves style settings out of its lists on normal pages. They are needed here.
             if(class_exists('\Elementor\Core\Frontend\Performance'))\Elementor\Core\Frontend\Performance::set_use_style_controls(true);
             self::$connection=$connection;
@@ -1205,9 +1210,41 @@ final class Raddito_Flow_AI_Tools {
             if(is_file($tmp))wp_delete_file($tmp);
         }
     }
+    // Images that are already in the media library came in version 2.8.0.
+    private static function may_images() {
+        if(empty(self::$connection['images']))self::stop('The user approved this connection before it could change or remove images that are already in the media library. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app.');
+    }
+    private static function image_ids($args) {
+        $ids=self::tree($args['ids']??null,'ids');
+        if(!$ids||count($ids)>50)self::stop('Send 1 to 50 image IDs.');
+        return array_values(array_unique(array_map(static function($id){return self::number(array('ids'=>$id),'ids');},$ids)));
+    }
+    private static function delete_images($args,&$what) {
+        $what='Move images to Trash';
+        self::may_images();
+        $ids=self::image_ids($args);$sure=self::flag($args,'confirmed')===true;
+        if(!$sure)$what='Check whether images are unused';
+        return self::locked('images',static function() use ($ids,$sure,&$what){
+            $out=(new Raddito_Flow_Media_Guard_15())->tidy($ids,$sure);
+            if($sure)$what='Move '.count($out['moved']).' images to Trash';
+            unset($out[$sure?'unused':'moved']);
+            // Tables of other plugins that the check cannot read.
+            if($out['not_checked']===array())unset($out['not_checked']);
+            $out['next']=$sure?'restore_images brings them back for '.(int)EMPTY_TRASH_DAYS.' days. After that WordPress deletes them for good.'
+                :($out['unused']?'Nothing was moved yet. Name the unused images to the user. After a yes, send their ids with confirmed: true.':'Nothing was moved, because none of these images can go.');
+            if(isset($out['not_checked']))$out['next'].=' The check cannot read what is under not_checked. Tell the user if an image could be used there.';
+            return $out;
+        });
+    }
+    private static function restore_images($args,&$what) {
+        $what='Restore images from Trash';
+        self::may_images();
+        $ids=self::image_ids($args);
+        return self::locked('images',static function() use ($ids){return (new Raddito_Flow_Media_Guard_15())->untidy($ids);});
+    }
     private static function update_images($args,&$what) {
         $what='Update image texts';
-        if(empty(self::$connection['images']))self::stop('The user approved this connection before it could change images that are already in the media library. Ask the user to open Raddito Flow → AI connection and click "Allow these too" below this app.');
+        self::may_images();
         $items=self::tree($args['images']??null,'images');
         if(isset($items['id']))$items=array($items);
         if(!$items||count($items)>50)self::stop('Send 1 to 50 images.');

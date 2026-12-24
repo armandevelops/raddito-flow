@@ -218,6 +218,8 @@ final class Raddito_Flow_Media_Guard_15 {
         });
         $this->walk($wpdb->options,'option_id','option_name,option_value',function($r){
             $key=$r['option_name'];
+            // The list of changes by AI names images, but does not use them.
+            if($key==='rf_ai_log')return;
             if(preg_match('/^(_site_)?_?transient_|^(_site_transient_|close_comments_days_old$|thread_comments_depth$|cron$|rewrite_rules$|posts_per_page$|posts_per_rss$|start_of_week$|gmt_offset$|comment_max_links$|initial_db_version$|db_version$|users_can_register$|blog_public$|comments_per_page$|thumbnail_size_|medium_size_|large_size_)/',$key)) return;
             if(preg_match('/(?:envato|elementor|template_kit|favicon|site_icon|logo)/i',$key))$this->inspect($key,'Site or kit identifier');
             $this->inspect($r['option_value'],'Site settings, widget or kit',$key);
@@ -420,6 +422,34 @@ final class Raddito_Flow_Media_Guard_15 {
         wp_delete_attachment($id,true);
         clean_post_cache($id);
         return !get_post($id);
+    }
+    // The same cleanup for the AI connection. Every call scans the whole site again, right before it moves anything.
+    public function tidy($ids,$move) {
+        $this->started=microtime(true);
+        if(!self::allowed())self::stop('This needs an administrator login.');
+        if((int)EMPTY_TRASH_DAYS<1)self::stop('The Trash is switched off on this site, so this would delete the images for good. The user has to do it in WordPress.');
+        $this->attachments();
+        $this->database();
+        $this->styles();
+        $this->budget();
+        $out=array('unused'=>array(),'kept'=>array(),'moved'=>array());
+        foreach($ids as $id){
+            $row=$this->rows[$id]??null;
+            $item=array('id'=>$id)+($row?array('name'=>$row['name']):array());
+            if(!$row)$out['kept'][]=$item+array('why'=>'There is no image with this ID.');
+            elseif($row['state']!=='candidate')$out['kept'][]=$item+array('why'=>$row['reason']);
+            elseif(!$move)$out['unused'][]=$item;
+            elseif($this->move($id,false))$out['moved'][]=$item;
+            else $out['kept'][]=$item+array('why'=>'WordPress could not move it to the Trash.');
+        }
+        try{$out['not_checked']=array_values((array)$this->unchecked());}catch(Throwable $ex){$out['not_checked']=null;}
+        return $out;
+    }
+    public function untidy($ids) {
+        if(!self::allowed())self::stop('This needs an administrator login.');
+        $out=array('restored'=>array(),'not_restored'=>array());
+        foreach($ids as $id)$out[$this->move($id,true)?'restored':'not_restored'][]=$id;
+        return $out;
     }
     public function handle($action,$request) {
         try{
