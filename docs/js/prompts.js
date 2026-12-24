@@ -6,7 +6,7 @@ const guide = { start: 'figma', kind: 'kit', app: 'claude', brief: '', site: '',
 const talk = `If you can work in my project folder, read PROGRESS.md there first. After each finished part, update it: done, next, decisions, site address, open problems. Never write a password in it.
 Talk to me in simple Bangla and keep technical words in English.`
 const builder =
-  'The site will be built with free Elementor (classic containers and widgets, no V4 elements), Hello Elementor, Jeg Elementor Kit and MetForm.'
+  'The site will be built with free Elementor (classic containers and widgets, no V4 elements), Hello Elementor, ElementsKit Lite for the header, footer and menu, Jeg Elementor Kit for other widgets, and MetForm.'
 
 const isDesigned = () => guide.start === 'figma' || guide.start === 'html'
 const isOwn = () => guide.start === 'own'

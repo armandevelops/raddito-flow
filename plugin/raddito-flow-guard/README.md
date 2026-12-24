@@ -1,6 +1,6 @@
 # Raddito Flow
 
-- **Site setup:** prepare a new site in five steps: WordPress basics with Hello Elementor, Elementor, Jeg Kit and MetForm, Elementor global colors and fonts, pages, menus, and a check. Every change is shown before it is made.
+- **Site setup:** prepare a new site in five steps: WordPress basics with Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, Elementor global colors and fonts, pages, menus with an empty header and footer in ElementsKit, and a check. Every change is shown before it is made.
 - **Project steps:** the way from the empty site to the finished kit, with what is done, what comes next and who does it. A connected AI app follows the same list, and asks before each part of the design whether it should build it or guide you.
 - **Design check:** finds mistakes in finished Elementor designs, such as space in px, colors and fonts outside the global styles, dead links, missing alt text and placeholder text. It changes nothing, and it cannot see how a page looks.
 - **Compressor:** compress PNG, JPG and WebP images in your browser, then add them to the site or save them.

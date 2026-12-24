@@ -12,6 +12,7 @@ final class Raddito_Flow_Setup {
     const SECTIONS = array('site','design','pages','menus');
     const PLUGINS = array(
         'elementor'=>array('elementor/elementor.php','Elementor'),
+        'elementskit-lite'=>array('elementskit-lite/elementskit-lite.php','ElementsKit'),
         'jeg-elementor-kit'=>array('jeg-elementor-kit/jeg-elementor-kit.php','Jeg Kit'),
         'metform'=>array('metform/metform.php','MetForm')
     );
@@ -183,6 +184,8 @@ final class Raddito_Flow_Setup {
         $installed=get_plugins();
         foreach(self::PLUGINS as $slug=>$p){
             $there=isset($installed[$p[0]]);
+            // A site whose header or footer was made with Jeg Kit does not need a second plugin for them.
+            if($slug==='elementskit-lite'&&!is_plugin_active($p[0])&&self::jegSite())continue;
             $list[]=self::change('plugin-'.$slug,'Theme and plugins',$p[1],is_plugin_active($p[0])?'Active':($there?'Installed, not active':'Not installed'),'Active',array(
                 'run'=>static function() use ($slug,$p){self::plugin($slug,$p[0]);},
                 'blocked'=>self::barred(!$there,'install_plugins','activate_plugins',$direct,$p[1],'Plugins → Add New')));
@@ -272,9 +275,10 @@ final class Raddito_Flow_Setup {
         }
         $ok=activate_plugin($file);
         if(is_wp_error($ok))self::stop(wp_strip_all_tags($ok->get_error_message()));
-        // The next admin page would otherwise jump to a welcome wizard in the middle of this setup. Both wizards stay reachable from their own menus.
+        // The next admin page would otherwise jump to a welcome wizard in the middle of this setup. Their settings stay reachable from their own menus.
         if($slug==='elementor'){delete_transient('elementor_activation_redirect');delete_option('elementor_onboarding_pending');}
         if($slug==='jeg-elementor-kit')add_option('jkit_wizard_action_complete',true);
+        if($slug==='elementskit-lite')add_option('elements_kit_onboard_status','onboarded');
     }
 
     /* Step 2: Elementor global styles */
@@ -837,12 +841,11 @@ final class Raddito_Flow_Setup {
             }
         }
         if(!empty($in['shells'])){
-            foreach(array('jkit-header'=>'Header — Main','jkit-footer'=>'Footer — Main') as $type=>$title){
-                $p=self::shell($type);
+            foreach(array('header'=>'Header — Main','footer'=>'Footer — Main') as $part=>$title){
+                $p=self::shell($part);
                 $next=$p?$p->post_title:$title.', empty draft';
-                $list[]=self::change($type,'Header and footer',$type==='jkit-header'?'Header template':'Footer template',$p?$next:'None',$next,array(
-                    'blocked'=>!post_type_exists($type)?'Jeg Kit has to be active first. Do step 1.':(self::elementor()?'':'Elementor has to be active first. Do step 1.'),
-                    'note'=>'Stays a draft, so visitors do not get an empty '.($type==='jkit-header'?'header':'footer').'. Design it, then publish it.','run'=>static function() use ($type,$title){self::add_shell($type,$title);}));
+                $list[]=self::change('shell-'.$part,'Header and footer',ucfirst($part).' template',$p?$next:'None',$next,array('blocked'=>self::noShell(),
+                    'note'=>'Stays a draft, so visitors do not get an empty '.$part.'. Design it, then publish it.','run'=>static function() use ($part,$title){self::add_shell($part,$title);}));
             }
         }
         return $list;
@@ -866,14 +869,73 @@ final class Raddito_Flow_Setup {
         if($picks)foreach(self::apply('menus',$input,$picks)['failed'] as $f)self::stop($f['label'].': '.$f['why']);
         return $placed;
     }
-    // Jeg Kit's free version has room for one header and one footer.
-    public static function shell($type) {
-        $p=post_type_exists($type)?get_posts(array('post_type'=>$type,'post_status'=>array('publish','draft','private','pending'),'numberposts'=>1)):array();
-        return $p?$p[0]:null;
+
+    // Header and footer. New ones are made with ElementsKit. One that was made with Jeg Kit before stays in use.
+
+    const EKIT = 'elementskit_template';
+    // header, footer, or '' for every other design.
+    public static function part($post) {
+        if($post->post_type===self::EKIT){$part=(string)get_post_meta($post->ID,'elementskit_template_type',true);return in_array($part,array('header','footer'),true)?$part:'';}
+        return array('jkit-header'=>'header','jkit-footer'=>'footer')[$post->post_type]??'';
     }
+    public static function maker($post) {
+        return $post->post_type===self::EKIT?'ElementsKit':'Jeg Kit';
+    }
+    public static function designed($post) {
+        return (bool)json_decode((string)get_post_meta($post->ID,'_elementor_data',true),true);
+    }
+    // Do visitors get this template? ElementsKit has its own switch and condition, and its free version only knows the entire site.
     // A published Jeg Kit template without conditions shows on every page, even when it is empty.
-    public static function add_shell($type,$title) {
-        $id=wp_insert_post(array('post_title'=>wp_slash($title),'post_type'=>$type,'post_status'=>'draft','meta_input'=>array('_elementor_edit_mode'=>'builder','_elementor_template_type'=>'page','_elementor_data'=>'[]','_wp_page_template'=>'elementor_canvas','jkit-condition'=>array())),true);
+    public static function live($post) {
+        if($post->post_status!=='publish')return false;
+        return $post->post_type!==self::EKIT||get_post_meta($post->ID,'elementskit_template_activation',true)==='yes'&&(get_post_meta($post->ID,'elementskit_template_condition_a',true)==='entire_site'||self::ekitPro());
+    }
+    // Pro has more conditions, so several headers can each have their own pages. (The free version has a class named ElementsKit too.)
+    public static function ekitPro() {
+        return class_exists('ElementsKit_Lite')&&\ElementsKit_Lite::package_type()!=='free';
+    }
+    public static function status($post) {
+        return $post->post_status==='publish'&&self::part($post)!==''&&!self::live($post)?'published, but switched off in ElementsKit':$post->post_status;
+    }
+    // Every header or footer template. When several from ElementsKit are on, its free version shows the oldest, so that one comes first.
+    public static function shells($part) {
+        $list=array();$find=array('post_status'=>array('publish','draft','private','pending'),'numberposts'=>50);
+        if(post_type_exists(self::EKIT))$list=get_posts($find+array('post_type'=>self::EKIT,'meta_key'=>'elementskit_template_type','meta_value'=>$part,'orderby'=>'ID','order'=>'ASC'));
+        return post_type_exists('jkit-'.$part)?array_merge($list,get_posts($find+array('post_type'=>'jkit-'.$part))):$list;
+    }
+    // The template that counts as the header or footer of this site: the one that visitors get, or else the one with a design.
+    public static function shell($part) {
+        $best=null;$top=-1;
+        foreach(self::shells($part) as $p){
+            $own=$p->post_type===self::EKIT;$designed=self::designed($p);
+            // An empty Jeg Kit draft was left by an earlier version of this setup. ElementsKit takes its place.
+            if(!$own&&!$designed&&$p->post_status!=='publish'&&post_type_exists(self::EKIT))continue;
+            $score=(self::live($p)?4:0)+($designed?2:0)+($own?1:0);
+            if($score>$top){$best=$p;$top=$score;}
+        }
+        return $best;
+    }
+    private static function jegSite() {
+        if(post_type_exists(self::EKIT))return false;
+        foreach(array('header','footer') as $part){
+            $p=self::shell($part);
+            if($p&&($p->post_status==='publish'||self::designed($p)))return true;
+        }
+        return false;
+    }
+    // Why a header or footer template cannot be made now, or ''.
+    public static function noShell() {
+        if(!self::elementor())return 'Elementor has to be active first. Do step 1.';
+        if(post_type_exists(self::EKIT)||self::jegSite())return '';
+        return class_exists('ElementsKit_Lite')?'The module Header Footer is switched off. Turn it on in ElementsKit → Modules.':'ElementsKit has to be active first. Do step 1.';
+    }
+    public static function add_shell($part,$title) {
+        $why=self::noShell();
+        if($why!=='')self::stop($why);
+        $own=post_type_exists(self::EKIT);
+        $id=wp_insert_post(array('post_title'=>wp_slash($title),'post_type'=>$own?self::EKIT:'jkit-'.$part,'post_status'=>'draft','meta_input'=>array('_elementor_edit_mode'=>'builder','_elementor_template_type'=>$own?'wp-post':'page','_elementor_data'=>'[]','_wp_page_template'=>'elementor_canvas')
+            // Switched on for the entire site already, so publishing is all that is left. A draft is never shown.
+            +($own?array('elementskit_template_type'=>$part,'elementskit_template_activation'=>'yes','elementskit_template_condition_a'=>'entire_site','elementskit_template_condition_singular'=>'','elementskit_template_condition_singular_id'=>''):array('jkit-condition'=>array()))),true);
         if(is_wp_error($id))self::stop('WordPress could not create this template.',503);
         return (int)$id;
     }
@@ -1000,11 +1062,15 @@ final class Raddito_Flow_Setup {
         $add('WordPress settings','Timezone',$zone!=='','No city is chosen, so the site uses a fixed UTC time.');
         if(self::elementor())self::checkStyles($add);
         self::checkPages($add);self::checkMenus($add);
-        foreach(array('jkit-header'=>'Header template','jkit-footer'=>'Footer template') as $type=>$label){
-            $p=post_type_exists($type)?get_posts(array('post_type'=>$type,'post_status'=>array('publish','draft','private','pending'),'numberposts'=>1)):array();
-            $empty=$p&&!json_decode((string)get_post_meta($p[0]->ID,'_elementor_data',true),true);
-            if($p&&$empty&&$p[0]->post_status==='publish')$add('Header and footer',$label,false,'It is published but empty, so visitors get no '.($type==='jkit-header'?'header':'footer').'. Set it to draft.');
-            else $add('Header and footer',$label,$p?true:false,'There is none in Jeg Kit yet.');
+        foreach(array('header','footer') as $part){
+            $label=ucfirst($part).' template';$p=self::shell($part);$from=array();$same=0;
+            foreach(self::shells($part) as $x)if(self::live($x)){$from[self::maker($x)]='"'.$x->post_title.'" from '.self::maker($x);if($x->post_type===self::EKIT)$same++;}
+            if(!$p)$add('Header and footer',$label,false,'There is none yet. Make it in step 4.');
+            elseif(count($from)>1)$add('Header and footer',$label,false,'Visitors get two: '.implode(' and ',$from).'. Set one of them to draft.');
+            elseif(self::live($p)&&!self::designed($p))$add('Header and footer',$label,false,'It is published but empty, so visitors get no '.$part.'. Set it to draft.');
+            elseif($p->post_status==='publish'&&!self::live($p))$add('Header and footer',$label,null,'It is published, but visitors do not get it. Open ElementsKit → Header Footer → Edit, choose Entire Site and switch it on.');
+            elseif($same>1&&!self::ekitPro())$add('Header and footer',$label,null,'ElementsKit has '.$same.' of them switched on and shows only the oldest, "'.$p->post_title.'". Switch the others off.');
+            else $add('Header and footer',$label,true);
         }
         return $out;
     }

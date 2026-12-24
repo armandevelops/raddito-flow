@@ -8,6 +8,7 @@ final class Raddito_Flow_Design_Check {
     const SECTION = array(''=>array(5,2.5),'_tablet'=>array(3,1.25),'_mobile'=>array(2.5,1.25));
     const LEFTOVER = '/lorem ipsum|add your heading text here|click edit button to change this text|^(?:list item|item|tab|accordion|toggle) #\d+$/i';
     const DEFAULTS = array('heading'=>'title','text-editor'=>'editor','button'=>'text');
+    const MENUS = array('ekit-nav-menu'=>'elementskit_nav_menu','jkit_nav_menu'=>'sg_menu_choose');
     // 'fix' is wrong in every kit. 'look' can be meant that way, so a person decides.
     const RULES = array(
         'draft'=>array('fix','Not published, so visitors do not see it.'),
@@ -15,6 +16,7 @@ final class Raddito_Flow_Design_Check {
         'absent'=>array('fix','Widgets of a plugin that is not active, so nothing shows there.'),
         'pro'=>array('fix','Needs Elementor Pro.'),
         'code'=>array('fix','HTML, shortcode or custom CSS. Use normal widgets and settings.'),
+        'menu'=>array('fix','A menu widget without a menu, or with a menu that does not exist, so nothing shows there.'),
         'form'=>array('fix','The form that is chosen here does not exist or is not published.'),
         'image'=>array('fix','Images that are not in the media library.'),
         'text'=>array('fix','Placeholder text of Elementor.'),
@@ -89,7 +91,7 @@ final class Raddito_Flow_Design_Check {
     public static function review($post) {
         $data=json_decode((string)get_post_meta($post->ID,'_elementor_data',true),true);
         $found=array();$uses=array();$h1=0;
-        $row=array('id'=>(int)$post->ID,'title'=>$post->post_title,'type'=>$post->post_type,'status'=>$post->post_status);
+        $row=array('id'=>(int)$post->ID,'title'=>$post->post_title,'type'=>$post->post_type,'status'=>Raddito_Flow_Setup::status($post));$part=Raddito_Flow_Setup::part($post);
         if(!is_array($data)||!$data)return $row+array('empty'=>true,'fix'=>array(),'look'=>array(),'plugins'=>array());
         $hit=static function($rule,$el) use (&$found){$found[$rule][is_array($el)?self::label($el):$el]=true;};
         // Elementor leaves style settings out of its lists on normal pages. They are needed here.
@@ -130,6 +132,7 @@ final class Raddito_Flow_Design_Check {
                 if(in_array($widget,array('html','shortcode'),true))$hit('code',$el);
                 if(isset(self::DEFAULTS[$widget])&&!isset($s[self::DEFAULTS[$widget]])&&empty($s['__dynamic__'][self::DEFAULTS[$widget]]))$hit('text',$el);
                 if(!empty($s['mf_form_id'])&&is_scalar($s['mf_form_id'])&&get_post_status((int)$s['mf_form_id'])!=='publish')$hit('form',$el);
+                if(isset(self::MENUS[$widget])&&!wp_get_nav_menu_object(is_scalar($s[self::MENUS[$widget]]??null)?$s[self::MENUS[$widget]]:''))$hit('menu',$el);
                 $controls=$object?$object->get_controls():array();
                 $globals=is_array($s['__globals__']??null)?$s['__globals__']:array();
                 foreach($s as $key=>$value){
@@ -158,7 +161,11 @@ final class Raddito_Flow_Design_Check {
             }
         };
         $walk($data,0);
-        if($post->post_status!=='publish'&&strpos($post->post_type,'jkit-')===0)$hit('draft','Status: '.$post->post_status);
+        if($part!==''){
+            if(!Raddito_Flow_Setup::live($post))$hit('draft','Status: '.Raddito_Flow_Setup::status($post));
+            // The plugin that shows the template, also when no widget in it comes from there.
+            $uses[$post->post_type===Raddito_Flow_Setup::EKIT?'elementskit-lite':'jeg-elementor-kit']=true;
+        }
         if($post->post_type==='page'){
             if($h1!==1)$hit('h1',$h1?$h1.' H1 headings':'No H1 heading');
             if(get_post_meta($post->ID,'_wp_page_template',true)!=='elementor_header_footer')$hit('layout','Page Settings → Page Layout');
@@ -172,7 +179,7 @@ final class Raddito_Flow_Design_Check {
     }
     // The designs that visitors see: header, footer, pages and the forms on them.
     public static function site() {
-        $posts=array_filter(array(Raddito_Flow_Setup::shell('jkit-header'),Raddito_Flow_Setup::shell('jkit-footer')));
+        $posts=array_filter(array(Raddito_Flow_Setup::shell('header'),Raddito_Flow_Setup::shell('footer')));
         foreach(get_posts(array('post_type'=>array('page','metform-form'),'post_status'=>'publish','numberposts'=>200,'orderby'=>array('post_type'=>'DESC','menu_order'=>'ASC','ID'=>'ASC'),'suppress_filters'=>true)) as $p)$posts[]=$p;
         $list=array();$plugins=array();
         foreach($posts as $p){

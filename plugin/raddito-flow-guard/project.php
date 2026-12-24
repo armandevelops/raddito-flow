@@ -36,7 +36,9 @@ final class Raddito_Flow_Project {
         return $count(json_decode((string)get_post_meta($id,'_elementor_data',true),true));
     }
     private static function design($post) {
-        return $post?array('id'=>(int)$post->ID,'title'=>$post->post_title,'status'=>$post->post_status,'elements'=>self::size($post->ID)):null;
+        if(!$post)return null;
+        $out=array('id'=>(int)$post->ID,'title'=>$post->post_title,'status'=>Raddito_Flow_Setup::status($post),'elements'=>self::size($post->ID));
+        return Raddito_Flow_Setup::part($post)!==''?$out+array('made_with'=>Raddito_Flow_Setup::maker($post)):$out;
     }
     private static function home() {
         return get_option('show_on_front')==='page'?get_post((int)get_option('page_on_front')):null;
@@ -55,7 +57,7 @@ final class Raddito_Flow_Project {
             if($part==='inner'){
                 $done=$mine['pages']??array();$row['pages']=array();
                 foreach(self::inner() as $p)$row['pages'][]=self::design($p)+array('finished'=>$row['state']==='done'||in_array((int)$p->ID,$done,true));
-            }elseif(in_array($part,self::DESIGN,true))$row['design']=self::design($part==='home'?self::home():Raddito_Flow_Setup::shell('jkit-'.$part));
+            }elseif(in_array($part,self::DESIGN,true))$row['design']=self::design($part==='home'?self::home():Raddito_Flow_Setup::shell($part));
             $out[$part]=$row;
         }
         return $out;
@@ -92,9 +94,16 @@ final class Raddito_Flow_Project {
         'Look first whether the same kind of section, card, button or form exists on this site already (list_content, read_design, find_elements). Copy it and change only the content.',
         'Use the global colors and fonts of the site. Do not type in a color or font that exists there.',
         'Set space in rem, on the section or widget itself. A standard section has 5rem top and bottom and 2.5rem at the sides, on tablet 3rem and 1.25rem, on mobile 2.5rem and 1.25rem, once on its outer container. Header, hero, footer, banner and call to action follow the design.',
-        'Use classic containers and widgets of Elementor, Jeg Kit and MetForm. No HTML, custom CSS or V4 elements, and as few wrappers and settings as the design needs.',
+        'Use classic containers and widgets of Elementor, ElementsKit, Jeg Kit and MetForm. No HTML, custom CSS or V4 elements, and as few wrappers and settings as the design needs.',
         'Give each section a short clear name, use one H1 on each page, add alt text to images that say something, and link to real pages.'
     );
+    private static function rules($now,$p) {
+        $rules=self::BUILDING;
+        if($now==='header'||$now==='footer')$rules[]=$p['design']&&$p['design']['made_with']==='Jeg Kit'
+            ?'This '.$now.' was made with Jeg Kit and works as it is. Keep it there, unless the user wants to move it to ElementsKit.'
+            :'Make the '.$now.' as an ElementsKit template, not with Jeg Kit. For a menu use the ElementsKit Nav Menu widget (ekit-nav-menu). Its setting elementskit_nav_menu takes the slug of the menu, and it has its own mobile menu.';
+        return $rules;
+    }
     private static function ask($now,$p,$save) {
         $name=strtolower($p['name']);
         $built=$now==='inner'?array_filter($p['pages'],static function($x){return $x['elements']&&!$x['finished'];}):($p['design']&&$p['design']['elements']);
@@ -118,11 +127,11 @@ final class Raddito_Flow_Project {
             .'When the user says that all of this is fine, '.$save($now,'finished').'.';
         if($now==='export')return 'Ask the user first: "Is this a template kit for ThemeForest, or a website for a client?" For a client website, '.$save($now,'skip').'. For a kit, take the user through these steps, one at a time. '
             .'1) Raddito Flow → Media cleanup: move unused images to Trash. 2) Raddito Flow → Template export: it copies the designs into the Envato plugin and sets type, order, screenshots and image sources. The user needs one screenshot of each page, header, footer and form as PNG or JPG in the media library, plus a cover image. '
-            .'3) The user checks the license of every image and replaces each # with the real source address. 4) The user exports the ZIP in the Template Kit Export plugin. 5) The user imports exactly this ZIP on a clean test site and checks every template there. If something is wrong, fix it here, export again and test again. '
+            .'3) The user replaces each # in the image sources with the real address. 4) The user exports the ZIP in the Template Kit Export plugin. 5) The user imports exactly this ZIP on a clean test site and checks every template there. If something is wrong, fix it here, export again and test again. '
             .'Check the current rules of Envato on their help pages before you state one. When the ZIP passed the test, '.$save($now,'finished').'.';
         if($now==='delivery'&&$parts['export']['state']==='skipped')return 'This is a website for a client. Write a short guide in the language of the client: how to log in, change texts, images, menus, colors and fonts, and where form entries arrive. '
             .'Remind the user to check before the handover: search engines may see the site, the forms send to the right address, and there is a backup. When the user says that it is delivered, '.$save($now,'finished').'.';
-        if($now==='delivery')return 'Write these texts in simple English and give them to the user for review: the item title, a short summary, three key features, the full description, the templates in the kit, the plugins it needs, the tags, and the buyer guide (install, import order, homepage, menus, header and footer, forms, changing colors, fonts, logo and images, image credits). '
+        if($now==='delivery')return 'Write these texts in simple English and give them to the user for review: the item title, a short summary, three key features, the full description, the templates in the kit, the plugins it needs, the tags, and the buyer guide (install, import order, homepage, menus, header and footer, forms, changing colors, fonts, logo and images). '
             .'Take the templates from this answer and the plugins from check_design, and claim only what was really tested. Check the current limits of ThemeForest for titles, tags and previews on their help pages. The user makes or approves the thumbnail and preview images, sets the price and submits the item. You never submit it. When the user says that it is submitted or delivered, '.$save($now,'finished').'.';
 
         $start=$begun?'':($missing?'The user chose to start the design although some of the basic setup is open. ':'Tell the user that you checked the whole site and the basic setup is complete, so the design can start. ');
@@ -136,7 +145,7 @@ final class Raddito_Flow_Project {
         if($p['who']==='ai')return 'You build the '.$name.'. Follow building_rules. Build it with your actions, then call check_design with its ID and fix what it finds. Ask the user to look at it on desktop, tablet and phone, and change what they want.'
             .($hf?' Publish it with update_page after the user agrees, because visitors see it on every page.':'').$click.' '.$end;
         return 'The user builds the '.$name.' and you guide. Do not change it yourself unless the user asks. Follow building_rules in what you suggest. Show the structure of the section first as a small tree. Then give one small step at a time: what to open in Elementor, which container or widget to add or copy, which setting to change and to what value. Wait until the user says that the step is done, look at it with read_design, say what is right and what is not, then give the next step. Call check_design with its ID at the end. '
-            .($hf?($p['design']?'The template is in WordPress under Jeg Kit, and it has to be published at the end. ':'There is no template for it yet. The user makes one in Raddito Flow → Site setup → 4 Menus, and publishes it at the end. '):'').$end;
+            .($hf?($p['design']?'The template is in WordPress under '.($p['design']['made_with']==='Jeg Kit'?'Jeg Kit':'ElementsKit → Header Footer').', and it has to be published at the end. ':'There is no template for it yet. The user makes one in Raddito Flow → Site setup → 4 Menus, and publishes it at the end. '):'').$end;
     }
     public static function show($connection) {
         $plan=self::read();$parts=self::parts($plan);
@@ -144,7 +153,7 @@ final class Raddito_Flow_Project {
         $now=self::now($plan,$parts,$missing);
         $begun=!in_array($now,array('setup','header'),true)||!empty($parts['header']['who']);
         $answer=array('now'=>$now?:'finished','what_to_do'=>self::say($now,$parts,$missing,$connection,$begun).' Speak the language of the user, in short and simple sentences.');
-        if(in_array($now,self::DESIGN,true))$answer['building_rules']=self::BUILDING;
+        if(in_array($now,self::DESIGN,true))$answer['building_rules']=self::rules($now,$parts[$now]);
         if($now==='export'||$now==='delivery')$answer['kit']=self::exporter();
         $answer['basic_setup']=array('complete'=>!$missing,'missing'=>$missing,'your_choice'=>$look);
         foreach($parts as $part=>$p){

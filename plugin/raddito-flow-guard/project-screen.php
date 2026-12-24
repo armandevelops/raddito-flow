@@ -11,7 +11,7 @@ final class Raddito_Flow_Project_Screen {
         'home'=>array('AI or you'=>'The AI asks you first: should it build this part, or guide you while you build it?'),
         'inner'=>array('AI or you'=>'One page at a time. You can switch between building and guiding at any page.'),
         'check'=>array('Plugin'=>'Finds wrong spacing, colors, links and headings, and missing alt text.','AI'=>'Fixes what the plugin found.','You'=>'Look at every page on a computer, a tablet and a phone, and send each form once.'),
-        'export'=>array('Plugin'=>'Finds unused images. Copies the templates and sets type, order, screenshots and image sources.','You'=>'Take the screenshots, check image licenses and source links, export the ZIP and import it on a clean site.'),
+        'export'=>array('Plugin'=>'Finds unused images. Copies the templates and sets type, order, screenshots and image sources.','You'=>'Take the screenshots, fill in the image sources, export the ZIP and import it on a clean site.'),
         'delivery'=>array('AI'=>'Writes the title, description, tags and buyer guide.','You'=>'Make the thumbnail, set the price and submit.')
     );
 

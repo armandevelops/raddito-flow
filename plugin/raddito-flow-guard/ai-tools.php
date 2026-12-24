@@ -14,7 +14,7 @@ final class Raddito_Flow_AI_Tools {
     const SUFFIX = '/_(?:widescreen|laptop|tablet_extra|tablet|mobile_extra|mobile)$/';
     const LIMIT = 120000;
     // Export copies belong to Template export, and the kit has its own action.
-    const HIDDEN = array('envato_tk_templates','revision','attachment','nav_menu_item','elementor_component','elementor_snippet','elementor_font','elementor_icons');
+    const HIDDEN = array('envato_tk_templates','revision','attachment','nav_menu_item','elementor_component','elementor_snippet','elementor_font','elementor_icons','elementskit_widget');
 
     private static $connection = array();
 
@@ -30,7 +30,7 @@ final class Raddito_Flow_AI_Tools {
             'project_steps'=>array('Check the site and the next step','Checks the whole site and says whether the basic setup is complete, which step of the project comes now (setup, header, footer, home page, inner pages, final check, Envato export, listing), what to ask the user, and who does what. Call it when the user starts or continues the project or asks what comes next. Follow what_to_do in the answer.',array(),array(),false),
             'check_design'=>array('Check finished designs','Looks for mistakes in the saved Elementor design: space in px, colors and fonts outside the global styles, dead links, missing alt text, wrong headings, leftovers, and things a template kit must not have. With an ID it checks one design, without one the header, footer, all published pages and forms, and it lists the plugins they need. It cannot see how a page looks.',array('id'=>$id),array(),false),
             'list_content'=>array('List designs','Lists pages, headers, footers, saved templates and forms with their IDs.',array(
-                'type'=>$text('Optional post type, such as page, elementor_library, jkit-header, jkit-footer or metform-form.'),'search'=>$text('Optional words in the title.'),'page'=>$page),array(),false),
+                'type'=>$text('Optional post type, such as page, elementor_library, elementskit_template (headers and footers), jkit-header, jkit-footer or metform-form.'),'search'=>$text('Optional words in the title.'),'page'=>$page),array(),false),
             'read_design'=>array('Read a design','Reads one Elementor design and its hash. The outline shows every element with its ID. Pass element_id for the full settings of one element and its children.',array(
                 'id'=>$id,'element_id'=>$text('Optional element ID from the outline.'),'full'=>array('type'=>'boolean','description'=>'Return the complete settings instead of the outline.')),array('id'),false),
             'find_elements'=>array('Find elements','Finds where a widget type or a text is already used, across all designs, so that it can be reused.',array(
@@ -46,13 +46,14 @@ final class Raddito_Flow_AI_Tools {
                 'step'=>array('type'=>'string','enum'=>array_keys(Raddito_Flow_Project::PARTS)),
                 'answer'=>array('type'=>'string','enum'=>Raddito_Flow_Project::ANSWERS,'description'=>'ai: you build it. guide: the user builds it and you guide. finished: the user says that it is finished. skip: the user wants to leave it out, or for setup, to go on without the rest. reopen: work on it again.'),
                 'page'=>array('type'=>'integer','description'=>'For the step inner with finished or reopen: the page ID.')),array('step','answer'),true),
-            'create_design'=>array('Create a design','Creates a new page (as a draft unless status is publish), a reusable saved section, a MetForm form, or the Jeg Kit header or footer (always a draft; publish it with update_page). Forms save entries only; e-mail notifications are set up by the user in MetForm.',array(
+            'create_design'=>array('Create a design','Creates a new page (as a draft unless status is publish), a reusable saved section, a MetForm form, or the header or footer as an ElementsKit template (always a draft; publish it with update_page). Forms save entries only; e-mail notifications are set up by the user in MetForm.',array(
                 'kind'=>array('type'=>'string','enum'=>array('page','section','form','header','footer')),'title'=>$text('Title.'),'slug'=>$text('Optional address part for a page.'),
                 'status'=>array('type'=>'string','enum'=>array('draft','publish'),'description'=>'For a page only.'),
                 'template'=>array('type'=>'string','enum'=>array('default','elementor_header_footer','elementor_canvas'),'description'=>'Page layout. elementor_header_footer is full width with the site header and footer.'),
                 'hide_title'=>array('type'=>'boolean','description'=>'For a page: hides the title that the theme prints above the design.'),
+                'replace'=>array('type'=>'boolean','description'=>'For a header or footer: true only when the user wants to move the one that was made with Jeg Kit to ElementsKit. The old one stays in use until the new one is published.'),
                 'elements'=>array('type'=>'array','items'=>$element,'description'=>'Optional first content.')),array('kind','title'),true),
-            'update_page'=>array('Update page details','Changes the title, address part, status, page layout or Hide Title of a page. For a Jeg Kit header or footer it changes the title and status, and publishing shows it to visitors. It cannot delete anything.',array(
+            'update_page'=>array('Update page details','Changes the title, address part, status, page layout or Hide Title of a page. For a header or footer template it changes the title and status, and publishing shows it to visitors on every page. It cannot delete anything.',array(
                 'id'=>$id,'title'=>$text('New title.'),'slug'=>$text('New address part.'),'status'=>array('type'=>'string','enum'=>array('draft','private','publish')),
                 'template'=>array('type'=>'string','enum'=>array('default','elementor_header_footer','elementor_canvas')),
                 'hide_title'=>array('type'=>'boolean','description'=>'Hides or shows the title that the theme prints above the design.')),array('id'),true),
@@ -62,7 +63,7 @@ final class Raddito_Flow_AI_Tools {
             'update_menu'=>array('Write a menu','Creates a menu, or replaces the items of the menu with this name. Items that stay keep their settings, and pages are never deleted. The answer holds the earlier items.',array(
                 'name'=>$text('Menu name, such as Primary Menu.'),
                 'items'=>$text('One item per line: Label | address. The address is a page path such as about-us, a full https, mailto or tel link, or #. Leave it out when the label is the title of a published page. Put - before a dropdown item and -- before the level below it.'),
-                'location'=>array('type'=>'string','enum'=>array('header','footer'),'description'=>'Optional: also show it in this menu place of the theme. A Jeg Kit header picks its menu in its own widget.'),
+                'location'=>array('type'=>'string','enum'=>array('header','footer'),'description'=>'Optional: also show it in this menu place of the theme. A header template picks its menu in its own widget: ekit-nav-menu of ElementsKit, setting elementskit_nav_menu, with the slug of the menu from site_overview.'),
                 'hash'=>$text('For a menu that exists: its hash from site_overview.')),array('name','items'),true),
             'edit_design'=>array('Edit a design','Changes one design. All operations are applied together in order, or none of them. Operations: '
                 .'insert (element, parent_id, position), copy (element_id, from_id for another design, parent_id, position), settings (element_id, settings to merge, unset for names to clear), '
@@ -347,6 +348,8 @@ final class Raddito_Flow_AI_Tools {
         if(!preg_match('/^[a-z0-9]{6,10}$/D',$id)||isset($used[$id]))do{$id=self::fresh();}while(isset($used[$id]));
         $used[$id]=true;
         $out=array('id'=>$id,'elType'=>$kind,'settings'=>self::check_settings($object,$label.' '.$id,$settings,$notes),'elements'=>array());
+        // Some widgets mark what was made with their newest version, as the editor does. Without the mark they behave like an old one.
+        foreach($object->get_controls() as $key=>$c)if(!empty($c['save_default'])&&isset($c['default'])&&!isset($out['settings'][$key]))$out['settings'][$key]=$c['default'];
         if($widget!=='')$out['widgetType']=$widget;
         else $out['isInner']=$depth>0;
         foreach(self::tree($el['elements']??array(),'elements') as $child)$out['elements'][]=self::build($child,$used,$notes,$depth+1);
@@ -412,6 +415,11 @@ final class Raddito_Flow_AI_Tools {
         }
         return $map;
     }
+    // Is every setting stored as it was sent? A widget may add marks of its own while it is saved, as ElementsKit's menu does.
+    private static function kept($sent,$stored) {
+        foreach($sent as $id=>$settings)if($settings!==null&&array_intersect_key((array)($stored[$id]??array()),$settings)!=$settings)return false;
+        return true;
+    }
     // Elementor drops elements whose plugin is switched off, so such a design is not saved at all.
     private static function missing($list) {
         $out=array();
@@ -439,7 +447,7 @@ final class Raddito_Flow_AI_Tools {
             // Read back what was really stored.
             if($good){
                 $stored=self::elements($id);
-                $good=self::ids($stored)===self::ids($elements)&&self::settings_map($stored)==self::settings_map(json_decode(wp_json_encode($elements),true));
+                $good=self::ids($stored)===self::ids($elements)&&self::kept(self::settings_map(json_decode(wp_json_encode($elements),true)),self::settings_map($stored));
             }
         }finally{
             if(!$good){
@@ -471,12 +479,17 @@ final class Raddito_Flow_AI_Tools {
         }
         $about=array('site'=>html_entity_decode(get_bloginfo('name'),ENT_QUOTES,'UTF-8'),'tagline'=>get_bloginfo('description'),'url'=>home_url('/'),'language'=>get_locale(),
             'wordpress'=>get_bloginfo('version'),'theme'=>(string)wp_get_theme()->get('Name'),'elementor'=>defined('ELEMENTOR_VERSION')?ELEMENTOR_VERSION:null,'elementor_pro'=>defined('ELEMENTOR_PRO_VERSION')?ELEMENTOR_PRO_VERSION:null,
-            'metform'=>class_exists('\MetForm\Plugin'),'jeg_kit'=>defined('JEG_ELEMENTOR_KIT_VERSION')||post_type_exists('jkit-header'),
+            'metform'=>class_exists('\MetForm\Plugin'),'elementskit'=>class_exists('ElementsKit_Lite'),'jeg_kit'=>defined('JEG_ELEMENTOR_KIT_VERSION')||post_type_exists('jkit-header'),
             'front_page'=>get_option('show_on_front')==='page'?(int)get_option('page_on_front'):null,'visible_to_search_engines'=>(bool)get_option('blog_public'),
             'designs'=>$counts,'menus'=>$menus);
         $hint=Raddito_Flow_Project::hint();
         if($hint)$about=array('project'=>$hint)+$about;
         if(!class_exists('\Elementor\Plugin'))return $about+array('note'=>'Elementor is not active, so designs cannot be read or changed yet. The user can install and activate it in Raddito Flow → Site setup.');
+        // Without Elementor the templates are out of reach too, so this comes after it.
+        foreach(array('header','footer') as $part){
+            $p=Raddito_Flow_Setup::shell($part);
+            $about[$part]=$p?array('id'=>$p->ID,'title'=>$p->post_title,'status'=>Raddito_Flow_Setup::status($p),'made_with'=>Raddito_Flow_Setup::maker($p)):null;
+        }
         $kit=self::plugin()->kits_manager->get_active_kit();
         return $about+array('breakpoints'=>array_map(static function($b){return $b->get_value();},self::plugin()->breakpoints->get_active_breakpoints()),
             'colors'=>self::colors($kit),'fonts'=>self::fonts($kit));
@@ -502,6 +515,7 @@ final class Raddito_Flow_AI_Tools {
             if($kind==='kit'||!current_user_can('edit_post',$p->ID))continue;
             $row=array('id'=>$p->ID,'title'=>$p->post_title,'type'=>$p->post_type,'status'=>$p->post_status,'slug'=>$p->post_name,'url'=>get_permalink($p),'elementor'=>(bool)get_post_meta($p->ID,'_elementor_edit_mode',true),'modified'=>$p->post_modified);
             if($p->post_type==='elementor_library')$row['kind']=$kind;
+            if($p->post_type===Raddito_Flow_Setup::EKIT){$row['kind']=Raddito_Flow_Setup::part($p);$row['status']=Raddito_Flow_Setup::status($p);}
             if($p->ID===$front)$row['front_page']=true;
             $list[]=$row;
         }
@@ -657,12 +671,15 @@ final class Raddito_Flow_AI_Tools {
         $status=self::choice($args,'status',array('draft','publish'),'draft');
         $template=self::choice($args,'template',array('default','elementor_header_footer','elementor_canvas'),'elementor_header_footer');
         $what='Create '.$kind.' "'.$title.'"';
-        $shell=$kind==='header'||$kind==='footer'?'jkit-'.$kind:'';
+        $shell=$kind==='header'||$kind==='footer';
         if($shell){
             self::whole_site();
-            if(!post_type_exists($shell))self::stop('Jeg Kit is not active on this site.');
-            $have=Raddito_Flow_Setup::shell($shell);
-            if($have)self::stop('This site already has the '.$kind.' "'.$have->post_title.'" with ID '.$have->ID.' ('.$have->post_status.'). Change that one with edit_design.');
+            $why=Raddito_Flow_Setup::noShell();
+            if($why!=='')self::stop(str_replace('Do step 1.','The user does this in Raddito Flow → Site setup → 1 Basics.',$why));
+            $have=Raddito_Flow_Setup::shell($kind);
+            $move=self::flag($args,'replace')&&post_type_exists(Raddito_Flow_Setup::EKIT);
+            if($move)foreach(Raddito_Flow_Setup::shells($kind) as $p)if($p->post_type===Raddito_Flow_Setup::EKIT){$have=$p;$move=false;break;}
+            if($have&&!$move)self::stop('This site already has the '.$kind.' "'.$have->post_title.'" with ID '.$have->ID.' ('.Raddito_Flow_Setup::status($have).'), made with '.Raddito_Flow_Setup::maker($have).'. Change that one with edit_design.');
         }
         // Everything is checked before anything is created.
         $used=array();$notes=array();$elements=array();
@@ -672,7 +689,7 @@ final class Raddito_Flow_AI_Tools {
             $id=\MetForm\Core\Forms\Builder::instance()->create_form($title,0,array('form_type'=>'contact_form','builder_type'=>'elementor'));
             if(is_wp_error($id))self::stop($id->get_error_message());
         }elseif($shell){
-            $id=Raddito_Flow_Setup::add_shell($shell,$title);
+            $id=Raddito_Flow_Setup::add_shell($kind,$title);
         }else{
             $post=array('post_title'=>wp_slash($title),'post_status'=>$kind==='page'?$status:'publish');
             if($kind==='page'&&self::text($args,'slug')!=='')$post['post_name']=sanitize_title(self::text($args,'slug'));
@@ -681,7 +698,10 @@ final class Raddito_Flow_AI_Tools {
             $id=(int)$document->get_main_id();
         }
         if(!$id)self::stop('WordPress could not create it.');
-        if($elements)self::save($id,$elements);
+        if($elements){
+            // A design that could not be saved leaves no empty page or template behind.
+            try{self::save($id,$elements);}catch(Throwable $ex){wp_delete_post($id,true);throw $ex;}
+        }
         if($kind==='page'&&self::flag($args,'hide_title'))self::hide_title($id,true);
         $answer=array('id'=>(int)$id,'status'=>get_post_status($id),'hash'=>self::hash(self::elements($id)),'edit_url'=>admin_url('post.php?post='.$id.'&action=elementor'));
         if($kind==='page')$answer['url']=get_permalink($id);
@@ -704,7 +724,7 @@ final class Raddito_Flow_AI_Tools {
         $id=self::number($args,'id');
         $post=self::design($id);
         $what='Update details of "'.$post->post_title.'"';
-        $shell=in_array($post->post_type,array('jkit-header','jkit-footer'),true);
+        $part=Raddito_Flow_Setup::part($post);$shell=$part!=='';$own=$post->post_type===Raddito_Flow_Setup::EKIT;$old=array();
         if($shell)self::whole_site();
         elseif($post->post_type!=='page')self::stop('Only pages, the header and the footer can be changed here.');
         $change=array();
@@ -717,17 +737,38 @@ final class Raddito_Flow_AI_Tools {
         if(!$change&&$template===''&&$hide===null)self::stop('Nothing to change.');
         if($shell){
             if(isset($change['post_name'])||$template!==''||$hide!==null||$status==='private')self::stop('A header or footer only has a title and the status draft or publish.');
-            if($status==='publish'&&!self::elements($id))self::stop('This template is still empty, so visitors would get no '.substr($post->post_type,5).'. Design it first.');
+            if($status==='publish'){
+                if(!self::elements($id))self::stop('This template is still empty, so visitors would get no '.$part.'. Design it first.');
+                // Two at once would both show, or the older one would win. The one from Jeg Kit makes room for the one from ElementsKit.
+                foreach(Raddito_Flow_Setup::shells($part) as $p){
+                    if($p->ID===$id||!Raddito_Flow_Setup::live($p))continue;
+                    $theirs=$p->post_type===Raddito_Flow_Setup::EKIT;
+                    if($own&&!$theirs)$old[]=$p;
+                    elseif($own!==$theirs||$own&&!Raddito_Flow_Setup::ekitPro())self::stop('Visitors get the '.$part.' "'.$p->post_title.'" with ID '.$p->ID.' now. Ask the user which one to use, and set the other one to draft first.');
+                }
+                foreach($old as $p)if(!current_user_can('edit_post',$p->ID))self::stop('Your login cannot change the '.$part.' "'.$p->post_title.'".');
+            }
         }
         if($change){
             $done=wp_update_post(wp_slash(array('ID'=>$id)+$change),true);
             if(is_wp_error($done))self::stop($done->get_error_message());
         }
+        if($own&&$status==='publish'){
+            update_post_meta($id,'elementskit_template_activation','yes');
+            if((string)get_post_meta($id,'elementskit_template_condition_a',true)==='')update_post_meta($id,'elementskit_template_condition_a','entire_site');
+        }
+        foreach($old as $p)wp_update_post(array('ID'=>$p->ID,'post_status'=>'draft'));
         if($template!=='')update_post_meta($id,'_wp_page_template',$template);
         if($hide!==null)self::hide_title($id,$hide);
         $post=get_post($id);
-        $answer=array('id'=>$id,'title'=>$post->post_title,'slug'=>$post->post_name,'status'=>$post->post_status);
-        if($shell)return $answer+($post->post_status==='publish'?array('shown'=>get_post_meta($id,'jkit-condition',true)?'On the pages that its Jeg Kit conditions allow.':'On every page.'):array());
+        $answer=array('id'=>$id,'title'=>$post->post_title,'slug'=>$post->post_name,'status'=>$shell?Raddito_Flow_Setup::status($post):$post->post_status);
+        if($shell){
+            if($post->post_status!=='publish')return $answer;
+            $all=$own?get_post_meta($id,'elementskit_template_condition_a',true)==='entire_site':!get_post_meta($id,'jkit-condition',true);
+            $answer['shown']=!Raddito_Flow_Setup::live($post)?'Not yet. The user has to open ElementsKit → Header Footer → Edit, choose Entire Site and switch it on.':($all?'On every page, except pages with the layout Elementor Canvas.':'On the pages that its '.Raddito_Flow_Setup::maker($post).' conditions allow.');
+            foreach($old as $p)$answer['replaced'][]='The '.$part.' "'.$p->post_title.'" with ID '.$p->ID.' from '.Raddito_Flow_Setup::maker($p).' is a draft now, because two would show at once.';
+            return $answer;
+        }
         $settings=get_post_meta($id,'_elementor_page_settings',true);
         return $answer+array('template'=>(string)get_post_meta($id,'_wp_page_template',true)?:'default','hide_title'=>is_array($settings)&&($settings['hide_title']??'')==='yes','url'=>get_permalink($id));
     }
