@@ -677,6 +677,10 @@ details p {
 progress {
   width: 100%;
   appearance: none;
+  border: 0;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #e6e7ef;
   height: 6px;
   display: block;
   margin-top: 9px;
@@ -686,6 +690,11 @@ progress::-webkit-progress-bar {
   border-radius: 4px;
 }
 progress::-webkit-progress-value {
+  background: var(--accent);
+  border-radius: 4px;
+}
+/* Firefox */
+progress::-moz-progress-bar {
   background: var(--accent);
   border-radius: 4px;
 }
@@ -1657,7 +1666,7 @@ textarea + label {
 .guideProgress progress {
   flex: 1;
   height: 6px;
-  accent-color: var(--accent);
+  margin-top: 0;
 }
 #guideSteps,
 #anytime {
@@ -1796,4 +1805,56 @@ textarea + label {
 }
 .guideProgress {
   padding-bottom: 2px;
+}
+
+.place h3 {
+  margin: 20px 0 8px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.place p,
+.where span {
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.7;
+}
+.place p {
+  margin: 0 0 8px;
+}
+.place .segments {
+  margin: 0 0 12px;
+  max-width: 380px;
+}
+.place ol {
+  margin-bottom: 0;
+}
+.tree {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f3f4fb;
+  font:
+    12.5px/1.7 Consolas,
+    Menlo,
+    monospace;
+  overflow-x: auto;
+}
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  padding: 8px 13px;
+  border-radius: 10px;
+  background: #f3f4fb;
+  color: var(--ink);
+  font-size: 13px;
+}
+.where svg {
+  width: 15px;
+  height: 15px;
+}
+.where.new {
+  background: var(--light);
+  color: var(--accent);
 }

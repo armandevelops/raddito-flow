@@ -1,9 +1,10 @@
 // The Prompts screen: the way of a project from the first message to the end, with a prompt to copy at each step.
 // The texts are plain templates. Nothing here is sent anywhere; the choices are kept in this browser only.
 const guideKey = 'raddito.prompts.v1'
-const guide = { start: 'figma', kind: 'kit', brief: '', site: '', done: [] }
+const guide = { start: 'figma', kind: 'kit', app: 'claude', brief: '', site: '', done: [] }
 
-const talk = 'Talk to me in simple Bangla and keep technical words in English.'
+const talk = `If you can work in my project folder, read PROGRESS.md there first. After each finished part, update it: done, next, decisions, site address, open problems. Never write a password in it.
+Talk to me in simple Bangla and keep technical words in English.`
 const builder =
   'The site will be built with free Elementor (classic containers and widgets, no V4 elements), Hello Elementor, Jeg Elementor Kit and MetForm.'
 
@@ -15,10 +16,10 @@ const product = () =>
 const quoted = (label) => (guide.brief.trim() ? '\n\n' + label + '\n"""\n' + guide.brief.trim() + '\n"""' : '')
 const designName = () =>
   ({
-    figma: 'the approved Figma design (I attach it or send the link)',
-    html: 'the approved HTML design (I attach the file)',
-    niche: 'the approved design from our design step (I attach the file)',
-    own: 'the approved design from our design step (I attach the file)',
+    figma: 'the approved Figma design (in the project files, or I send it with this message)',
+    html: 'the approved HTML design (in the project files, or I send it with this message)',
+    niche: 'the approved design from our design step (in the project files, or I send it with this message)',
+    own: 'the approved design from our design step (in the project files, or I send it with this message)',
   })[guide.start]
 const connection = () =>
   guide.site.trim()
@@ -106,15 +107,133 @@ ${builder}
 ${talk}`,
 }
 
-// who: what the user does, in simple Bangla. prompt: what the user copies. go: a button to the compressor.
+// Where to start in each AI app. Button names checked in December 2026.
+const apps = {
+  claude: {
+    name: 'Claude Desktop',
+    steps: [
+      'Claude Desktop খুলে <b>Cowork</b>-এ যান। এর জন্য paid plan লাগে।',
+      'বাম পাশে <b>Projects</b>, তারপর <b>+</b> চাপুন।',
+      '<b>Use an existing folder</b> বেছে website-এর folder-টা দেখিয়ে দিন। নামও website-এর নামে দিন।',
+      'নিচের <b>Project instructions</b> copy করে instructions-এর ঘরে বসান, তারপর <b>Create</b> চাপুন।',
+      '<b>Project coordinator</b> switch দেখলে বন্ধ রাখুন, তাহলে প্রতিটা chat আপনি নিজে খুলবেন।',
+      'এরপর বাম পাশ থেকে project-টা বেছে নতুন chat শুরু করুন। Claude folder-এর সব file নিজে দেখতে পাবে।',
+      'Paid plan না থাকলে সাধারণ chat-এর <b>Projects → New project</b>-এ design upload করে কাজ করুন।',
+    ],
+  },
+  chatgpt: {
+    name: 'ChatGPT',
+    steps: [
+      'বাম পাশে <b>Projects → New project</b> চাপুন, website-এর নাম দিন।',
+      'নিচের <b>Project instructions</b> project-এর instructions-এর ঘরে বসান।',
+      'Project-এর ভেতরে design file যোগ করুন। Free plan-এ এক project-এ মাত্র ৫টা file রাখা যায়।',
+      'এই project-এর ভেতরের message box-এ লিখলেই নতুন chat শুরু হবে।',
+      'Web-এর ChatGPT কম্পিউটারের folder দেখতে পায় না, তাই file upload করতে হবে।',
+    ],
+  },
+  opencode: {
+    name: 'OpenCode',
+    steps: [
+      'OpenCode-এ folder-টাই project। আলাদা কিছু বানাতে হয় না।',
+      'Windows-এ folder-টা খুলে উপরের address bar-এ <b>cmd</b> লিখে Enter চাপুন, তারপর <b>opencode</b> লিখে Enter চাপুন।',
+      'নিচের <b>Project instructions</b> একটা file-এ বসিয়ে <b>AGENTS.md</b> নামে folder-এ রাখুন। OpenCode নিজে পড়ে নেবে।',
+      'নতুন chat: <b>/new</b>। আগের chat খুঁজতে: <b>/sessions</b>।',
+      'Folder-এর কোনো file দেখাতে <b>@</b> লিখে file-টা বেছে নিন।',
+    ],
+  },
+}
+const folderTree = `thornfield/
+  design/       Figma, HTML, screenshots
+  images/       compressed images
+  notes/        client messages, image licenses
+  PROGRESS.md   the AI makes this and keeps it up to date`
+
+// Standing rules for the project in the AI app, so that every new chat begins in the same way.
+const projectInstructions =
+  () => `This project is one Elementor website or template kit. Its folder has design, images and notes.
+
+- At the start of each chat, read PROGRESS.md. If it does not exist, make it.
+- After each finished part, update PROGRESS.md: done, next, decisions, site address, open problems. Keep it short, so that another AI app can continue from it.
+- Never write a password or a key in any file or chat.
+- After the site is connected, use Raddito Flow. Call project_steps to see where the project stands. If it does not match PROGRESS.md, the site is right.
+- Follow the approved design exactly. Ask me when something is unclear.
+- ${builder}
+- Talk to me in simple Bangla and keep technical words in English.`
+
+function placeGuide() {
+  const box = node('div', 'place')
+  const line = (html) => {
+    const p = node('p', '')
+    p.lang = 'bn'
+    p.innerHTML = html // fixed text from this file
+    return p
+  }
+  const heading = (text) => node('h3', '', text)
+  const list = node('ol', '')
+  list.lang = 'bn'
+  const tabs = node('div', 'segments')
+  const show = () => {
+    list.replaceChildren(
+      ...apps[guide.app].steps.map((html) => {
+        const item = node('li', '')
+        item.innerHTML = html // fixed text from this file
+        return item
+      }),
+    )
+    for (const tab of tabs.children) {
+      const on = tab.dataset.app === guide.app
+      tab.classList.toggle('active', on)
+      tab.setAttribute('aria-pressed', on)
+    }
+  }
+  for (const key of Object.keys(apps)) {
+    const tab = button('', '', apps[key].name, () => {
+      guide.app = key
+      saveGuide()
+      show()
+    })
+    tab.dataset.app = key
+    tabs.append(tab)
+  }
+  show()
+  box.append(
+    line(
+      '<b>একটা website = একটা folder + একটা AI project।</b> পুরোনো chat-এ শুরু করবেন না। আগের কাজের কথা মিশে AI ভুল করে।',
+    ),
+    heading('1. Folder on your computer'),
+    line('Website-এর নামে একটা folder বানান। ভেতরে তিনটা folder রাখুন:'),
+    node('pre', 'tree', folderTree),
+    heading('2. Project in your AI app'),
+    tabs,
+    list,
+    node('h3', '', 'Project instructions'),
+    promptBox(projectInstructions, 'Copy instructions'),
+    heading('3. When to open a new chat'),
+    line('প্রতিটা ধাপের উপরে লেখা আছে: <b>New chat</b> নাকি <b>Same chat</b>। নতুন chat সব সময় এই project-এর ভেতরে খুলুন।'),
+    line(
+      'নতুন chat-এ আগের কাজ হারায় না। কোন ধাপ শেষ, Raddito Flow তা site-এই লিখে রাখে, আর AI সেখান থেকে পড়ে নেয়। বাকি কথা থাকে folder-এর <b>PROGRESS.md</b> file-এ।',
+    ),
+    line(
+      '<b>PROGRESS.md</b> থাকায় OpenCode-এর মতো অন্য app-ও একই folder থেকে কাজ এগিয়ে নিতে পারে। একসাথে দুটো app চালাবেন না।',
+    ),
+  )
+  return box
+}
+
+// chat: whether the step starts in a new chat or goes on in the same one. who: what the user does, in simple Bangla. prompt: what the user copies. go: a button to the compressor.
 const guideSteps = [
   {
+    id: 'place',
+    title: () => 'Make a place for the project',
+    guide: placeGuide,
+  },
+  {
     id: 'plan',
+    chat: 'new',
     title: () => (isDesigned() ? 'Review the design' : 'Plan the project'),
     who: () =>
       isDesigned()
         ? [
-            'একটা নতুন AI chat খুলুন।',
             guide.start === 'figma'
               ? 'Prompt-টা দিন, সাথে Figma link, <b>.fig</b> ফাইল বা screenshot দিন।'
               : 'Prompt-টা দিন, সাথে client-এর HTML ফাইল বা ZIP দিন।',
@@ -122,19 +241,20 @@ const guideSteps = [
           ]
         : [
             '<b>Your project</b>-এর ঘরে niche বা যা জানেন লিখুন। Prompt-এ নিজে বসে যাবে।',
-            'একটা নতুন AI chat খুলে prompt-টা দিন।',
+            'Prompt-টা দিন।',
             'Plan পছন্দ হলে "approved" লিখুন, না হলে কী বদলাবে বলুন।',
           ],
     prompt: () => firstPrompts[guide.start](),
   },
   {
     id: 'design',
+    chat: 'same',
     title: () => 'Make the design',
     show: () => !isDesigned(),
     who: () => [
-      'একই chat-এ prompt-টা দিন।',
+      'Prompt-টা দিন।',
       'আগে Home page দেখুন। পছন্দ হওয়ার পর বাকি page করতে বলুন।',
-      'শেষ HTML ফাইলটা নিজের কম্পিউটারে রাখুন। পরের সব chat-এ এটাই design।',
+      'শেষ HTML ফাইলটা project-এর <b>design</b> folder-এ রাখুন, আর AI project-এর file-এও দিন। পরের সব chat-এ এটাই design।',
     ],
     prompt: () => `The plan is approved. Now make the design as one HTML file that I can open in a browser.
 
@@ -151,9 +271,10 @@ ${talk}`,
   },
   {
     id: 'install',
+    chat: 'same',
     title: () => 'Install WordPress',
     who: () => [
-      'একই chat-এ prompt-টা দিন, সাথে installer-এর screenshot দিন। Password থাকলে ঢেকে দিন।',
+      'Prompt-টা দিন, সাথে installer-এর screenshot দিন। Password থাকলে ঢেকে দিন।',
       'AI-এর দেওয়া মানগুলো copy করে installer-এ বসান।',
       '<b>আসল password chat-এ লিখবেন না।</b> Installer-এর generator বা password manager থেকে নিন। AI-এর password শুধু উদাহরণ।',
     ],
@@ -188,6 +309,7 @@ ${talk}`,
   },
   {
     id: 'setup',
+    chat: 'new',
     title: () => 'Check the site and finish the setup',
     who: () => [
       'AI app-এ connector চালু আছে কি না দেখুন, তারপর prompt আর design দিন।',
@@ -206,12 +328,13 @@ Show me the list before you change anything. Do not guess a value; ask me. Give 
   },
   {
     id: 'images',
+    chat: 'same',
     title: () => 'Prepare the images',
     go: true,
     who: () => [
       'Prompt দিন। AI বলবে কোন ছবি লাগবে, কী নামে আর কত বড়।',
       'ছবিগুলো <b>Compressor</b>-এ দিন: বড় ছবিতে Hero, ছোট ছবিতে Card, logo-তে Logo preset।',
-      'Compress করা ছবি chat-এ দিন, বা WordPress Media Library-তে upload করুন।',
+      'Compress করা ছবি <b>images</b> folder-এ রাখুন, তারপর chat-এ দিন বা WordPress Media Library-তে upload করুন।',
       isKit()
         ? 'Kit-এর প্রতিটা ছবির license আর source link লিখে রাখুন। শেষে লাগবে।'
         : isOwn()
@@ -225,6 +348,7 @@ Look in the Media Library first and mark what is already there. When I give you 
   },
   {
     id: 'shell',
+    chat: 'new',
     title: () => 'Header and footer',
     who: () => [
       'AI আগে জিজ্ঞেস করবে: সে বানাবে, নাকি আপনি বানাবেন আর সে guide করবে। যেটা চান বলুন।',
@@ -239,6 +363,7 @@ After each one run check_design, fix what it finds, and let me look at it before
   },
   {
     id: 'home',
+    chat: 'new',
     title: () => 'Home page',
     who: () => [
       'AI একটা একটা section করবে। প্রতিটা দেখে "ok" বলুন, না হলে কী ভুল তা লিখুন।',
@@ -254,10 +379,11 @@ At the end run check_design and fix what it finds.`),
   },
   {
     id: 'inner',
+    chat: 'new',
     title: () => 'Inner pages',
     who: () => [
       'একবারে একটা page করুন। একটা শেষ হলে "next page" লিখুন।',
-      'Chat অনেক লম্বা হলে নিচের <b>Continue in a new chat</b> prompt দিয়ে নতুন chat-এ যান।',
+      '২-৩টা page পরপর নতুন chat নিন, আর নিচের <b>Continue in a new chat</b> prompt-টা দিন।',
     ],
     prompt: () =>
       onSite(`Continue with project_steps. Now the inner pages, one page at a time.
@@ -268,6 +394,7 @@ Run check_design after each page, let me look at it, then go to the next.`),
   },
   {
     id: 'check',
+    chat: 'new',
     title: () => 'Final check',
     who: () => [
       'AI যা ঠিক করতে পারে করবে।',
@@ -286,6 +413,7 @@ Do not say that something works if you did not test it. At the end tell me clear
   },
   {
     id: 'export',
+    chat: 'new',
     title: () => 'Envato export',
     show: isKit,
     who: () => [
@@ -308,6 +436,7 @@ Check the current Envato rules on their own help pages before you state one. Tel
   },
   {
     id: 'deliver',
+    chat: 'same',
     title: () => (isKit() ? 'ThemeForest listing' : isOwn() ? 'Launch the website' : 'Hand over to the client'),
     who: () =>
       isKit()
@@ -360,7 +489,7 @@ const anytimePrompts = [
     note: 'Chat লম্বা হলে বা পরের দিন শুরু করলে। Design-টা আবার দিন।',
     prompt: () =>
       onSite(
-        'We already started this project. Call project_steps, look at what is on the site, and tell me in a few lines what is finished and what comes next. Do not start again and do not change finished parts. Then go on from there.',
+        'We already started this project. Read PROGRESS.md if you can open my project folder. Then call project_steps, look at what is on the site, and tell me in a few lines what is finished and what comes next. Do not start again and do not change finished parts. Then go on from there.',
       ),
   },
   {
@@ -395,13 +524,13 @@ function saveGuide() {
   } catch {}
 }
 
-function promptBox(prompt) {
+function promptBox(prompt, label = 'Copy prompt') {
   const box = node('div', 'promptBox')
   const text = node('pre', '')
   text.tabIndex = 0
   text.setAttribute('aria-label', 'Prompt text')
   const fill = () => (text.textContent = prompt())
-  const label = 'Copy prompt'
+
   const copy = button('btn solid', 'copy', label, async () => {
     try {
       await navigator.clipboard.writeText(prompt())
@@ -430,14 +559,25 @@ function stepCard(step, index, current) {
   if (done) head.append(node('span', 'stepState', 'Done'))
   else if (step.id === current) head.append(node('span', 'stepState now', 'Now'))
   const body = node('div', 'stepBody')
+  if (step.chat) {
+    const isNew = step.chat === 'new'
+    const text = isNew ? 'এই project-এর ভেতরে নতুন chat খুলুন।' : 'আগের ধাপের chat-এই থাকুন।'
+    const where = node('p', 'where' + (isNew ? ' new' : ''))
+    const note = node('span', '', text)
+    note.lang = 'bn'
+    where.append(icon('message'), node('b', '', isNew ? 'New chat' : 'Same chat'), note)
+    body.append(where)
+  }
+  if (step.guide) body.append(step.guide())
   const list = node('ol', '')
   list.lang = 'bn'
-  for (const line of step.who()) {
+  for (const line of step.who?.() || []) {
     const item = node('li', '')
     item.innerHTML = line // fixed text from this file, never something that was typed in
     list.append(item)
   }
-  body.append(list)
+  if (list.children.length) body.append(list)
+
   if (step.prompt) body.append(promptBox(step.prompt))
   const row = node('div', 'stepActions')
   if (step.go) row.append(button('btn', 'image', 'Open Compressor', () => showPage('compressor')))
@@ -530,6 +670,7 @@ try {
   const saved = JSON.parse(localStorage.getItem(guideKey)) || {}
   if (firstPrompts[saved.start]) guide.start = saved.start
   if (['kit', 'client'].includes(saved.kind)) guide.kind = saved.kind
+  if (apps[saved.app]) guide.app = saved.app
   if (typeof saved.brief === 'string') guide.brief = saved.brief
   if (typeof saved.site === 'string') guide.site = saved.site
   if (Array.isArray(saved.done)) guide.done = saved.done.filter((x) => guideSteps.some((s) => s.id === x))
