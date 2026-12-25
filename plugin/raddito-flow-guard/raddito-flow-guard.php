@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.8.1
+ * Version: 2.8.2
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -39,6 +39,8 @@ final class Raddito_Flow_Media_Guard_15 {
     const NOT_UNIT = '(?![0-9a-z_%]|\.[0-9])';
     // Statistics and bookkeeping of Elementor. They count widgets and never use an image.
     const COUNTERS = '/^_?elementor_(?:controls_usage|page_assets|global_class_usage_indexed(?:_preview)?|data_last_editor|migrations_state_[a-z0-9]+|log)$/D';
+    // Freemius, the licence service inside many plugins such as Jeg Kit, keeps its own plugin, plan and account numbers here.
+    const LICENCES = '/^fs_(?:api_cache|accounts|active_plugins|options|gdpr|debug_mode)$/D';
 
     public static function unmarked($id) {
         if (get_post_type($id)==='attachment') delete_post_meta($id,self::MARK);
@@ -245,7 +247,7 @@ final class Raddito_Flow_Media_Guard_15 {
         $this->walk($wpdb->options,'option_id','option_name,option_value',function($r){
             $key=$r['option_name'];
             // The list of changes by AI names images, but does not use them.
-            if($key==='rf_ai_log'||preg_match(self::COUNTERS,$key))return;
+            if($key==='rf_ai_log'||preg_match(self::COUNTERS,$key)||preg_match(self::LICENCES,$key))return;
             if(preg_match('/^(_site_)?_?transient_|^(_site_transient_|close_comments_days_old$|thread_comments_depth$|cron$|rewrite_rules$|posts_per_page$|posts_per_rss$|start_of_week$|gmt_offset$|comment_max_links$|initial_db_version$|db_version$|users_can_register$|blog_public$|comments_per_page$|thumbnail_size_|medium_size_|large_size_)/',$key)) return;
             if(preg_match('/(?:envato|elementor|template_kit|favicon|site_icon|logo)/i',$key))$this->inspect($key,'Site or kit identifier');
             $this->inspect($r['option_value'],'Site setting '.$key,$key);
