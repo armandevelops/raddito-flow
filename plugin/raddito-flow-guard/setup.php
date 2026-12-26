@@ -18,6 +18,8 @@ final class Raddito_Flow_Setup {
     );
     // What a new WordPress brings along. Both can be installed again from WordPress.org.
     const BUNDLED = array('akismet/akismet.php','hello.php','hello-dolly/hello.php');
+    // Only needed while an import file is read. No other plugin can be deleted when it is active.
+    const IMPORTER = 'wordpress-importer/wordpress-importer.php';
     // Elementor's own starting values. A site that still has them has not been styled.
     const FACTORY = array('primary'=>'#6EC1E4','secondary'=>'#54595F','text'=>'#7A7A7A','accent'=>'#61CE70');
     const COLORS = array('primary'=>'Primary','secondary'=>'Secondary','text'=>'Text','accent'=>'Accent');
@@ -189,6 +191,8 @@ final class Raddito_Flow_Setup {
         $installed=get_plugins();
         $bundled=self::bundled($installed,$direct);
         if($bundled)$list[]=$bundled;
+        $importer=self::importer($installed,$direct);
+        if($importer)$list[]=$importer;
         foreach(self::PLUGINS as $slug=>$p){
             $there=isset($installed[$p[0]]);
             // A site whose header or footer was made with Jeg Kit does not need a second plugin for them.
@@ -313,6 +317,21 @@ final class Raddito_Flow_Setup {
                 wp_clean_plugins_cache(false);
                 if(is_wp_error($done))self::stop(wp_strip_all_tags($done->get_error_message()),503);
                 if(!$done)self::stop('WordPress could not delete them.',503);
+            }));
+    }
+    // WordPress Importer, only when somebody asks for it. Without the plugin there is no line for it.
+    private static function importer($installed,$direct) {
+        if(is_multisite()||!isset($installed[self::IMPORTER]))return null;
+        return self::change('importer','Theme and plugins','WordPress Importer',is_plugin_active(self::IMPORTER)?'Active':'Installed, not active','Deleted',array(
+            'tick'=>false,'blocked'=>!current_user_can('delete_plugins')||!current_user_can('deactivate_plugin',self::IMPORTER)?'Deleting plugins is switched off on this site or for your login.':($direct?'':'This hosting asks for an FTP login. Delete it in Plugins.'),
+            'note'=>'It is switched off and deleted, not moved to Trash. Everything it imported stays. Wait until a running import is finished. You can install it again from Tools → Import.','run'=>static function(){
+                foreach(array('file','plugin') as $part)require_once ABSPATH.'wp-admin/includes/'.$part.'.php';
+                deactivate_plugins(self::IMPORTER);
+                if(is_plugin_active(self::IMPORTER))self::stop('WordPress could not switch it off.',503);
+                $done=delete_plugins(array(self::IMPORTER));
+                wp_clean_plugins_cache(false);
+                if(is_wp_error($done))self::stop(wp_strip_all_tags($done->get_error_message()),503);
+                if(!$done)self::stop('WordPress could not delete it.',503);
             }));
     }
     // One active theme and one backup: the newest default theme of WordPress. WordPress falls back to it when the active one breaks.
@@ -1146,7 +1165,7 @@ final class Raddito_Flow_Setup {
         foreach(self::site(array()) as $c){
             if($c['group']==='Starter content'){$fresh['site'][]=$c['label'];continue;}
             // Search engines are a choice on a site that is already public, and the usual settings are only a suggestion.
-            $add($c['group'],$c['label'],$c['state']==='done'?true:($c['id']==='search'||(strpos($c['id'],'wp-')===0&&empty($c['tick']))?null:false),$c['id']==='search'?'Search engines may index this site. Fine for a live site.':'Now: '.$c['now'].($c['state']==='blocked'?'. '.$c['note']:''));
+            $add($c['group'],$c['label'],$c['state']==='done'?true:(in_array($c['id'],array('search','importer'),true)||(strpos($c['id'],'wp-')===0&&empty($c['tick']))?null:false),$c['id']==='search'?'Search engines may index this site. Fine for a live site.':'Now: '.$c['now'].($c['state']==='blocked'?'. '.$c['note']:''));
         }
         $add('WordPress settings','Starter content removed',!$fresh['site'],'Still there: '.implode(', ',$fresh['site']).'.');
         $zone=(string)get_option('timezone_string');
