@@ -1,15 +1,21 @@
 // The Prompts screen: the way of a project from the first message to the end, with a prompt to copy at each step.
 // The texts are plain templates. Nothing here is sent anywhere; the choices are kept in this browser only.
 const guideKey = 'raddito.prompts.v1'
-const guide = { start: 'figma', kind: 'kit', app: 'claude', brief: '', site: '', done: [] }
+const guide = { start: 'figma', kind: 'kit', app: 'code', brief: '', site: '', starter: '', sites: '', done: [] }
 
 const talk = `If you can work in my project folder, read PROGRESS.md there first. After each finished part, update it: done, next, decisions, site address, open problems. Never write a password in it.
 Talk to me in simple Bangla and keep technical words in English.`
 const builder =
-  'The site will be built with free Elementor (classic containers and widgets, no V4 elements), Hello Elementor, ElementsKit Lite for the header, footer and menu, Jeg Elementor Kit for other widgets, and MetForm.'
+  'The site will be built with free Elementor (classic containers and widgets, no V4 elements), Hello Elementor, ElementsKit Lite for the header, footer and menu, Jeg Elementor Kit for widgets everywhere except the header, and MetForm for forms.'
 
 const spacing =
   'Normal sections have the same content width and the same container padding on every page, for desktop, tablet and phone. Take the values from the finished home page and write them in PROGRESS.md. Header, hero, footer and full-width sections may differ at the top and bottom, but their left and right edges line up with the rest.'
+const fontRule =
+  'Use clamp() only for font sizes: display text, H1 to H4 and large body text. H5, H6 and normal body text get clamp() only if the design has another size on the phone, otherwise a fixed rem. Button, menu, label and small text are always a fixed rem. Padding, margin and gaps are plain rem, with their own values for desktop, tablet and phone.'
+const threeChoices =
+  '(1) you build it from the design, (2) you build it with the layout of a JSON file that I name, or (3) I build it and you guide me. Say which one you recommend, and wait for my answer.'
+const compare =
+  'Before you say that it is finished, take screenshots of the live page on desktop, tablet and phone, compare them with the design section by section and fix the differences. If you cannot take screenshots, ask me for them. Then show me what still differs and why.'
 const jsonRule =
   'Take only the layout from the JSON. Colors, fonts, buttons and spacing come from my site, and the text and images from my design. If the site already has a finished section with this layout, copy that one, otherwise build this layout. Rebuild V4 elements with classic widgets, and menus with ElementsKit.'
 
@@ -35,9 +41,9 @@ const onSite = (text) => connection() + '\nThe design is ' + designName() + '.\n
 
 const firstPrompts = {
   figma: () =>
-    'This is the Figma design for ' +
+    'This is a new project: ' +
     product() +
-    '. Review all of it before we start.' +
+    '. The Figma design is in the design folder, or I send it with this message. Review all of it before we start.' +
     quoted('More about the project:') +
     `
 
@@ -53,9 +59,9 @@ ${builder}
 
 ${talk}`,
   html: () =>
-    'This is the HTML design for ' +
+    'This is a new project: ' +
     product() +
-    '. Review all of it, with its CSS, before we start.' +
+    '. The HTML design is in the design folder, or I send it with this message. Review all of it, with its CSS, before we start.' +
     quoted('More about the project:') +
     `
 
@@ -111,10 +117,40 @@ ${builder}
 ${talk}`,
 }
 
-// Where to start in each AI app. Button names checked in December 2026.
+// Where to start in each AI app, and how it is connected to a site. Button names checked in December 2026.
+const allowAccess = 'Browser-এ site খুললে <b>View and edit</b> বেছে <b>Allow</b> চাপুন।'
 const apps = {
+  code: {
+    name: 'Claude Code',
+    steps: [
+      'Claude Desktop খুলে উপরে <b>Code</b> tab-এ যান। এর জন্য paid plan লাগে।',
+      'নতুন session নিন। Message box-এর নিচে <b>Local</b> বাছুন।',
+      'পাশের folder বোতাম থেকে <b>Open folder…</b> চেপে website-এর folder-টা দিন।',
+      'Folder-এর <b>CLAUDE.md</b> আর <b>AGENTS.md</b> Claude নিজে পড়ে নেবে। আর কিছু বসাতে হবে না।',
+    ],
+  },
+  opencode: {
+    name: 'OpenCode',
+    steps: [
+      'OpenCode app-এ website-এর folder-টা খুলে নতুন session নিন।',
+      'Terminal-এ চালালে: folder-টা খুলে উপরের address bar-এ <b>cmd</b> লিখে Enter চাপুন, তারপর <b>opencode</b> লিখে Enter চাপুন।',
+      'Folder-এর <b>AGENTS.md</b> OpenCode নিজে পড়ে নেবে। আর কিছু বসাতে হবে না।',
+      'Terminal-এ নতুন chat: <b>/new</b>। আগের chat খুঁজতে: <b>/sessions</b>।',
+    ],
+    connect: [
+      'WordPress-এর <b>AI connection</b> পাতায় <b>OpenCode</b> tab খুলুন। দুটো command এই site-এর নাম আর address সহ তৈরি আছে।',
+      'Windows-এর Start menu থেকে <b>PowerShell</b> খুলুন।',
+      'প্রথম command copy করে PowerShell-এ paste করে Enter দিন। OpenCode 2 হলে শেষে একটা space দিয়ে <b>--global</b> লিখুন, তাহলে সব folder-এ চলবে।',
+      'দ্বিতীয় command-ও একইভাবে দিন। ' + allowAccess,
+      '<b>opencode mcp list</b> লিখে Enter দিন। Site-টা connected দেখালে ঠিক আছে।',
+      'OpenCode বন্ধ করে আবার খুলুন, website-এর folder-এ <b>নতুন session</b> নিন। পুরোনো session নতুন connection চেনে না।',
+    ],
+    commands: `opencode mcp add <name> --url <address>
+opencode mcp auth <name>
+opencode mcp list`,
+  },
   claude: {
-    name: 'Claude Desktop',
+    name: 'Cowork',
     steps: [
       'Claude Desktop খুলে <b>Cowork</b>-এ যান। এর জন্য paid plan লাগে।',
       'বাম পাশে <b>Projects</b>, তারপর <b>+</b> চাপুন।',
@@ -122,7 +158,6 @@ const apps = {
       'নিচের <b>Project instructions</b> copy করে instructions-এর ঘরে বসান, তারপর <b>Create</b> চাপুন।',
       '<b>Project coordinator</b> switch দেখলে বন্ধ রাখুন, তাহলে প্রতিটা chat আপনি নিজে খুলবেন।',
       'এরপর বাম পাশ থেকে project-টা বেছে নতুন chat শুরু করুন। Claude folder-এর সব file নিজে দেখতে পাবে।',
-      'Paid plan না থাকলে সাধারণ chat-এর <b>Projects → New project</b>-এ design upload করে কাজ করুন।',
     ],
   },
   chatgpt: {
@@ -134,108 +169,192 @@ const apps = {
       'এই project-এর ভেতরের message box-এ লিখলেই নতুন chat শুরু হবে।',
       'Web-এর ChatGPT কম্পিউটারের folder দেখতে পায় না, তাই file upload করতে হবে।',
     ],
-  },
-  opencode: {
-    name: 'OpenCode',
-    steps: [
-      'OpenCode-এ folder-টাই project। আলাদা কিছু বানাতে হয় না।',
-      'Windows-এ folder-টা খুলে উপরের address bar-এ <b>cmd</b> লিখে Enter চাপুন, তারপর <b>opencode</b> লিখে Enter চাপুন।',
-      'Folder-এর <b>AGENTS.md</b> file-টা OpenCode নিজে পড়ে নেবে।',
-      'নতুন chat: <b>/new</b>। আগের chat খুঁজতে: <b>/sessions</b>।',
-      'Folder-এর কোনো file দেখাতে <b>@</b> লিখে file-টা বেছে নিন।',
+    connect: [
+      'WordPress-এর <b>AI connection</b> পাতায় <b>ChatGPT</b> tab খুলে সেখানকার ধাপগুলো করুন।',
+      allowAccess,
+      'Project-এর ভেতরে নতুন chat নিন।',
     ],
   },
 }
+apps.code.connect = apps.claude.connect = [
+  'WordPress-এর <b>AI connection</b> পাতায় <b>Claude Desktop</b> tab থেকে site-এর address copy করুন।',
+  'Claude-এ <b>Customize → Connectors → Add custom connector</b> খুলে address-টা paste করে <b>Add</b> চাপুন। OAuth client চাইলে <b>Register automatically</b> বাছুন।',
+  '<b>Connect</b> চাপুন। ' + allowAccess,
+  'Website-এর folder-এ নতুন chat নিন। Connector বন্ধ থাকলে <b>+ → Connectors</b> থেকে চালু করুন।',
+]
 const folderTree = `thornfield/
   design/       Figma, HTML, screenshots
-  images/       compressed images
+  images/       full-size photos
   json/         Elementor layouts you like
-    header/  hero/  section/  footer/
+    header/  hero/  section/  footer/  form/
   notes/        client messages, texts
   rules/        your own rule files, if you have any
-  CLAUDE.md     project instructions for Claude
-  AGENTS.md     the same text for OpenCode
+  AGENTS.md     the project instructions below
+  CLAUDE.md     one line: @AGENTS.md
   PROGRESS.md   the AI makes this and keeps it up to date`
 
 // Standing rules for the project in the AI app, so that every new chat begins in the same way.
 const projectInstructions =
   () => `This project is one Elementor website or template kit. Its folder has design, images, json (Elementor layouts by type) and notes.
-If there is a rules folder, open only the file for the current step. These instructions win where the two differ.
+If the folder has an AGENTS.md, read it first. It wins where it differs from these instructions. If there is a rules folder, open only the file for the current step.
 
-- At the start of each chat, read PROGRESS.md. If it does not exist, make it.
+- At the start of each chat, read PROGRESS.md. If it does not exist, make it. If there is a LESSONS.md, read it before the setup and before the first part you build.
 - After each finished part, update PROGRESS.md: done, next, decisions, site address, open problems. Keep it short, so that another AI app can continue from it.
 - Never write a password or a key in any file or chat.
-- After the site is connected, use Raddito Flow. Call project_steps to see where the project stands. If it does not match PROGRESS.md, the site is right.
-- Follow the approved design exactly. Ask me when something is unclear.
+- After the site is connected, use Raddito Flow. Call project_steps to see where the project stands. If it does not match PROGRESS.md, the site is right. If you have no Raddito Flow tools for this website, or they belong to another website, stop and tell me.
+- Follow the approved design exactly. Never guess a value: ask me only for the one that is missing, and go on with the rest.
 - ${builder}
-- Work in this order: header, footer, home page, inner pages. Before each one, ask me: should you build it, or guide me while I build it?
-- Set every font size with clamp(), so that it fits desktop, tablet and phone.
+- Finish the setup and check it before the first section is built. Then work in this order: header, footer, home page, inner pages.
+- Before each of these parts, ask me to choose: ${threeChoices}
+- Inside a part, go on without stopping after each small step. Ask before you delete or overwrite something that has content.
+- ${compare}
+- ${fontRule}
 - ${spacing}
 - Before you build a section, look for a finished one of the same kind on the site and reuse it.
-- Use a JSON file only when I ask for it. If several files fit, ask me which one. ${jsonRule}
+- When I choose a JSON file: ${jsonRule} If json/INDEX.md exists, read it to find a file, and never load a whole JSON into the chat.
 - I take care of image licenses myself. Do not ask about them or list them.
 - Talk to me in simple Bangla and keep technical words in English.`
 
-function placeGuide() {
-  const box = node('div', 'place')
-  const line = (html) => {
-    const p = node('p', '')
-    p.lang = 'bn'
-    p.innerHTML = html // fixed text from this file
-    return p
-  }
-  const heading = (text) => node('h3', '', text)
-  const list = node('ol', '')
-  list.lang = 'bn'
+// The tabs for the AI apps are on two steps. A choice on one shows on the other as well.
+function appTabs(show) {
+  const box = node('div', 'appTabs')
   const tabs = node('div', 'segments')
-  const show = () => {
-    list.replaceChildren(
-      ...apps[guide.app].steps.map((html) => {
-        const item = node('li', '')
-        item.innerHTML = html // fixed text from this file
-        return item
-      }),
-    )
+  const body = node('div', '')
+  for (const key of Object.keys(apps)) {
+    const tab = button('', '', apps[key].name, () => {
+      guide.app = key
+      saveGuide()
+      all('.appTabs').forEach((n) => n.show())
+    })
+    tab.dataset.app = key
+    tabs.append(tab)
+  }
+  box.show = () => {
     for (const tab of tabs.children) {
       const on = tab.dataset.app === guide.app
       tab.classList.toggle('active', on)
       tab.setAttribute('aria-pressed', on)
     }
+    body.replaceChildren(...show(apps[guide.app]))
   }
-  for (const key of Object.keys(apps)) {
-    const tab = button('', '', apps[key].name, () => {
-      guide.app = key
-      saveGuide()
-      show()
-    })
-    tab.dataset.app = key
-    tabs.append(tab)
+  box.show()
+  box.append(tabs, body)
+  return box
+}
+// The texts are fixed ones from this file, never something that was typed in.
+function bangla(tag, html) {
+  const n = node(tag, '')
+  n.lang = 'bn'
+  n.innerHTML = html
+  return n
+}
+function banglaList(lines) {
+  const list = node('ol', '')
+  list.lang = 'bn'
+  list.append(...lines.map((html) => bangla('li', html)))
+  return list
+}
+// A folder on the user's computer. It is typed in once and stays in this browser, also for the next project.
+function folderField(key, label, example) {
+  const box = node('div', 'folderField')
+  const name = node('label', '', label)
+  const input = node('input', '')
+  name.htmlFor = input.id = 'folder-' + key
+  Object.assign(input, { type: 'text', maxLength: 400, autocomplete: 'off', spellcheck: false, placeholder: example })
+  input.value = guide[key]
+  const copy = button('btn', 'copy', 'Copy', async () => {
+    if (!guide[key]) return input.focus()
+    try {
+      await navigator.clipboard.writeText(guide[key])
+      copy.lastChild.textContent = 'Copied'
+      setTimeout(() => (copy.lastChild.textContent = 'Copy'), 1600)
+    } catch {
+      input.select()
+    }
+  })
+  copy.setAttribute('aria-label', 'Copy: ' + label)
+  input.oninput = () => {
+    guide[key] = input.value.trim().replace(/^"|"$/g, '') // Windows copies a path with quotes
+    saveGuide()
   }
-  show()
-  box.append(
-    line(
-      '<b>একটা website = একটা folder + একটা AI project।</b> পুরোনো chat-এ শুরু করবেন না। আগের কাজের কথা মিশে AI ভুল করে।',
-    ),
-    heading('1. Folder on your computer'),
-    line('Website-এর নামে একটা folder বানান। ভেতরে এগুলো রাখুন:'),
+  const row = node('div', '')
+  row.append(input, copy)
+  box.append(name, row)
+  return box
+}
+
+function placeGuide() {
+  const box = node('div', 'place')
+  const byHand = node('details', 'byHand')
+  byHand.append(
+    node('summary', '', 'No starter folder? Make one by hand'),
+    bangla('p', 'Website-এর নামে একটা folder বানান। ভেতরে এগুলো রাখুন:'),
     node('pre', 'tree', folderTree),
-    line('<b>json</b>: পছন্দের Elementor section-এর JSON file, ধরন অনুযায়ী আলাদা folder-এ। না থাকলে খালি রাখুন।'),
-    line(
-      '<b>CLAUDE.md</b> আর <b>AGENTS.md</b>: নিচের <b>Project instructions</b> copy করে দুটো file-এই বসান। আগের তৈরি starter folder copy করলে এগুলো ভেতরেই আছে।',
+    bangla(
+      'p',
+      'নিচের <b>Project instructions</b> copy করে <b>AGENTS.md</b> file-এ বসান। <b>CLAUDE.md</b>-এ শুধু <b>@AGENTS.md</b> লিখুন। <b>json</b> খালি থাকলেও চলে।',
     ),
-    heading('2. Project in your AI app'),
-    tabs,
-    list,
-    node('h3', '', 'Project instructions'),
+  )
+  const instructions = node('details', 'byHand')
+  instructions.append(
+    node('summary', '', 'Project instructions'),
+    bangla('p', 'Cowork, ChatGPT বা হাতে বানানো folder-এর জন্য। Starter folder-এ নিয়ম আগে থেকেই আছে।'),
     promptBox(projectInstructions, 'Copy instructions'),
-    heading('3. When to open a new chat'),
-    line('প্রতিটা ধাপের উপরে লেখা আছে: <b>New chat</b> নাকি <b>Same chat</b>। নতুন chat সব সময় এই project-এর ভেতরে খুলুন।'),
-    line(
-      'নতুন chat-এ আগের কাজ হারায় না। কোন ধাপ শেষ, Raddito Flow তা site-এই লিখে রাখে, আর AI সেখান থেকে পড়ে নেয়। বাকি কথা থাকে folder-এর <b>PROGRESS.md</b> file-এ।',
+  )
+  box.append(
+    bangla('p', '<b>একটা website = একটা folder।</b> পুরোনো chat-এ শুরু করবেন না। আগের কাজের কথা মিশে AI ভুল করে।'),
+    node('h3', '', '1. Copy the starter folder'),
+    folderField('starter', 'My starter folder', 'D:\\Websites\\Starter\\New-Website'),
+    folderField('sites', 'My websites are in', 'D:\\Websites'),
+    bangla('p', 'এই দুটো ঘর একবার লিখলেই হবে। শুধু এই browser-এ থাকে, পরের project-এও থাকবে।'),
+    banglaList([
+      'File Explorer খুলে উপরের address bar-এ <b>My starter folder</b> paste করে Enter দিন।',
+      'এক ধাপ উপরে গিয়ে (<b>Alt + ↑</b>) পুরো folder-টা copy করুন (<b>Ctrl + C</b>)। মূল folder-এ কিছু বদলাবেন না।',
+      '<b>My websites are in</b> folder-এ গিয়ে paste করুন (<b>Ctrl + V</b>), তারপর নাম বদলে website-এর নাম দিন (<b>F2</b>)।',
+      'নতুন folder-এর ভেতরে <b>design</b>-এ Figma file (<b>.fig</b>) আর screenshot রাখুন।',
+    ]),
+    byHand,
+    node('h3', '', '2. Open the new folder in your AI app'),
+    appTabs((app) => [banglaList(app.steps)]),
+    instructions,
+    node('h3', '', '3. Send the first message'),
+    bangla('p', 'নতুন chat-এ পরের ধাপের prompt-টা দিন। ওটাই প্রথম message।'),
+    node('h3', '', 'When to open a new chat'),
+    bangla(
+      'p',
+      'প্রতিটা ধাপের উপরে লেখা আছে: <b>New chat</b> নাকি <b>Same chat</b>। নতুন chat সব সময় এই website-এর folder বা project-এর ভেতরে খুলুন।',
     ),
-    line(
-      '<b>PROGRESS.md</b> থাকায় OpenCode-এর মতো অন্য app-ও একই folder থেকে কাজ এগিয়ে নিতে পারে। একসাথে দুটো app চালাবেন না।',
+    bangla(
+      'p',
+      'নতুন chat-এ আগের কাজ হারায় না। কোন ধাপ শেষ, Raddito Flow তা site-এই লিখে রাখে। বাকি কথা থাকে folder-এর <b>PROGRESS.md</b> file-এ। তাই অন্য app-ও একই folder থেকে কাজ এগিয়ে নিতে পারে। একসাথে দুটো app চালাবেন না।',
     ),
+  )
+  return box
+}
+function connectGuide() {
+  const box = node('div', 'place')
+  box.append(
+    bangla('p', 'প্রতিটা নতুন site-এ একবার করতে হয়।'),
+    node('h3', '', '1. In WordPress'),
+    banglaList([
+      '<a href="guard/raddito-flow-guard.zip" download>Plugin ZIP download করুন</a>। WordPress-এ <b>Plugins → Add Plugin → Upload Plugin</b> থেকে install আর activate করুন। আগে থেকে থাকলে নতুন version-এ update করুন।',
+      '<b>Raddito Flow → AI connection</b>-এ <b>Turn on</b> চাপুন।',
+    ]),
+    node('h3', '', '2. In your AI app'),
+    appTabs((app) => [
+      banglaList(app.connect),
+      ...(app.commands
+        ? [
+            bangla('p', 'Command-গুলো দেখতে এমন। আসল নাম আর address সহ WordPress-এর ওই পাতা থেকেই copy করুন:'),
+            node('pre', 'tree', app.commands),
+          ]
+        : []),
+    ]),
+    node('h3', '', '3. Finish'),
+    banglaList([
+      'WordPress-এর <b>AI connection</b> পাতায় <b>Always allow</b> চাপুন। তাহলে plugin update-এর পর বারবার অনুমতি চাইবে না।',
+      '<b>Your project</b>-এর ঘরে site-এর ঠিকানা লিখুন। এরপর সব prompt ঠিক site-এ কাজ করবে।',
+    ]),
   )
   return box
 }
@@ -244,7 +363,7 @@ function placeGuide() {
 const guideSteps = [
   {
     id: 'place',
-    title: () => 'Make a place for the project',
+    title: () => 'Start a new website: copy the folder',
     guide: placeGuide,
   },
   {
@@ -317,32 +436,28 @@ ${talk}`,
   {
     id: 'connect',
     title: () => 'Download and connect the Raddito Flow plugin',
-    who: () => [
-      '<a href="guard/raddito-flow-guard.zip" download>Plugin ZIP download করুন</a>। WordPress-এ <b>Plugins → Add Plugin → Upload Plugin</b> থেকে install আর activate করুন।',
-      '<b>Raddito Flow → Site setup → 1 Basics</b> খুলে theme, plugin আর setting বসান। প্রতিটা বদল আগে দেখাবে।',
-      '<b>Raddito Flow → AI connection</b>-এ <b>Turn on</b> চাপুন। আপনার AI app বেছে নিয়ে সেখানকার ধাপগুলো করুন।',
-      'অনুমতি চাইলে <b>View and edit</b> বেছে <b>Allow</b> চাপুন।',
-      '<b>Your project</b>-এর ঘরে site-এর ঠিকানা লিখুন। এরপর সব prompt ঠিক site-এ কাজ করবে।',
-    ],
+    guide: connectGuide,
   },
   {
     id: 'setup',
     chat: 'new',
     title: () => 'Check the site and finish the setup',
     who: () => [
-      'AI app-এ connector চালু আছে কি না দেখুন, তারপর prompt আর design দিন।',
-      'AI রং, font, page আর menu দেখাবে। ঠিক থাকলে অনুমতি দিন।',
+      'Connect করার পরে খোলা নতুন chat-এ prompt-টা দিন।',
+      'AI নিজেই theme, plugin, setting, রং, font, page আর menu বসাবে। শেষে কী ঠিক আছে আর কী বাকি, তা দেখাবে।',
     ],
     prompt: () =>
-      onSite(`Check the whole site with project_steps and tell me what is ready and what is missing.
+      onSite(`The site is connected. Check first that you have the Raddito Flow tools of this website. If not, stop and tell me.
 
-Then finish the basic setup with me:
-1. Global colors and fonts, exactly from the design.
-2. The pages from the design, as empty Elementor pages, and the homepage.
-3. The main menu and the footer menus.
-4. Site title, tagline and site icon.
+If my folder has a LESSONS.md, read it. Then do everything that comes before the design:
+1. Run check_site_setup and apply_site_setup until nothing is left.
+2. Site title, tagline, site icon and logo.
+3. Global colors and fonts exactly from the design, and the styles for body text, headings, links, buttons and form fields.
+4. The pages from the design, as empty Elementor pages, and the homepage.
+5. The main menu and the footer menus.
 
-Show me the list before you change anything. Do not guess a value; ask me. Give me one step at a time, and do not start the header yet.`),
+If my folder has a rules folder, check the site against rule files 02 to 06, one after the other.
+Do not guess a value. Ask me only for what is missing and go on with the rest. At the end tell me what is right, what you fixed and what is still open. Do not start the header before that is finished.`),
   },
   {
     id: 'images',
@@ -351,47 +466,48 @@ Show me the list before you change anything. Do not guess a value; ask me. Give 
     go: true,
     who: () => [
       'Prompt দিন। AI বলবে কোন ছবি লাগবে, কী নামে আর কত বড়।',
-      'ছবিগুলো <b>Compressor</b>-এ দিন: বড় ছবিতে Hero, ছোট ছবিতে Card, logo-তে Logo preset।',
+      'ছবিগুলো <b>Compressor</b>-এ দিন: বড় ছবিতে Hero, ছোট ছবিতে Card। Logo-ও WebP হবে, শুধু site icon PNG।',
       'Compress করা ছবি <b>images</b> folder-এ রাখুন, তারপর chat-এ দিন বা WordPress Media Library-তে upload করুন।',
     ],
     prompt: () =>
-      onSite(`List every image the design needs, in one table: page and section, what it shows, file name in small letters with hyphens, width in pixels, format, and alt text. Leave the alt text empty for pure decoration.
+      onSite(`List every image the design needs, in one table: page and section, what it shows, file name in small letters with hyphens, width in pixels, alt text and a readable title. Leave the alt text empty for pure decoration. Everything is WebP, only the site icon is PNG.
 
-Look in the Media Library first and mark what is already there. When I give you the finished files, upload them with their alt text and check that none is there twice.`),
+Look in the Media Library first and mark what is already there. When I give you the finished files, upload them with their alt text and title and check that none is there twice.`),
   },
   {
     id: 'shell',
     chat: 'new',
     title: () => 'Header and footer',
     who: () => [
-      'AI আগে জিজ্ঞেস করবে: সে বানাবে, নাকি আপনি বানাবেন আর সে guide করবে। যেটা চান বলুন।',
-      'JSON-এর layout চাইলে নিচের <b>Use a JSON section</b> prompt-টা দিন।',
+      'AI আগে জিজ্ঞেস করবে: Figma দেখে বানাবে, JSON-এর layout-এ বানাবে, নাকি আপনি বানাবেন আর সে guide করবে। নম্বর লিখে বলুন।',
       'Computer, tablet আর phone-এ দেখে তারপর publish করতে বলুন।',
     ],
     prompt: () =>
       onSite(`Continue with project_steps. We do the header first and then the footer.
 
-Before each one, ask me: should you build it, or guide me while I build it myself?
-Follow the design exactly: same text, order, sizes and colors. Use the global colors and fonts and the real menus. Make the header, footer and menu with ElementsKit. Set every font size with clamp(). The menu must open and close on a phone.
-After each one run check_design, fix what it finds, and let me look at it before you publish.`),
+Before each one, ask me to choose: ${threeChoices}
+Follow the design exactly: same text, order, sizes and colors. Use the global colors and fonts and the real menus. Make the header, footer and menu with ElementsKit. No Jeg Elementor Kit in the header. The menu must open and close on a phone.
+${fontRule}
+After each one run check_design and fix what it finds. ${compare} Let me look at it before you publish.`),
   },
   {
     id: 'home',
     chat: 'new',
     title: () => 'Home page',
     who: () => [
-      'AI একটা একটা section করবে। প্রতিটা দেখে "ok" বলুন, না হলে কী ভুল তা লিখুন।',
-      'কোনো section JSON-এর layout-এ চাইলে নিচের <b>Use a JSON section</b> prompt-টা দিন।',
+      'AI আগে জিজ্ঞেস করবে কে বানাবে, তারপর পুরো page করে design-এর সাথে মিলিয়ে দেখাবে। কিছু ভুল হলে লিখুন।',
+      'শুধু একটা section JSON-এর layout-এ চাইলে নিচের <b>Use a JSON section</b> prompt-টা দিন।',
       'ভুল বোঝাতে screenshot দিলে কাজ দ্রুত হয়।',
     ],
     prompt: () =>
       onSite(`Continue with project_steps. Now the home page.
 
-Ask me first: should you build it, or guide me while I build it myself?
-Then work section by section, in the order of the design, and show me each one before the next.
-Follow the design exactly. Do not add, leave out or reword anything. Before you build a card, button or heading, look for the same thing on this site and copy it. Use the global colors and fonts. Set every font size with clamp(), and the tablet and phone sizes right away.
+Ask me first to choose: ${threeChoices}
+Then work section by section, in the order of the design, and go on without stopping after each one.
+Follow the design exactly. Do not add, leave out or reword anything. Before you build a card, button or heading, look for the same thing on this site and copy it. Use the global colors and fonts. Set the tablet and phone sizes right away.
+${fontRule}
 Give all normal sections the same content width and container padding, and write the final values for desktop, tablet and phone in PROGRESS.md. If you cannot open my folder, show them to me. Every other page will use them.
-At the end run check_design and fix what it finds.`),
+At the end run check_design and fix what it finds. ${compare}`),
   },
   {
     id: 'inner',
@@ -404,10 +520,10 @@ At the end run check_design and fix what it finds.`),
     prompt: () =>
       onSite(`Continue with project_steps. Now the inner pages, one page at a time.
 
-Tell me which pages are open and start with the first one. Ask me whether you build it or guide me.
+Tell me which pages are open and start with the first one. Before each page, ask me to choose: ${threeChoices}
 Use the sections that are already on the site again: page title area, cards, call to action, forms. Change only the content. Keep the content width and container padding of the home page on every page, for desktop, tablet and phone, so that the left and right edges line up.
 If the design has no picture for a page, show me a short plan of its sections first and wait for my yes.
-Run check_design after each page, let me look at it, then go to the next.`),
+Run check_design after each page. ${compare} Then go to the next.`),
   },
   {
     id: 'check',
@@ -597,14 +713,7 @@ function stepCard(step, index, current) {
     body.append(where)
   }
   if (step.guide) body.append(step.guide())
-  const list = node('ol', '')
-  list.lang = 'bn'
-  for (const line of step.who?.() || []) {
-    const item = node('li', '')
-    item.innerHTML = line // fixed text from this file, never something that was typed in
-    list.append(item)
-  }
-  if (list.children.length) body.append(list)
+  if (step.who) body.append(banglaList(step.who()))
 
   if (step.prompt) body.append(promptBox(step.prompt))
   const row = node('div', 'stepActions')
@@ -670,7 +779,7 @@ for (const key of ['brief', 'site']) {
 }
 $('newProject').onclick = async () => {
   const text =
-    'This clears the ticks, the brief and the site address on this page. Your websites and chats stay as they are.'
+    'This clears the ticks, the brief and the site address on this page. Your folders, websites and chats stay as they are.'
   if (!(await ask('Start a new project?', text, 'Start new'))) return
   Object.assign(guide, { brief: '', site: '', done: [] })
   $('brief').value = $('site').value = ''
@@ -700,7 +809,7 @@ try {
   if (['kit', 'client'].includes(saved.kind)) guide.kind = saved.kind
   if (apps[saved.app]) guide.app = saved.app
   if (typeof saved.brief === 'string') guide.brief = saved.brief
-  if (typeof saved.site === 'string') guide.site = saved.site
+  for (const key of ['site', 'starter', 'sites']) if (typeof saved[key] === 'string') guide[key] = saved[key]
   if (Array.isArray(saved.done)) guide.done = saved.done.filter((x) => guideSteps.some((s) => s.id === x))
 } catch {}
 $('brief').value = guide.brief

@@ -1823,7 +1823,48 @@ textarea + label {
 }
 .place .segments {
   margin: 0 0 12px;
-  max-width: 380px;
+  max-width: 420px;
+}
+.folderField {
+  margin: 0 0 12px;
+}
+.folderField > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 6px;
+}
+.folderField input {
+  flex: 1;
+  min-width: 0;
+}
+.folderField .btn {
+  flex: none;
+}
+.byHand {
+  margin: 14px 0;
+}
+.place ol + p,
+.place ol + .byHand {
+  margin-top: 14px;
+}
+.step .byHand > summary {
+  display: list-item;
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  list-style: revert;
+  cursor: pointer;
+  color: var(--accent);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.byHand > summary:focus-visible {
+  outline: 3px solid #bbb8ff;
+  outline-offset: 2px;
+}
+.step .byHand[open] > summary {
+  border: 0;
+  margin-bottom: 10px;
 }
 .place ol {
   margin-bottom: 0;
