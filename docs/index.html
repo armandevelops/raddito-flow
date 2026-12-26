@@ -181,21 +181,25 @@
         </div>
       </section>
       <section id="prompts" hidden>
-        <div class="intro">
-          <div>
-            <h1>Prompts</h1>
-            <p lang="bn">একবারে একটা ধাপ করুন। <b>Copy prompt</b> চেপে AI-কে দিন, শেষে <b>Done</b> চাপুন।</p>
+        <div class="guideHero">
+          <div lang="bn">
+            <h1>নতুন website, এক এক ধাপে</h1>
+            <p>ধাপটা করুন, prompt copy করে AI-কে দিন, শেষে Done চাপুন।</p>
+            <div class="heroActions">
+              <button class="btn" id="goOn">এখনকার ধাপে যান</button>
+              <button class="btn ghost" id="handover">অন্য app-এ চালিয়ে যান</button>
+            </div>
           </div>
+          <a class="guideVideo" id="guideVideo" target="_blank" rel="noopener noreferrer">
+            <img src="img/guide-video.webp" width="640" height="300" alt="" />
+            <span lang="bn"><i data-i="play"></i><b id="videoLabel"></b></span>
+          </a>
         </div>
-        <a class="guideVideo panel" href="https://youtu.be/VIDEO_ID" target="_blank" rel="noopener noreferrer">
-          <span class="videoPicture"><img src="img/guide-video.webp" width="640" height="300" alt="" /><i data-i="play"></i></span>
-          <span lang="bn"><b>নতুন? আগে video-টা দেখুন</b><span>শুরু থেকে শেষ, ৩ মিনিটে। YouTube-এ খুলবে।</span></span>
-        </a>
         <div class="grid guideGrid">
           <div class="left">
-            <ol id="road" aria-label="The whole way"></ol>
-            <div class="guideProgress">
-              <span id="guideCount" role="status"></span><button id="handover" lang="bn">আগে শুরু করা project? অন্য app-এ চালিয়ে যান</button>
+            <div class="panel way">
+              <ol id="road" aria-label="The whole way"></ol>
+              <span id="guideCount" role="status"></span>
             </div>
             <div id="guideSteps"></div>
             <div id="anytime"><h2>Prompts for any time</h2></div>

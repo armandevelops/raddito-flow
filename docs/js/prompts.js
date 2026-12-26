@@ -1,5 +1,6 @@
 // The Prompts screen: the way of a project from the first message to the end, with a prompt to copy at each step.
 // The texts are plain templates. Nothing here is sent anywhere; the choices are kept in this browser only.
+const videoAddress = '' // the explainer on YouTube; it opens there, because this page loads nothing from other sites
 const guideKey = 'raddito.prompts.v1'
 const guide = { start: 'figma', kind: 'kit', app: 'code', brief: '', site: '', starter: '', sites: '', done: [] }
 
@@ -953,4 +954,8 @@ $('anytime').append(
 )
 renderGuide()
 $('handover').onclick = () => openStep('handover')
+$('goOn').onclick = () => openStep(guideList().find((s) => !guide.done.includes(s.id))?.id || 'deliver')
+// Without an address the picture only says that the video is coming.
+if (videoAddress) $('guideVideo').href = videoAddress
+$('videoLabel').textContent = videoAddress ? 'পুরো কাজটা দেখুন, ৩ মিনিট' : 'Video শিগগির আসছে'
 pageFromAddress()

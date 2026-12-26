@@ -1656,13 +1656,6 @@ textarea + label {
 .guideGrid .left {
   gap: 12px;
 }
-.guideProgress {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 13px;
-  font-weight: 600;
-}
 #guideSteps,
 #anytime {
   display: grid;
@@ -1797,9 +1790,6 @@ textarea + label {
     justify-content: center;
     margin-block: 4px 8px;
   }
-}
-.guideProgress {
-  padding-bottom: 2px;
 }
 
 .place h3 {
@@ -2087,22 +2077,6 @@ textarea + label {
     order: -1;
   }
 }
-#road .shown button {
-  background: white;
-  box-shadow: var(--shadow);
-  outline: 1.5px solid #cbc8fb;
-}
-#handover {
-  margin-left: auto;
-  color: var(--accent);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.6;
-  text-align: right;
-}
-#handover:hover {
-  text-decoration: underline;
-}
 .promptBox .byHand {
   width: 100%;
   margin: 0;
@@ -2118,73 +2092,139 @@ textarea + label {
     order: -1;
   }
 }
-.guideVideo {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  width: fit-content;
-  max-width: 100%;
-  margin-bottom: 20px;
-  padding: 10px 24px 10px 10px;
-  color: inherit;
-  text-decoration: none;
-}
-.guideVideo:hover {
-  border-color: var(--accent);
-}
-.guideVideo:focus-visible {
-  outline: 3px solid #bbb8ff;
-  outline-offset: 2px;
-}
-.videoPicture {
-  position: relative;
-  flex: none;
-  width: 190px;
-}
-.videoPicture img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: 9px;
-}
-.videoPicture i {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  margin: auto;
-  border-radius: 50%;
-  background: white;
-  color: var(--accent);
-}
-.videoPicture svg {
-  width: 16px;
-  height: 16px;
-  fill: currentColor;
-}
-.guideVideo > span:last-child {
-  display: grid;
-  gap: 4px;
-  color: var(--sub);
-  font-size: 14px;
-  line-height: 1.6;
-}
-.guideVideo b {
-  color: var(--ink);
-  font-size: 16px;
-}
-@media (max-width: 480px) {
-  .guideVideo {
-    gap: 12px;
-    padding-right: 12px;
-  }
-  .videoPicture {
-    width: 124px;
-  }
-}
 /* A bookmark to #prompts opens at the top of the page, with the menu in view. */
 #prompts {
   scroll-margin-top: 240px;
+}
+/* The top of the Prompts screen */
+.guideHero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  align-items: center;
+  gap: 32px;
+  margin-bottom: 22px;
+  padding: 22px 22px 22px 34px;
+  border-radius: 20px;
+  background: #1c1a4b;
+  color: white;
+}
+.guideHero h1 {
+  margin-bottom: 8px;
+  font-size: 32px;
+  letter-spacing: -0.6px;
+  line-height: 1.35;
+}
+.guideHero p {
+  color: #c9c7ee;
+  font-size: 15px;
+  line-height: 1.7;
+}
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+.heroActions .btn {
+  border-color: white;
+  color: #2f27b4;
+}
+.heroActions .ghost,
+.heroActions .ghost:not(:disabled):hover {
+  border-color: #5e5ab0;
+  background: none;
+  color: white;
+}
+.heroActions .ghost:not(:disabled):hover {
+  border-color: white;
+}
+.guideHero :focus-visible {
+  outline: 3px solid #a9a4ff;
+  outline-offset: 2px;
+}
+.guideVideo {
+  display: block;
+  overflow: hidden;
+  border-radius: 13px;
+  background: white;
+  color: var(--ink);
+  text-decoration: none;
+}
+.guideVideo img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.guideVideo span {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.guideVideo i {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: white;
+}
+.guideVideo svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+.guideVideo:not([href]) i {
+  background: #a5a9ba;
+}
+.guideVideo[href]:hover b {
+  text-decoration: underline;
+}
+.way {
+  padding: 12px 14px 14px;
+}
+#guideCount {
+  display: block;
+  margin-top: 8px;
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 600;
+  text-align: center;
+}
+#road .shown button,
+#road .shown button:hover {
+  background: var(--light);
+}
+#guideSteps .step[open] {
+  border-color: #cbc8fb;
+  box-shadow: 0 6px 22px #2a23a00f;
+}
+#guideSteps .step:not(.done)[open] .stepNumber {
+  background: var(--accent);
+  color: white;
+}
+#anytime {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+#anytime h2,
+#anytime .step[open],
+#anytime .step:last-child:nth-child(even) {
+  grid-column: 1 / -1;
+}
+@media (max-width: 760px) {
+  .guideHero {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    padding: 22px 18px 18px;
+  }
+  .guideHero h1 {
+    font-size: 26px;
+  }
+  #anytime {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
