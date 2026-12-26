@@ -2228,3 +2228,24 @@ textarea + label {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+#videoBox {
+  width: min(94vw, 1080px, calc((100vh - 130px) * 16 / 9));
+  padding: 14px;
+}
+#videoBox .row {
+  justify-content: space-between;
+  margin-bottom: 12px;
+  padding-left: 6px;
+}
+#videoFrame {
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  background: #0d3b36;
+}
+#videoFrame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

@@ -1,6 +1,6 @@
 // The Prompts screen: the way of a project from the first message to the end, with a prompt to copy at each step.
 // The texts are plain templates. Nothing here is sent anywhere; the choices are kept in this browser only.
-const videoAddress = 'https://youtu.be/Jx0ehqt8nLs' // the explainer on YouTube; it opens there, because this page loads nothing from other sites
+const videoId = 'Jx0ehqt8nLs' // the explainer on YouTube
 const guideKey = 'raddito.prompts.v1'
 const guide = { start: 'figma', kind: 'kit', app: 'code', brief: '', site: '', starter: '', sites: '', done: [] }
 
@@ -956,6 +956,22 @@ renderGuide()
 $('handover').onclick = () => openStep('handover')
 $('goOn').onclick = () => openStep(guideList().find((s) => !guide.done.includes(s.id))?.id || 'deliver')
 // Without an address the picture only says that the video is coming.
-if (videoAddress) $('guideVideo').href = videoAddress
-$('videoLabel').textContent = videoAddress ? 'পুরো কাজটা দেখুন, ৩ মিনিট' : 'Video শিগগির আসছে'
+if (videoId) $('guideVideo').href = 'https://youtu.be/' + videoId
+$('guideVideo').onclick = (e) => {
+  // YouTube plays only inside pages with a web address. From a file on the computer the link opens YouTube.
+  if (!videoId || !location.protocol.startsWith('http') || e.ctrlKey || e.metaKey || e.shiftKey) return
+  e.preventDefault()
+  const player = document.createElement('iframe')
+  player.title = $('videoTitle').textContent
+  player.allow = 'autoplay; fullscreen; encrypted-media; picture-in-picture'
+  player.referrerPolicy = 'strict-origin-when-cross-origin' // YouTube refuses to play without it
+  player.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-presentation')
+  player.src = 'https://www.youtube-nocookie.com/embed/' + videoId + '?autoplay=1&rel=0&playsinline=1'
+  $('videoFrame').replaceChildren(player)
+  $('videoBox').showModal()
+}
+$('videoClose').onclick = () => $('videoBox').close()
+$('videoBox').onclick = (e) => e.target === $('videoBox') && $('videoBox').close()
+$('videoBox').onclose = () => $('videoFrame').replaceChildren() // stops the sound
+$('videoLabel').textContent = videoId ? 'পুরো কাজটা দেখুন, ৩ মিনিট' : 'Video শিগগির আসছে'
 pageFromAddress()

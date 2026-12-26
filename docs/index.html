@@ -3,16 +3,16 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <!-- connect-src 'none': this page cannot send anything to any website. -->
+    <!-- connect-src 'none': this page cannot send anything to any website. frame-src is only for the explainer video, which loads after a click on it. -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
+      content="default-src 'none'; script-src 'self'; worker-src blob:; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'none'; frame-src https://www.youtube-nocookie.com; base-uri 'none'; form-action 'none'"
     />
     <meta name="robots" content="noindex" />
     <title>Raddito Flow</title>
     <link rel="icon" type="image/webp" sizes="100x100" href="img/icon.webp" />
     <link rel="apple-touch-icon" sizes="300x300" href="img/apple-touch-icon.webp" />
-    <link rel="stylesheet" href="css/style.css?v=2.7.1" />
+    <link rel="stylesheet" href="css/style.css?v=2.8.0" />
   </head>
   <body>
     <input type="file" id="picker" multiple accept=".zip,.png,.webp,.jpg,.jpeg" hidden />
@@ -229,7 +229,7 @@
       <footer class="note">
         <div class="compressionNote"><i data-i="lock-keyhole"></i><span>Everything stays on your computer. This page cannot send anything.</span></div>
         <small class="byline">By <a href="https://github.com/armandevelops" target="_blank" rel="noopener noreferrer">Arman Ahmed</a></small>
-        <small class="versionBadge">Version 2.7.1</small>
+        <small class="versionBadge">Version 2.8.0</small>
       </footer>
     </main>
     <aside class="progress" id="progress" hidden>
@@ -287,6 +287,13 @@
         </div>
       </div>
     </dialog>
+    <dialog id="videoBox" aria-labelledby="videoTitle">
+      <div class="row">
+        <h2 id="videoTitle" lang="bn">নতুন website, প্রথম থেকে শেষ</h2>
+        <button class="icon" aria-label="Close" id="videoClose"><i data-i="x"></i></button>
+      </div>
+      <div id="videoFrame"></div>
+    </dialog>
     <dialog id="confirm">
       <h2 id="question"></h2>
       <p id="detail"></p>
@@ -324,14 +331,14 @@
       </div>
       <p><a href="licenses.txt" target="_blank">Third-party licenses</a></p>
     </dialog>
-    <script src="js/icons.js?v=2.7.1"></script>
-    <script src="js/encoder.js?v=2.7.1"></script>
-    <script src="js/ui.js?v=2.7.1"></script>
-    <script src="js/zip.js?v=2.7.1"></script>
-    <script src="js/files.js?v=2.7.1"></script>
-    <script src="js/viewer.js?v=2.7.1"></script>
-    <script src="js/app.js?v=2.7.1"></script>
-    <script src="js/art.js?v=2.7.1"></script>
-    <script src="js/prompts.js?v=2.7.1"></script>
+    <script src="js/icons.js?v=2.8.0"></script>
+    <script src="js/encoder.js?v=2.8.0"></script>
+    <script src="js/ui.js?v=2.8.0"></script>
+    <script src="js/zip.js?v=2.8.0"></script>
+    <script src="js/files.js?v=2.8.0"></script>
+    <script src="js/viewer.js?v=2.8.0"></script>
+    <script src="js/app.js?v=2.8.0"></script>
+    <script src="js/art.js?v=2.8.0"></script>
+    <script src="js/prompts.js?v=2.8.0"></script>
   </body>
 </html>

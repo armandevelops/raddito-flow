@@ -32,7 +32,7 @@ If Raddito Flow Media Guard is already installed, this version replaces it. The 
 
 **[Open Raddito Flow](https://armandevelops.github.io/raddito-flow/)**
 
-A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. The page has no connection to WordPress or the plugin, and it cannot send anything anywhere. It also works offline: download the repository and open `docs/index.html`.
+A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. The page has no connection to WordPress or the plugin, and it cannot send your images or texts anywhere. The only thing it can load from another site is the explainer video from YouTube, after a click on it. It also works offline: download the repository and open `docs/index.html`.
 
 There is no build step. The files are in `docs/`:
 
