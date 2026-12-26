@@ -12,7 +12,7 @@
     <title>Raddito Flow</title>
     <link rel="icon" type="image/webp" sizes="100x100" href="img/icon.webp" />
     <link rel="apple-touch-icon" sizes="300x300" href="img/apple-touch-icon.webp" />
-    <link rel="stylesheet" href="css/style.css?v=2.5.0" />
+    <link rel="stylesheet" href="css/style.css?v=2.6.0" />
   </head>
   <body>
     <input type="file" id="picker" multiple accept=".zip,.png,.webp,.jpg,.jpeg" hidden />
@@ -184,22 +184,15 @@
         <div class="intro">
           <div>
             <h1>Prompts</h1>
-            <p lang="bn">নতুন project-এর শুরু থেকে শেষ। প্রতিটা ধাপে prompt copy করে আপনার AI-কে দিন।</p>
+            <p lang="bn">একবারে একটা ধাপ করুন। <b>Copy prompt</b> চেপে AI-কে দিন, শেষে <b>Done</b> চাপুন।</p>
           </div>
         </div>
         <div class="grid guideGrid">
           <div class="left">
             <ol id="road" aria-label="The whole way"></ol>
-            <ol class="habit" lang="bn" aria-label="প্রতিটা ধাপে যা করবেন">
-              <li>
-                <i data-i="copy"></i><span><b>Copy prompt</b> চাপুন</span>
-              </li>
-              <li><i data-i="clipboard-paste"></i><span>AI chat-এ paste করুন</span></li>
-              <li>
-                <i data-i="check"></i><span>কাজ শেষে <b>Done</b> চাপুন</span>
-              </li>
-            </ol>
-            <div class="guideProgress"><span id="guideCount" role="status"></span><progress id="guideMeter" aria-label="Steps done"></progress></div>
+            <div class="guideProgress">
+              <span id="guideCount" role="status"></span><button id="handover" lang="bn">আগে শুরু করা project? অন্য app-এ চালিয়ে যান</button>
+            </div>
             <div id="guideSteps"></div>
             <div id="anytime"><h2>Prompts for any time</h2></div>
           </div>
@@ -228,7 +221,7 @@
       <footer class="note">
         <div class="compressionNote"><i data-i="lock-keyhole"></i><span>Everything stays on your computer. This page cannot send anything.</span></div>
         <small class="byline">By <a href="https://github.com/armandevelops" target="_blank" rel="noopener noreferrer">Arman Ahmed</a></small>
-        <small class="versionBadge">Version 2.5.0</small>
+        <small class="versionBadge">Version 2.6.0</small>
       </footer>
     </main>
     <aside class="progress" id="progress" hidden>
@@ -323,14 +316,14 @@
       </div>
       <p><a href="licenses.txt" target="_blank">Third-party licenses</a></p>
     </dialog>
-    <script src="js/icons.js?v=2.5.0"></script>
-    <script src="js/encoder.js?v=2.5.0"></script>
-    <script src="js/ui.js?v=2.5.0"></script>
-    <script src="js/zip.js?v=2.5.0"></script>
-    <script src="js/files.js?v=2.5.0"></script>
-    <script src="js/viewer.js?v=2.5.0"></script>
-    <script src="js/app.js?v=2.5.0"></script>
-    <script src="js/art.js?v=2.5.0"></script>
-    <script src="js/prompts.js?v=2.5.0"></script>
+    <script src="js/icons.js?v=2.6.0"></script>
+    <script src="js/encoder.js?v=2.6.0"></script>
+    <script src="js/ui.js?v=2.6.0"></script>
+    <script src="js/zip.js?v=2.6.0"></script>
+    <script src="js/files.js?v=2.6.0"></script>
+    <script src="js/viewer.js?v=2.6.0"></script>
+    <script src="js/app.js?v=2.6.0"></script>
+    <script src="js/art.js?v=2.6.0"></script>
+    <script src="js/prompts.js?v=2.6.0"></script>
   </body>
 </html>

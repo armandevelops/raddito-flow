@@ -119,77 +119,84 @@ ${talk}`,
 
 // Where to start in each AI app, and how it is connected to a site. Button names checked in December 2026.
 const allowAccess = 'Browser-এ site খুললে <b>View and edit</b> বেছে <b>Allow</b> চাপুন।'
+const connectClaude = [
+  'WordPress-এর <b>AI connection</b> পাতা থেকে address copy করুন।',
+  'Claude-এ <b>Customize → Connectors → Add custom connector</b>-এ paste করে <b>Add</b> চাপুন।',
+  '<b>Connect</b> চাপুন। ' + allowAccess,
+  'Website-এর folder-এ নতুন chat নিন।',
+]
+const connectClaudeMore = [
+  'OAuth client চাইলে <b>Register automatically</b> বাছুন।',
+  'Chat-এ connector বন্ধ থাকলে <b>+ → Connectors</b> থেকে চালু করুন।',
+]
+// steps and connect: what everybody needs. more and connectMore: shown under "More help".
 const apps = {
   code: {
     name: 'Claude Code',
-    art: 'code',
-    connectArt: ['connector', 'allow'],
+    connectArt: 'connector',
     steps: [
-      'Claude Desktop খুলে উপরে <b>Code</b> tab-এ যান। এর জন্য paid plan লাগে।',
-      'নতুন session নিন। Message box-এর নিচে <b>Local</b> বাছুন।',
-      'পাশের folder বোতাম থেকে <b>Open folder…</b> চেপে website-এর folder-টা দিন।',
-      'Folder-এর <b>CLAUDE.md</b> আর <b>AGENTS.md</b> Claude নিজে পড়ে নেবে। আর কিছু বসাতে হবে না।',
+      'Claude Desktop-এ <b>Code</b> tab খুলে নতুন session নিন।',
+      '<b>Local</b> বেছে <b>Open folder…</b> থেকে website-এর folder দিন।',
     ],
+    more: ['Paid plan লাগে।', 'Folder-এর নিয়ম Claude নিজে পড়ে নেবে।'],
+    connect: connectClaude,
+    connectMore: connectClaudeMore,
   },
   opencode: {
     name: 'OpenCode',
-    art: 'opencode',
-    connectArt: ['powershell', 'allow'],
-    steps: [
-      'OpenCode app-এ website-এর folder-টা খুলে নতুন session নিন।',
-      'Terminal-এ চালালে: folder-টা খুলে উপরের address bar-এ <b>cmd</b> লিখে Enter চাপুন, তারপর <b>opencode</b> লিখে Enter চাপুন।',
-      'Folder-এর <b>AGENTS.md</b> OpenCode নিজে পড়ে নেবে। আর কিছু বসাতে হবে না।',
-      'Terminal-এ নতুন chat: <b>/new</b>। আগের chat খুঁজতে: <b>/sessions</b>।',
+    connectArt: 'powershell',
+    steps: ['OpenCode-এ website-এর folder খুলুন।', '<b>নতুন session</b> নিন।'],
+    more: [
+      'Folder-এর নিয়ম OpenCode নিজে পড়ে নেবে।',
+      'Terminal-এ চালালে: folder-এর address bar-এ <b>cmd</b> লিখে Enter, তারপর <b>opencode</b> লিখে Enter।',
+      'Terminal-এ নতুন chat: <b>/new</b>। আগের chat: <b>/sessions</b>।',
     ],
     connect: [
-      'WordPress-এর <b>AI connection</b> পাতায় <b>OpenCode</b> tab খুলুন। দুটো command এই site-এর নাম আর address সহ তৈরি আছে।',
-      'Windows-এর Start menu থেকে <b>PowerShell</b> খুলুন।',
-      'প্রথম command copy করে PowerShell-এ paste করে Enter দিন। OpenCode 2 হলে শেষে একটা space দিয়ে <b>--global</b> লিখুন, তাহলে সব folder-এ চলবে।',
-      'দ্বিতীয় command-ও একইভাবে দিন। ' + allowAccess,
-      '<b>opencode mcp list</b> লিখে Enter দিন। Site-টা connected দেখালে ঠিক আছে।',
-      'OpenCode বন্ধ করে আবার খুলুন, website-এর folder-এ <b>নতুন session</b> নিন। পুরোনো session নতুন connection চেনে না।',
+      'WordPress-এর <b>AI connection</b> পাতায় <b>OpenCode</b> tab খুলুন। ওখানে দুটো command আছে।',
+      'Start menu থেকে <b>PowerShell</b> খুলে প্রথমটা paste করুন। OpenCode 2 হলে শেষে <b> --global</b> লিখুন। Enter দিন।',
+      'দ্বিতীয়টাও paste করে Enter দিন। ' + allowAccess,
+      'OpenCode বন্ধ করে আবার খুলে <b>নতুন session</b> নিন।',
     ],
-    commands: `opencode mcp add <name> --url <address>
-opencode mcp auth <name>
-opencode mcp list`,
+    connectMore: [
+      'ঠিক হয়েছে কি না দেখতে PowerShell-এ <b>opencode mcp list</b> লিখুন। Site-টা connected দেখাবে।',
+      '<b>--global</b> দিলে site-টা সব folder-এ চলে।',
+      'পুরোনো session নতুন connection চেনে না।',
+    ],
   },
   claude: {
     name: 'Cowork',
-    art: 'cowork',
-    connectArt: ['connector', 'allow'],
+    connectArt: 'connector',
+    instructions: true,
     steps: [
-      'Claude Desktop খুলে <b>Cowork</b>-এ যান। এর জন্য paid plan লাগে।',
-      'বাম পাশে <b>Projects</b>, তারপর <b>+</b> চাপুন।',
-      '<b>Use an existing folder</b> বেছে website-এর folder-টা দেখিয়ে দিন। নামও website-এর নামে দিন।',
-      'নিচের <b>Project instructions</b> copy করে instructions-এর ঘরে বসান, তারপর <b>Create</b> চাপুন।',
-      '<b>Project coordinator</b> switch দেখলে বন্ধ রাখুন, তাহলে প্রতিটা chat আপনি নিজে খুলবেন।',
-      'এরপর বাম পাশ থেকে project-টা বেছে নতুন chat শুরু করুন। Claude folder-এর সব file নিজে দেখতে পাবে।',
+      'Claude Desktop-এ <b>Cowork → Projects → +</b> চাপুন।',
+      '<b>Use an existing folder</b> থেকে website-এর folder দিন।',
+      'নিচের instructions copy করে বসান, তারপর <b>Create</b> চাপুন।',
     ],
+    more: ['Paid plan লাগে।', '<b>Project coordinator</b> switch দেখলে বন্ধ রাখুন, তাহলে প্রতিটা chat আপনি নিজে খুলবেন।'],
+    connect: connectClaude,
+    connectMore: connectClaudeMore,
   },
   chatgpt: {
     name: 'ChatGPT',
-    art: 'chatgpt',
-    connectArt: ['allow'],
+    connectArt: 'connector',
+    instructions: true,
     steps: [
-      'বাম পাশে <b>Projects → New project</b> চাপুন, website-এর নাম দিন।',
-      'নিচের <b>Project instructions</b> project-এর instructions-এর ঘরে বসান।',
-      'Project-এর ভেতরে design file যোগ করুন। Free plan-এ এক project-এ মাত্র ৫টা file রাখা যায়।',
-      'এই project-এর ভেতরের message box-এ লিখলেই নতুন chat শুরু হবে।',
-      'Web-এর ChatGPT কম্পিউটারের folder দেখতে পায় না, তাই file upload করতে হবে।',
+      '<b>Projects → New project</b> চাপুন।',
+      'নিচের instructions copy করে project-এর instructions-এ বসান।',
+      'Design file upload করুন।',
+    ],
+    more: [
+      'Free plan-এ এক project-এ মাত্র ৫টা file রাখা যায়।',
+      'Web-এর ChatGPT কম্পিউটারের folder দেখতে পায় না, তাই file upload করতে হয়।',
     ],
     connect: [
-      'WordPress-এর <b>AI connection</b> পাতায় <b>ChatGPT</b> tab খুলে সেখানকার ধাপগুলো করুন।',
+      'WordPress-এর <b>AI connection</b> পাতায় <b>ChatGPT</b> tab-এর ধাপগুলো করুন।',
       allowAccess,
       'Project-এর ভেতরে নতুন chat নিন।',
     ],
   },
 }
-apps.code.connect = apps.claude.connect = [
-  'WordPress-এর <b>AI connection</b> পাতায় <b>Claude Desktop</b> tab থেকে site-এর address copy করুন।',
-  'Claude-এ <b>Customize → Connectors → Add custom connector</b> খুলে address-টা paste করে <b>Add</b> চাপুন। OAuth client চাইলে <b>Register automatically</b> বাছুন।',
-  '<b>Connect</b> চাপুন। ' + allowAccess,
-  'Website-এর folder-এ নতুন chat নিন। Connector বন্ধ থাকলে <b>+ → Connectors</b> থেকে চালু করুন।',
-]
+
 // Kind, name and what belongs there.
 const folderTree = [
   ['folder', 'design', 'Figma, HTML, screenshots'],
@@ -288,12 +295,16 @@ function pictureList(items) {
   }
   return list
 }
-// Text with its drawings beside it, or above it on a phone.
-function withArt(content, ...names) {
+// Text with its drawing beside it, or above it on a phone.
+function withArt(content, name) {
   const box = node('div', 'withArt')
-  const side = node('div', 'arts')
-  side.append(...names.map(drawing))
-  box.append(content, side)
+  box.append(content, drawing(name))
+  return box
+}
+// Everything that is not needed every time stays closed.
+function more(title, ...content) {
+  const box = node('details', 'byHand')
+  box.append(node('summary', '', title), ...content)
   return box
 }
 // A folder on the user's computer. It is typed in once and stays in this browser, also for the next project.
@@ -327,88 +338,75 @@ function folderField(key, label, example) {
 
 function placeGuide() {
   const box = node('div', 'place')
-  const byHand = node('details', 'byHand')
-  byHand.append(
-    node('summary', '', 'No starter folder? Make one by hand'),
-    bangla('p', 'Website-এর নামে একটা folder বানান। ভেতরে এগুলো রাখুন:'),
-    treeView(),
-    bangla(
-      'p',
-      'নিচের <b>Project instructions</b> copy করে <b>AGENTS.md</b> file-এ বসান। <b>CLAUDE.md</b>-এ শুধু <b>@AGENTS.md</b> লিখুন। <b>json</b> খালি থাকলেও চলে।',
-    ),
-  )
-  const instructions = node('details', 'byHand')
-  instructions.append(
-    node('summary', '', 'Project instructions'),
-    bangla('p', 'Cowork, ChatGPT বা হাতে বানানো folder-এর জন্য। Starter folder-এ নিয়ম আগে থেকেই আছে।'),
-    promptBox(projectInstructions, 'Copy instructions'),
-  )
   box.append(
-    bangla('p', '<b>একটা website = একটা folder।</b> পুরোনো chat-এ শুরু করবেন না। আগের কাজের কথা মিশে AI ভুল করে।'),
-    node('h3', '', '1. Copy the starter folder'),
-    folderField('starter', 'My starter folder', 'D:\\Websites\\Starter\\New-Website'),
-    folderField('sites', 'My websites are in', 'D:\\Websites'),
-    bangla('p', 'এই দুটো ঘর একবার লিখলেই হবে। শুধু এই browser-এ থাকে, পরের project-এও থাকবে।'),
+    node('h3', '', '1. Copy the folder'),
     pictureList([
-      ['address', 'File Explorer খুলে উপরের address bar-এ <b>My starter folder</b> paste করে Enter দিন।'],
-      [
-        'copyFolder',
-        'এক ধাপ উপরে গিয়ে (<b>Alt + ↑</b>) পুরো folder-টা copy করুন (<b>Ctrl + C</b>)। মূল folder-এ কিছু বদলাবেন না।',
-      ],
-      [
-        'rename',
-        '<b>My websites are in</b> folder-এ গিয়ে paste করুন (<b>Ctrl + V</b>), তারপর নাম বদলে website-এর নাম দিন (<b>F2</b>)।',
-      ],
-      ['design', 'নতুন folder-এর ভেতরে <b>design</b>-এ Figma file (<b>.fig</b>) আর screenshot রাখুন।'],
+      ['copyFolder', '<b>Starter folder</b> copy করে নিজের website-গুলোর পাশে paste করুন।'],
+      ['rename', 'নাম বদলে <b>website-এর নাম</b> দিন।'],
+      ['design', 'Figma file আর screenshot <b>design</b> folder-এ রাখুন।'],
     ]),
-
-    byHand,
-    node('h3', '', '2. Open the new folder in your AI app'),
-    appTabs((app) => [withArt(banglaList(app.steps), app.art)]),
-    instructions,
-    node('h3', '', '3. Send the first message'),
-    bangla('p', 'নতুন chat-এ পরের ধাপের prompt-টা দিন। ওটাই প্রথম message।'),
-    node('h3', '', 'When to open a new chat'),
-    bangla(
-      'p',
-      'প্রতিটা ধাপের উপরে লেখা আছে: <b>New chat</b> নাকি <b>Same chat</b>। নতুন chat সব সময় এই website-এর folder বা project-এর ভেতরে খুলুন।',
+    more(
+      'My folder paths',
+      bangla('p', 'একবার লিখে রাখুন, পরের বার শুধু Copy চাপবেন। শুধু এই browser-এ থাকে।'),
+      folderField('starter', 'My starter folder', 'D:\\Websites\\Starter\\New-Website'),
+      folderField('sites', 'My websites are in', 'D:\\Websites'),
+      bangla('p', 'File Explorer-এর উপরের address bar-এ path paste করে Enter দিলে folder-টা খুলবে।'),
     ),
-    bangla(
-      'p',
-      'নতুন chat-এ আগের কাজ হারায় না। কোন ধাপ শেষ, Raddito Flow তা site-এই লিখে রাখে। বাকি কথা থাকে folder-এর <b>PROGRESS.md</b> file-এ। তাই অন্য app-ও একই folder থেকে কাজ এগিয়ে নিতে পারে। একসাথে দুটো app চালাবেন না।',
+    more(
+      'No starter folder?',
+      bangla('p', 'Website-এর নামে একটা folder বানান। ভেতরে এগুলো রাখুন:'),
+      treeView(),
+      bangla('p', 'এই লেখাটা <b>AGENTS.md</b> file-এ বসান। <b>CLAUDE.md</b>-এ শুধু <b>@AGENTS.md</b> লিখুন।'),
+      promptBox(projectInstructions, 'Copy instructions'),
     ),
+    node('h3', '', '2. Open it in your AI app'),
+    appTabs((app) => [
+      withArt(banglaList(app.steps), 'openFolder'),
+      ...(app.instructions ? [promptBox(projectInstructions, 'Copy instructions')] : []),
+      more('More help', banglaList(app.more)),
+    ]),
   )
   return box
 }
 function connectGuide() {
   const box = node('div', 'place')
   box.append(
-    bangla('p', 'প্রতিটা নতুন site-এ একবার করতে হয়।'),
     node('h3', '', '1. In WordPress'),
     withArt(
       banglaList([
-        '<a href="guard/raddito-flow-guard.zip" download>Plugin ZIP download করুন</a>। WordPress-এ <b>Plugins → Add Plugin → Upload Plugin</b> থেকে install আর activate করুন। আগে থেকে থাকলে নতুন version-এ update করুন।',
+        '<a href="guard/raddito-flow-guard.zip" download>Plugin ZIP download করুন</a>।',
+        '<b>Plugins → Add Plugin → Upload Plugin</b> থেকে install আর activate করুন।',
         '<b>Raddito Flow → AI connection</b>-এ <b>Turn on</b> চাপুন।',
       ]),
       'turnOn',
     ),
     node('h3', '', '2. In your AI app'),
     appTabs((app) => [
-      withArt(banglaList(app.connect), ...app.connectArt),
-      ...(app.commands
-        ? [
-            bangla('p', 'Command-গুলো দেখতে এমন। আসল নাম আর address সহ WordPress-এর ওই পাতা থেকেই copy করুন:'),
-            node('pre', 'tree', app.commands),
-          ]
-        : []),
+      withArt(banglaList(app.connect), app.connectArt),
+      ...(app.connectMore ? [more('More help', banglaList(app.connectMore))] : []),
     ]),
     node('h3', '', '3. Finish'),
     withArt(
       banglaList([
-        'WordPress-এর <b>AI connection</b> পাতায় <b>Always allow</b> চাপুন। তাহলে plugin update-এর পর বারবার অনুমতি চাইবে না।',
-        '<b>Your project</b>-এর ঘরে site-এর ঠিকানা লিখুন। এরপর সব prompt ঠিক site-এ কাজ করবে।',
+        'WordPress-এর <b>AI connection</b> পাতায় <b>Always allow</b> চাপুন।',
+        'এই পাতার <b>Site address</b> ঘরে site-এর ঠিকানা লিখুন।',
       ]),
       'always',
+    ),
+  )
+  return box
+}
+// Going on with a project that was started in another app or on another computer.
+function handoverGuide() {
+  const box = node('div', 'place')
+  box.append(
+    withArt(
+      banglaList([
+        'নতুন app-এ website-এর <b>একই folder</b> খুলুন।',
+        'নিচের prompt-টা দিন।',
+        'Site-এ কাজ করতে ওই app-টা একবার connect করুন।',
+      ]),
+      'handover',
     ),
   )
   return box
@@ -418,13 +416,11 @@ function connectGuide() {
 const guideSteps = [
   {
     id: 'place',
-    icon: 'folder',
     title: () => 'Start a new website: copy the folder',
     guide: placeGuide,
   },
   {
     id: 'plan',
-    icon: 'palette',
     chat: 'new',
     title: () => (isDesigned() ? 'Review the design' : 'Plan the project'),
     who: () =>
@@ -444,7 +440,6 @@ const guideSteps = [
   },
   {
     id: 'design',
-    icon: 'palette',
     chat: 'same',
     title: () => 'Make the design',
     show: () => !isDesigned(),
@@ -468,7 +463,6 @@ ${talk}`,
   },
   {
     id: 'install',
-    icon: 'app-window',
     art: 'installer',
     chat: 'same',
     title: () => 'Install WordPress',
@@ -495,13 +489,11 @@ ${talk}`,
   },
   {
     id: 'connect',
-    icon: 'plug',
     title: () => 'Download and connect the Raddito Flow plugin',
     guide: connectGuide,
   },
   {
     id: 'setup',
-    icon: 'settings-2',
     chat: 'new',
     title: () => 'Check the site and finish the setup',
     who: () => [
@@ -523,7 +515,6 @@ Do not guess a value. Ask me only for what is missing and go on with the rest. A
   },
   {
     id: 'images',
-    icon: 'image',
     art: 'photos',
     chat: 'same',
     title: () => 'Prepare the images',
@@ -540,7 +531,6 @@ Look in the Media Library first and mark what is already there. When I give you 
   },
   {
     id: 'shell',
-    icon: 'panel-top',
     art: 'choices',
     chat: 'new',
     title: () => 'Header and footer',
@@ -558,7 +548,6 @@ After each one run check_design and fix what it finds. ${compare} Let me look at
   },
   {
     id: 'home',
-    icon: 'house',
     art: 'compare',
     chat: 'new',
     title: () => 'Home page',
@@ -579,7 +568,6 @@ At the end run check_design and fix what it finds. ${compare}`),
   },
   {
     id: 'inner',
-    icon: 'files',
     chat: 'new',
     title: () => 'Inner pages',
     who: () => [
@@ -596,7 +584,6 @@ Run check_design after each page. ${compare} Then go to the next.`),
   },
   {
     id: 'check',
-    icon: 'list-checks',
     art: 'devices',
     chat: 'new',
     title: () => 'Final check',
@@ -617,7 +604,6 @@ Do not say that something works if you did not test it. At the end tell me clear
   },
   {
     id: 'export',
-    icon: 'package',
     art: 'zip',
     chat: 'new',
     title: () => 'Envato export',
@@ -642,7 +628,6 @@ Check the current Envato rules on their own help pages before you state one. Tel
   },
   {
     id: 'deliver',
-    icon: 'send',
     chat: 'same',
     title: () => (isKit() ? 'ThemeForest listing' : isOwn() ? 'Launch the website' : 'Hand over to the client'),
     who: () =>
@@ -691,6 +676,19 @@ Never put a password in the guide or the message.`),
 ]
 
 const anytimePrompts = [
+  {
+    id: 'handover',
+    title: 'Go on in another Claude or OpenCode',
+    guide: handoverGuide,
+    go: 'connect',
+    prompt:
+      () => `This project was started in another app. Read AGENTS.md, PROGRESS.md and LESSONS.md in this folder first.
+
+Tell me in a few lines what is finished and what comes next, then go on with the next step. Do not start again and do not change finished parts.
+If you need the site and have no Raddito Flow tools for this website, or they belong to another website, stop and tell me, so that I can connect you first.
+
+${talk}`,
+  },
   {
     title: 'Use a JSON section',
     note: 'পছন্দের Elementor JSON-এর layout-এ section বানাতে। AI আপনার <b>json</b> folder পড়তে পারলে শুধু file-এর নাম লিখুন। ChatGPT বা Muse হলে file-টা message-এর সাথে দিন।',
@@ -755,12 +753,14 @@ function promptBox(prompt, label = 'Copy prompt') {
       copy.lastChild.textContent = 'Copied'
       setTimeout(() => (copy.lastChild.textContent = label), 1600)
     } catch {
+      look.open = true
       window.getSelection().selectAllChildren(text)
       copy.lastChild.textContent = 'Press Ctrl+C'
     }
   })
   fill()
-  box.append(text, copy)
+  const look = more('See the text', text)
+  box.append(copy, look)
   box.fill = fill
   return box
 }
@@ -773,9 +773,7 @@ function stepCard(step, index, current) {
   const head = node('summary', '')
   const number = node('span', 'stepNumber', done ? null : String(index + 1))
   if (done) number.append(icon('check'))
-  const sign = node('span', 'stepSign')
-  sign.append(icon(step.icon))
-  head.append(number, sign, node('b', '', step.title()))
+  head.append(number, node('b', '', step.title()))
   if (done) head.append(node('span', 'stepState', 'Done'))
   else if (step.id === current) head.append(node('span', 'stepState now', 'Now'))
   const body = node('div', 'stepBody')
@@ -799,11 +797,7 @@ function stepCard(step, index, current) {
       guide.done = done ? guide.done.filter((x) => x !== step.id) : [...guide.done, step.id]
       saveGuide()
       const next = renderGuide()
-      const target = $('step-' + (done ? step.id : next))
-      if (!target) return
-      target.open = true
-      target.querySelector('summary').focus({ preventScroll: true })
-      target.scrollIntoView({ block: 'nearest' })
+      if (done || next) openStep(done ? step.id : next)
     }),
   )
   body.append(row)
@@ -811,7 +805,8 @@ function stepCard(step, index, current) {
   return card
 }
 
-// The whole way in six pictures. Each one opens its first step that is not done.
+// The whole way in six pictures. Only the steps of one picture are shown at a time.
+let part = 0 // the picture whose steps are shown
 const road = [
   ['folder', 'Folder', 'Copy করুন', ['place']],
   ['palette', 'Design', 'AI-কে দেখান', ['plan', 'design']],
@@ -820,21 +815,34 @@ const road = [
   ['hammer', 'Build', 'Page বানান', ['shell', 'home', 'inner']],
   ['send', 'Finish', 'দেখে জমা দিন', ['check', 'export', 'deliver']],
 ]
+const partOf = (id) => road.findIndex((x) => x[3].includes(id))
+function showPart(index) {
+  part = index
+  ;[...$('road').children].forEach((n, i) => {
+    n.classList.toggle('shown', i === part)
+    n.firstChild.setAttribute('aria-pressed', i === part)
+  })
+  for (const card of $('guideSteps').children) card.hidden = partOf(card.id.slice(5)) !== part
+}
 function openStep(id) {
+  if (partOf(id) >= 0) showPart(partOf(id))
   const target = $('step-' + id)
   target.open = true
   target.querySelector('summary').focus({ preventScroll: true })
-  target.scrollIntoView({ block: 'start' })
+  target.scrollIntoView({ block: 'nearest' })
 }
 function renderRoad(current) {
   const visible = guideList().map((s) => s.id)
   $('road').replaceChildren(
-    ...road.map(([sign, name, note, ids]) => {
+    ...road.map(([sign, name, note, ids], index) => {
       const steps = ids.filter((id) => visible.includes(id))
       const open = steps.find((id) => !guide.done.includes(id))
       const state = !open ? 'done' : steps.includes(current) ? 'now' : ''
       const item = node('li', state)
-      const go = button('', '', '', () => openStep(open || steps[0]))
+      const go = button('', '', '', () => {
+        showPart(index)
+        $('step-' + (open || steps[0])).open = true
+      })
       const picture = node('span', 'roadSign')
       picture.append(icon(open ? sign : 'check'))
       const line = node('span', '', note)
@@ -853,10 +861,9 @@ function renderGuide() {
   const current = steps.find((s) => !guide.done.includes(s.id))?.id || ''
   const finished = steps.filter((s) => guide.done.includes(s.id)).length
   $('guideCount').textContent = current ? finished + ' of ' + steps.length + ' steps done' : 'All steps done'
-  $('guideMeter').max = steps.length
-  $('guideMeter').value = finished
   renderRoad(current)
   $('guideSteps').replaceChildren(...steps.map((s, i) => stepCard(s, i, current)))
+  showPart(current ? partOf(current) : road.length - 1)
   $('briefLabel').textContent = {
     figma: 'More about the project (optional)',
     html: 'More about the project (optional)',
@@ -932,13 +939,18 @@ $('anytime').append(
     const card = node('details', 'panel step')
     const head = node('summary', '')
     head.append(node('b', '', p.title))
-    const note = node('p', '', p.note)
-    note.lang = 'bn'
+    if (p.id) card.id = 'step-' + p.id
     const body = node('div', 'stepBody')
-    body.append(note, promptBox(p.prompt))
+    body.append(p.guide ? p.guide() : bangla('p', p.note), promptBox(p.prompt))
+    if (p.go) {
+      const row = node('div', 'stepActions')
+      row.append(button('btn', 'plug', 'How to connect', () => openStep(p.go)))
+      body.append(row)
+    }
     card.append(head, body)
     return card
   }),
 )
 renderGuide()
+$('handover').onclick = () => openStep('handover')
 pageFromAddress()
