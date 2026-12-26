@@ -41,6 +41,7 @@ There is no build step. The files are in `docs/`:
 | `index.html` | The page itself |
 | `css/style.css` | All styles |
 | `js/app.js` | Settings, presets, the file list and saving |
+| `js/art.js` | The drawings on the Prompts screen |
 | `js/prompts.js` | The Prompts screen: all steps and prompt texts, and the menu |
 | `js/files.js` | Reading images, output names, alt text sheet and downloads |
 | `js/encoder.js` | Compression and resizing, in a background worker |
