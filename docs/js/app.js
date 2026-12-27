@@ -311,6 +311,8 @@ $('save').onclick = () => files.length && task(compressAndSave)
 // Files arrive from the picker, by drag and drop, or by paste.
 function intake(list) {
   if (busy || !list.length || document.querySelector('dialog[open]')) return
+  // On the Kit package screen a dropped ZIP is a kit, not a batch of images.
+  if (!$('kit').hidden) return kitIntake(list)
   showPage('compressor')
   task(async () => accept(await addInputs(list)))
 }
@@ -326,15 +328,16 @@ $('drop').onclick = (e) => {
 for (const event of ['dragenter', 'dragover']) {
   window.addEventListener(event, (e) => {
     e.preventDefault()
-    if (!busy) $('drop').classList.add('dropping')
+    if (!busy) dropTarget().classList.add('dropping')
   })
 }
+const dropTarget = () => ($('kit').hidden ? $('drop') : $('kitDrop'))
 window.addEventListener('dragleave', (e) => {
-  if (!e.relatedTarget) $('drop').classList.remove('dropping')
+  if (!e.relatedTarget) dropTarget().classList.remove('dropping')
 })
 window.addEventListener('drop', (e) => {
   e.preventDefault()
-  $('drop').classList.remove('dropping')
+  dropTarget().classList.remove('dropping')
   intake([...e.dataTransfer.files])
 })
 window.addEventListener('paste', (e) => {

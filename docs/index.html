@@ -12,10 +12,11 @@
     <title>Raddito Flow</title>
     <link rel="icon" type="image/webp" sizes="100x100" href="img/icon.webp" />
     <link rel="apple-touch-icon" sizes="300x300" href="img/apple-touch-icon.webp" />
-    <link rel="stylesheet" href="css/style.css?v=2.8.0" />
+    <link rel="stylesheet" href="css/style.css?v=2.9.0" />
   </head>
   <body>
     <input type="file" id="picker" multiple accept=".zip,.png,.webp,.jpg,.jpeg" hidden />
+    <input type="file" id="kitPicker" accept=".zip" hidden />
     <noscript>Turn on JavaScript to use this page.</noscript>
     <header>
       <div class="bar">
@@ -68,7 +69,7 @@
           ><span class="appName">Flow</span>
         </div>
         <nav aria-label="Main">
-          <button data-page="compressor"><i data-i="image"></i>Compressor</button><button data-page="prompts"><i data-i="message"></i>Prompts</button>
+          <button data-page="compressor"><i data-i="image"></i>Compressor</button><button data-page="prompts"><i data-i="message"></i>Prompts</button><button data-page="kit"><i data-i="file-text"></i>Kit package</button>
         </nav>
         <button class="icon" title="About" id="settings" aria-label="About"><i data-i="info"></i></button>
       </div>
@@ -226,10 +227,63 @@
           </div>
         </div>
       </section>
+      <section id="kit" hidden>
+        <div class="intro">
+          <div>
+            <h1>Kit package</h1>
+            <p>Drop the ZIP that Elementor exported. You get a README for it and one ZIP with both, ready to share.</p>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="left">
+            <div id="kitDrop" class="drop panel">
+              <div class="kitMark" aria-hidden="true"><i data-i="file-text"></i></div>
+              <div class="targettext">
+                <h2>Drop the Elementor export ZIP here</h2>
+                <p>Elementor &gt; Tools &gt; Website Templates &gt; Export · The ZIP itself, not the folder inside it</p>
+              </div>
+              <button id="kitBrowse" class="btn solid"><i data-i="folder-open"></i><span>Choose ZIP</span></button>
+            </div>
+            <div id="kitSummary" class="panel" hidden></div>
+            <div id="kitPreview" class="panel" hidden>
+              <div class="row">
+                <label for="kitReadme">README.txt</label>
+                <button class="text" id="kitRebuild"><i data-i="file-text"></i>Write again from the kit</button>
+              </div>
+              <textarea id="kitReadme" rows="24" spellcheck="false"></textarea>
+              <p class="hint">You can edit the text here. A change on the right writes it again, so make your own edits last.</p>
+            </div>
+          </div>
+          <div class="right panel">
+            <h2>Package</h2>
+            <label for="kitBrand">Brand name</label>
+            <input id="kitBrand" type="text" maxlength="60" autocomplete="off" spellcheck="false" placeholder="Nailora" />
+            <label for="kitTitle" class="spaced">Template name</label>
+            <input id="kitTitle" type="text" maxlength="120" autocomplete="off" spellcheck="false" placeholder="Nail and Beauty Studio" />
+            <div class="pair spaced">
+              <div>
+                <label for="kitVersion">Version</label>
+                <input id="kitVersion" type="text" maxlength="20" autocomplete="off" spellcheck="false" value="1.0.0" />
+              </div>
+              <div>
+                <label for="kitEmail">Support email</label>
+                <input id="kitEmail" type="text" maxlength="120" autocomplete="off" spellcheck="false" value="support@raddito.com" />
+              </div>
+            </div>
+            <label class="option" for="kitDisclaimer"><input type="checkbox" id="kitDisclaimer" checked />Placeholder images and AI text note</label>
+            <label class="option" for="kitHosting"><input type="checkbox" id="kitHosting" checked />Hosting links</label>
+            <p class="hint" id="kitNameTip">The theme, plugins, pages, header and forms come from the kit by themselves.</p>
+            <div class="actions">
+              <button disabled class="btn solid" id="kitSave"><i data-i="download"></i>Download package</button>
+              <button disabled class="btn" id="kitReadmeOnly"><i data-i="file-text"></i>Download README only</button>
+            </div>
+          </div>
+        </div>
+      </section>
       <footer class="note">
         <div class="compressionNote"><i data-i="lock-keyhole"></i><span>Everything stays on your computer. This page cannot send anything.</span></div>
         <small class="byline">By <a href="https://github.com/armandevelops" target="_blank" rel="noopener noreferrer">Arman Ahmed</a></small>
-        <small class="versionBadge">Version 2.8.0</small>
+        <small class="versionBadge">Version 2.9.0</small>
       </footer>
     </main>
     <aside class="progress" id="progress" hidden>
@@ -331,14 +385,15 @@
       </div>
       <p><a href="licenses.txt" target="_blank">Third-party licenses</a></p>
     </dialog>
-    <script src="js/icons.js?v=2.8.0"></script>
-    <script src="js/encoder.js?v=2.8.0"></script>
-    <script src="js/ui.js?v=2.8.0"></script>
-    <script src="js/zip.js?v=2.8.0"></script>
-    <script src="js/files.js?v=2.8.0"></script>
-    <script src="js/viewer.js?v=2.8.0"></script>
-    <script src="js/app.js?v=2.8.0"></script>
-    <script src="js/art.js?v=2.8.0"></script>
-    <script src="js/prompts.js?v=2.8.0"></script>
+    <script src="js/icons.js?v=2.9.0"></script>
+    <script src="js/encoder.js?v=2.9.0"></script>
+    <script src="js/ui.js?v=2.9.0"></script>
+    <script src="js/zip.js?v=2.9.0"></script>
+    <script src="js/files.js?v=2.9.0"></script>
+    <script src="js/viewer.js?v=2.9.0"></script>
+    <script src="js/app.js?v=2.9.0"></script>
+    <script src="js/art.js?v=2.9.0"></script>
+    <script src="js/prompts.js?v=2.9.0"></script>
+    <script src="js/kit.js?v=2.9.0"></script>
   </body>
 </html>

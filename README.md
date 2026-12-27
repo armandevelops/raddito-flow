@@ -32,7 +32,7 @@ If Raddito Flow Media Guard is already installed, this version replaces it. The 
 
 **[Open Raddito Flow](https://armandevelops.github.io/raddito-flow/)**
 
-A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. The page has no connection to WordPress or the plugin, and it cannot send your images or texts anywhere. The only thing it can load from another site is the explainer video from YouTube, after a click on it. It also works offline: download the repository and open `docs/index.html`.
+A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. Its **Kit package** screen takes the ZIP that Elementor exports under Tools > Website Templates, writes a README.txt with the theme, plugins, pages and install steps found in it, and saves one ZIP with a folder that holds the kit and the README. It also warns about plugins the kit does not use and author email addresses inside the export. The page has no connection to WordPress or the plugin, and it cannot send your images or texts anywhere. The only thing it can load from another site is the explainer video from YouTube, after a click on it. It also works offline: download the repository and open `docs/index.html`.
 
 There is no build step. The files are in `docs/`:
 
@@ -43,6 +43,7 @@ There is no build step. The files are in `docs/`:
 | `js/app.js` | Settings, presets, the file list and saving |
 | `js/art.js` | The drawings on the Prompts screen |
 | `js/prompts.js` | The Prompts screen: all steps and prompt texts, and the menu |
+| `js/kit.js` | The Kit package screen: reads an Elementor export ZIP, writes its README and packs both |
 | `js/files.js` | Reading images, output names, alt text sheet and downloads |
 | `js/encoder.js` | Compression and resizing, in a background worker |
 | `js/zip.js` | Reading and writing ZIP files |

@@ -1140,7 +1140,7 @@ button svg {
 .compressionNote i {
   flex: none;
 }
-#compressor[hidden] ~ .note .compressionNote {
+#compressor[hidden] ~ #kit[hidden] ~ .note .compressionNote {
   display: none;
 }
 footer.note {
@@ -2248,4 +2248,101 @@ textarea + label {
   width: 100%;
   height: 100%;
   border: 0;
+}
+
+/* The Kit package page */
+.kitMark {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: var(--accent);
+  color: white;
+  box-shadow: 0 8px 20px #4f45f136;
+}
+.kitMark svg {
+  width: 32px;
+  height: 32px;
+}
+.loaded .kitMark {
+  display: none;
+}
+#kitSummary,
+#kitPreview {
+  padding: 20px 22px;
+}
+#kitSummary h2 {
+  font-size: 15px;
+  margin-bottom: 6px;
+  overflow-wrap: anywhere;
+}
+.kitRow {
+  display: grid;
+  grid-template-columns: 150px minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.kitRow small {
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.kitRow b {
+  font-weight: 560;
+}
+.kitPlugins,
+.kitWarnings {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 5px;
+}
+.kitPlugins li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  align-items: baseline;
+}
+.kitPlugins b {
+  font-weight: 560;
+}
+.kitPlugins span {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.kitWarnings li {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  color: #99540e;
+}
+.kitWarnings svg {
+  width: 15px;
+  height: 15px;
+  margin-top: 2px;
+}
+#kitPreview .row label {
+  margin: 0;
+}
+#kitReadme {
+  min-height: 430px;
+  font-family: ui-monospace, Consolas, 'Cascadia Mono', monospace;
+  font-size: 12.5px;
+  white-space: pre;
+  overflow-wrap: normal;
+  overflow-x: auto;
+}
+.right label.spaced,
+.right .pair.spaced {
+  margin-top: 17px;
+}
+@media (max-width: 640px) {
+  .kitRow {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
 }

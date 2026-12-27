@@ -909,19 +909,20 @@ $('newProject').onclick = async () => {
   window.scrollTo(0, 0)
 }
 
-// The two screens. The address keeps the choice, so #prompts can be a bookmark.
+// The screens. The address keeps the choice, so #prompts and #kit can be bookmarks.
 function showPage(id) {
+  const tag = id === 'compressor' ? '' : id
   all('main>section').forEach((n) => (n.hidden = n.id !== id))
   all('[data-page]').forEach((n) => {
     n.classList.toggle('active', n.dataset.page === id)
     if (n.dataset.page === id) n.setAttribute('aria-current', 'page')
     else n.removeAttribute('aria-current')
   })
-  if (location.hash.slice(1) !== (id === 'prompts' ? id : '')) location.hash = id === 'prompts' ? id : ''
+  if (location.hash.slice(1) !== tag) location.hash = tag
   window.scrollTo(0, 0)
 }
 all('[data-page]').forEach((n) => (n.onclick = () => showPage(n.dataset.page)))
-const pageFromAddress = () => showPage(location.hash === '#prompts' ? 'prompts' : 'compressor')
+const pageFromAddress = () => showPage(['#prompts', '#kit'].includes(location.hash) ? location.hash.slice(1) : 'compressor')
 window.addEventListener('hashchange', pageFromAddress)
 
 try {
