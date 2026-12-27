@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.9.1
+ * Version: 2.10.0
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -562,7 +562,7 @@ final class Raddito_Flow_Kit_Prep {
     const CACHES = '/^(?:_edit_|_elementor_(?:css|element_cache|page_assets|migrations_state|controls_usage|inline_svg|used_global_class|global_class_us|markdown_cache|agents_inline_cache|screenshot))/';
 
     public static function routes() {
-        foreach (array('kit'=>array('GET','scan'),'kit/item'=>array('POST','item'),'kit/check'=>array('GET','check'),'kit/images'=>array('POST','images')) as $path=>$route) {
+        foreach (array('kit'=>array('GET','scan'),'kit/item'=>array('POST','item'),'kit/check'=>array('GET','check'),'kit/images'=>array('POST','images'),'kit/activate'=>array('POST','activate')) as $path=>$route) {
             register_rest_route(Raddito_Flow_Media_Guard_15::API,'/'.$path,array(
                 'methods'=>$route[0],'permission_callback'=>array('Raddito_Flow_Media_Guard_15','allowed'),
                 'callback'=>static function ($request) use ($route) {
@@ -592,12 +592,38 @@ final class Raddito_Flow_Kit_Prep {
     private static function stop($msg,$code=409) {
         throw new RuntimeException($msg,$code);
     }
-    // Why this site cannot be prepared yet. Nothing is installed or switched on here.
+    // Why this site cannot be prepared yet.
     private static function missing() {
         $missing=array();
         if(!class_exists('\Elementor\Plugin'))$missing[]='Elementor';
         if(!class_exists('Template_Kit_Export_Builders_Elementor')||!post_type_exists(self::COPY))$missing[]='Template Kit Export by Envato';
         return $missing;
+    }
+    // The plugin file of the Envato exporter, or an empty string when it is not installed.
+    private static function exporterFile() {
+        require_once ABSPATH.'wp-admin/includes/plugin.php';
+        foreach(array_keys(get_plugins()) as $file)if(dirname($file)==='template-kit-export')return $file;
+        return '';
+    }
+    // Whether the exporter runs on this site, is only switched off, or has to be installed first.
+    public static function exporterState() {
+        $file=self::exporterFile();
+        if(class_exists('Template_Kit_Export_Builders_Elementor')||$file!==''&&is_plugin_active($file))return array('state'=>'on');
+        if($file!=='')return array('state'=>'off','can'=>current_user_can('activate_plugin',$file));
+        $add='plugin-install.php?tab=search&type=term&s=Template+Kit+Export';
+        return array('state'=>'absent','add'=>current_user_can('install_plugins')?(is_multisite()?network_admin_url($add):admin_url($add)):'');
+    }
+    // Switches the installed exporter on, for this site only. It never installs a plugin, and it takes no plugin name from the request.
+    private static function activate() {
+        $file=self::exporterFile();
+        if($file==='')self::stop('Template Kit Export by Envato is not installed on this site.');
+        if(!is_plugin_active($file)){
+            if(!current_user_can('activate_plugin',$file))self::stop('Your login cannot activate plugins on this site.',403);
+            $done=activate_plugin($file,'',false);
+            // WordPress also reports an error when a plugin prints something while it starts. It is active then.
+            if(!is_plugin_active($file))self::stop(is_wp_error($done)?wp_strip_all_tags($done->get_error_message()):'WordPress could not activate Template Kit Export.');
+        }
+        return array('active'=>true);
     }
     private static function exporter() {
         if(self::missing())self::stop('Elementor and the Envato Template Kit Export plugin must be active.');
@@ -799,7 +825,7 @@ final class Raddito_Flow_Kit_Prep {
     }
     private static function environment() {
         $o=get_option('envato_tk_settings',array());$o=is_array($o)?$o:array();
-        return array('missing'=>self::missing(),'name'=>html_entity_decode(get_bloginfo('name'),ENT_QUOTES,'UTF-8'),'wp'=>get_bloginfo('version'),'php'=>PHP_VERSION,'theme'=>(string)wp_get_theme()->get('Name'),'hello'=>get_template()==='hello-elementor',
+        return array('missing'=>self::missing(),'plugin'=>self::exporterState(),'name'=>html_entity_decode(get_bloginfo('name'),ENT_QUOTES,'UTF-8'),'wp'=>get_bloginfo('version'),'php'=>PHP_VERSION,'theme'=>(string)wp_get_theme()->get('Name'),'hello'=>get_template()==='hello-elementor',
             'elementor'=>defined('ELEMENTOR_VERSION')?ELEMENTOR_VERSION:'','pro'=>defined('ELEMENTOR_PRO_VERSION')?ELEMENTOR_PRO_VERSION:'','exporter'=>defined('TEMPLATE_KIT_EXPORT_VERSION')?TEMPLATE_KIT_EXPORT_VERSION:'',
             'export'=>(string)($o['export_type']??''),'builder'=>(string)($o['page_builder']??''),'kitName'=>(string)($o['kit_name']??''),'admin'=>admin_url('admin.php?page=envato-export-template-kit'));
     }
@@ -1004,7 +1030,7 @@ final class Raddito_Flow_Screen {
         if(!$html)wp_die('Raddito Flow is not installed completely. Install the plugin ZIP again.');
         $nonce=base64_encode(random_bytes(18));
         $data=get_file_data(__FILE__,array('version'=>'Version'));
-        $boot=wp_json_encode(array('site'=>home_url('/'),'rest'=>rest_url(),'nonce'=>wp_create_nonce('wp_rest'),'version'=>$data['version'],'open'=>isset($_GET['open'])&&is_string($_GET['open'])?sanitize_key($_GET['open']):''),JSON_HEX_TAG|JSON_HEX_AMP);
+        $boot=wp_json_encode(array('site'=>home_url('/'),'rest'=>rest_url(),'nonce'=>wp_create_nonce('wp_rest'),'version'=>$data['version'],'exporter'=>Raddito_Flow_Kit_Prep::exporterState(),'open'=>isset($_GET['open'])&&is_string($_GET['open'])?sanitize_key($_GET['open']):''),JSON_HEX_TAG|JSON_HEX_AMP);
         nocache_headers();
         header('Content-Type: text/html; charset=utf-8');
         header("Content-Security-Policy: default-src 'none'; script-src 'nonce-$nonce'; worker-src blob:; style-src 'unsafe-inline'; font-src data:; img-src 'self' data: blob: https:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'self'");

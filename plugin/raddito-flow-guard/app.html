@@ -321,6 +321,13 @@ label.mediaChoice{cursor:pointer}
 .kitNote li{margin-top:4px}
 .kitNote summary{cursor:pointer;font-weight:570}
 .kitNote a{color:var(--accent);font-weight:620}
+#kitNeed{padding:18px 20px;margin-bottom:16px}
+#kitNeed:not([hidden]){display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+#kitNeed>div{flex:1 1 260px}
+#kitNeed strong{display:block;font-size:14.5px;font-weight:620}
+#kitNeed p{margin:3px 0 0}
+#kitNeed>svg,#kitNeed>i{flex:none;color:var(--accent)}
+#kitNeed a.btn{display:inline-flex;align-items:center;color:inherit;text-decoration:none}
 #kitRows h3{margin:0;padding:18px 20px 8px;font-size:12px;font-weight:640;color:var(--sub)}
 #kitRows>p{padding:0 20px 14px;font-size:12.5px}
 .kitItem{display:grid;grid-template-columns:18px 46px minmax(0,1fr);gap:14px;padding:14px 20px;border-top:1px solid #eef0f6}
@@ -538,6 +545,7 @@ label.mediaChoice{cursor:pointer}
 </section>
 <section id="kit" hidden>
  <div class="intro"><div><h1>Template export</h1><p>Copy your finished Elementor designs into Envato Template Kit. Your original pages are only read.</p></div></div>
+ <div class="panel" id="kitNeed" role="status" hidden></div>
  <div class="grid cleanGrid">
   <div class="left">
    <div class="panel" id="kitReport" hidden></div>
@@ -710,7 +718,7 @@ label.mediaChoice{cursor:pointer}
 <h2>Site setup</h2>
 <p>A preview only reads. Applying changes the WordPress settings, content, menus and Elementor Global Kit you ticked, and downloads the theme and plugins from WordPress.org.</p>
 <h2>Template export</h2>
-<p>Flow only reads your pages, headers, footers and forms. It writes to separate copies under Template Kit, to the export settings of the Global Kit, and, when you ask for it, to the image source fields used by the Envato exporter.</p>
+<p>When the Envato exporter is installed but switched off, Activate plugin switches it on for this site. Flow only reads your pages, headers, footers and forms. It writes to separate copies under Template Kit, to the export settings of the Global Kit, and, when you ask for it, to the image source fields used by the Envato exporter.</p>
 </article></details>
 <details id="licenses"><summary>Third-party licenses</summary><pre id="credits"></pre></details></dialog>
 <script type="application/json" id="boot">{{BOOT}}</script>
@@ -2174,11 +2182,35 @@ function kitTotals(){
  $('prepareKit').disabled=!!problem||!on.length&&!kit.global?.on
  $('prepareKit').textContent='Prepare '+on.length+(on.length===1?' template':' templates')
 }
+// Says above the list when the Envato exporter has to be switched on or installed first.
+function needKit(p){
+ const box=$('kitNeed'),body=node('div','')
+ $('scanKit').classList.toggle('solid',p.state!=='off')
+ box.replaceChildren();box.hidden=p.state==='on'
+ if(box.hidden)return
+ const say=(name,title,text)=>{body.append(node('strong','',title),node('p','hint',text));box.append(icon(name),body)}
+ if(p.state==='ready')return say('circle-check','Template Kit Export is active on this site','Now click Scan site.')
+ if(p.state==='off'){
+  say('info','Template Kit Export is switched off',p.can?'This Envato plugin makes the ZIP. It is installed, but not active on this site.':'This Envato plugin makes the ZIP. It is installed, but your login cannot activate it. Ask the main administrator.')
+  if(p.can)box.append(button('btn solid','','Activate plugin',()=>task(activateKit).then(()=>{if(!box.querySelector('button'))$('scanKit').focus()})))
+  return
+ }
+ say('info','Template Kit Export is not installed',p.add?'Install this free plugin by Envato, then come back and reload this page. Flow does not install plugins for you.':'This plugin by Envato makes the ZIP. Ask an administrator to install it, then reload this page.')
+ if(p.add){const a=outLink(p.add,'Find it in Plugins');a.className='btn';box.append(a)}
+}
+async function activateKit(){
+ progress('Activating Template Kit Export…')
+ const reply=await flow('kit/activate',{confirmed:true})
+ if(reply.active!==true)throw Error('Template Kit Export could not be activated. Activate it on the Plugins page.')
+ needKit({state:'ready'})
+}
 async function scanKit(){
  progress('Reading the designs on this site…')
  const s=await flow('kit')
+ needKit(s.env.plugin)
  if(s.env.missing.length){
   resetKit()
+  if(s.env.plugin.state==='off')throw Error('Activate Template Kit Export first, then scan again.')
   throw Error('Install and activate '+s.env.missing.join(' and ')+' first, then scan again. Flow does not install plugins for you.')
  }
  if(!Array.isArray(s.items)||!Array.isArray(s.images)||!Array.isArray(s.types))throw Error('Incomplete scan report.')
@@ -2473,6 +2505,7 @@ async function runCheck(){
  next.append(node('strong','',bad?'After these fixes: the design':'Next: the design'),'Header, footer, home page, inner pages. Project steps shows what comes next, and your AI app can take you through it. ',link);next.style.marginBottom='16px'
  $('checkRows').append(next,n)
 }
+needKit(boot.exporter)
 showStep('site')
 if(['setup','cleanup','kit'].includes(boot.open))page(boot.open)
 tip();render();resetReview()
