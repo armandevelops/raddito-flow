@@ -1,0 +1,38 @@
+<script>
+// Step 4 of the Envato exporter: fills in the source of all photos at once. Nothing is saved until the form is sent.
+(function(){
+ var picks=[].slice.call(document.querySelectorAll('select[name^="envato_tk_settings[images]"][name$="[image_source]"]'))
+ if(!picks.length||!picks[0].form)return
+ var form=picks[0].form,rows=picks.map(function(pick){
+  var row=pick.closest('tr'),cell=row&&row.cells[1]
+  return {pick:pick,url:form.elements[pick.name.replace('[image_source]','[image_urls]')],file:cell?cell.textContent.trim().split(/\s+\(/)[0]:''}
+ }).filter(function(r){return r.url})
+ // A logo or an icon is your own work, not a photo from Envato.
+ var own=/(?:^|[^a-z])(?:logo|icon|favicon)(?:[^a-z]|$)/i
+ var open=function(){return rows.filter(function(r){return !own.test(r.file)&&(!r.pick.value||r.pick.value==='envato_elements'&&!r.url.value.trim())})}
+ var left=function(){return rows.filter(function(r){return !r.pick.value})}
+ var make=function(tag,text,css){var n=document.createElement(tag);if(text)n.textContent=text;if(css)n.style.cssText=css;return n}
+ var box=make('div','','margin:0 0 20px;padding:16px 18px;background:#f1f0fe;border-left:4px solid #4f46e5;font-size:14px;line-height:1.55')
+ box.id='raddito-flow-media'
+ var title=make('strong','Raddito Flow','display:block;font-size:15px'),text=make('p','','margin:4px 0 12px;font-size:14px'),fill=make('button'),save=make('button','Save and go to Step 5')
+ fill.type=save.type='button';fill.className='button button-primary';save.className='button'
+ text.setAttribute('role','status')
+ var names=function(list){return list.slice(0,6).map(function(r){return r.file}).join(', ')+(list.length>6?' and '+(list.length-6)+' more':'')}
+ var show=function(done){
+  var n=open().length,rest=left()
+  fill.textContent='Select all '+n+(n===1?' photo':' photos')+': Licensed From Envato Elements, link #'
+  // WordPress gives its buttons a display value, so the hidden attribute alone does nothing.
+  fill.style.display=n?'':'none';save.style.display=n||rest.length?'none':''
+  text.textContent=n?'Use this for photos that you licensed from Envato Elements. Logos and icons are left out. What you filled in yourself stays.'
+   :(done?done+(done===1?' photo is':' photos are')+' filled in, but not saved yet. ':'')+(rest.length?'Choose the source of '+names(rest)+' yourself, for example Created Myself. Then press Next Step at the end of the page.':'Every image has a source. # is only a placeholder: put in the real Envato links before you submit.')
+ }
+ fill.onclick=function(){
+  var list=open()
+  list.forEach(function(r){r.pick.value='envato_elements';if(!r.url.value.trim())r.url.value='#'})
+  show(list.length)
+ }
+ save.onclick=function(){form.requestSubmit?form.requestSubmit():form.submit()}
+ form.addEventListener('change',function(){show(0)})
+ box.append(title,text,fill,save);form.parentNode.insertBefore(box,form);show(0)
+})()
+</script>

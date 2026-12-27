@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.10.1
+ * Version: 2.10.2
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -555,6 +555,10 @@ final class Raddito_Flow_Kit_Prep {
     const OPTIONS = 'envato_tk_post_meta';
     const LICENSE = 'tk_image_user_data';
     const SOURCE = '_rf_kit_source';
+    // The state of a copy right after Flow wrote it. A copy that still has it was not changed by hand.
+    const WRITTEN = '_rf_kit_written';
+    // The exporter refuses larger images.
+    const HEAVY = 250000;
     // The parts of a design that the exporter and Elementor need. Display conditions, locks and caches stay behind.
     const DESIGN = array('_elementor_data','_elementor_page_settings','_wp_page_template');
     const DETAILS = array('_elementor_edit_mode','_elementor_version','_elementor_pro_version');
@@ -562,7 +566,7 @@ final class Raddito_Flow_Kit_Prep {
     const CACHES = '/^(?:_edit_|_elementor_(?:css|element_cache|page_assets|migrations_state|controls_usage|inline_svg|used_global_class|global_class_us|markdown_cache|agents_inline_cache|screenshot))/';
 
     public static function routes() {
-        foreach (array('kit'=>array('GET','scan'),'kit/item'=>array('POST','item'),'kit/check'=>array('GET','check'),'kit/images'=>array('POST','images'),'kit/activate'=>array('POST','activate')) as $path=>$route) {
+        foreach (array('kit'=>array('GET','scan'),'kit/item'=>array('POST','item'),'kit/check'=>array('GET','check'),'kit/images'=>array('POST','images'),'kit/setup'=>array('POST','setup'),'kit/activate'=>array('POST','activate')) as $path=>$route) {
             register_rest_route(Raddito_Flow_Media_Guard_15::API,'/'.$path,array(
                 'methods'=>$route[0],'permission_callback'=>array('Raddito_Flow_Media_Guard_15','allowed'),
                 'callback'=>static function ($request) use ($route) {
@@ -658,6 +662,37 @@ final class Raddito_Flow_Kit_Prep {
     private static function hash($design) {
         return hash('sha256',serialize($design));
     }
+    // An address of this site. A buyer has no use for it, and it breaks on another site.
+    private static function own($url) {
+        $url=trim(html_entity_decode($url,ENT_QUOTES,'UTF-8'));
+        if($url==='')return false;
+        if($url[0]==='/'&&substr($url,0,2)!=='//')return true;
+        $strip=static function($u){return strtolower(untrailingslashit(preg_replace('#^(?:https?:)?//(?:www\.)?#i','',$u)));};
+        if(!preg_match('#^(?:https?:)?//#i',$url))return false;
+        $home=$strip(home_url('/'));$url=$strip(preg_replace('/[?#].*$/s','',$url));
+        return $url===$home||strpos($url,$home.'/')===0;
+    }
+    // Turns links to this site into #. Images keep their address, because the exporter needs it.
+    private static function unlink($value,$key='') {
+        if(is_string($value)){
+            if(stripos($value,'href')===false)return $value;
+            $clean=preg_replace_callback('/(<a\b[^>]*?\shref\s*=\s*)(["\'])(.*?)\2/is',static function($m){return self::own($m[3])?$m[1].$m[2].'#'.$m[2]:$m[0];},$value);
+            return is_string($clean)?$clean:$value;
+        }
+        if(!is_array($value))return $value;
+        if(isset($value['url'])&&is_string($value['url'])&&empty($value['id'])
+            &&(array_key_exists('is_external',$value)||array_key_exists('nofollow',$value)||preg_match('/(?:^|_)link$/',(string)$key))&&self::own($value['url']))$value['url']='#';
+        foreach($value as $k=>$v)$value[$k]=self::unlink($v,is_int($k)?$key:$k);
+        return $value;
+    }
+    // The design as the kit gets it. Without a link to this site it stays the same, byte for byte.
+    private static function ready($design) {
+        $data=json_decode((string)$design['_elementor_data'],true);
+        if(!is_array($data))return $design;
+        $clean=self::unlink($data);
+        if($clean!==$data)$design['_elementor_data']=(string)wp_json_encode($clean);
+        return $design;
+    }
     // Which parts of a copy differ from its page. The same JSON written with other escaping is equal.
     private static function differs($a,$b) {
         $out=array();
@@ -690,7 +725,7 @@ final class Raddito_Flow_Kit_Prep {
     }
     // Reads the widgets, forms and private-looking values inside one design.
     private static function look($data) {
-        $found=array('v3'=>0,'v4'=>0,'pro'=>false,'forms'=>array(),'emails'=>array(),'keys'=>array(),'absent'=>array());
+        $found=array('v3'=>0,'v4'=>0,'pro'=>false,'forms'=>array(),'emails'=>array(),'keys'=>array(),'absent'=>array(),'blocks'=>array(),'ids'=>array(),'media'=>array(),'uses'=>array());
         $plugin=\Elementor\Plugin::$instance;
         $walk=static function($list) use (&$walk,&$found,$plugin){
             foreach($list as $el){
@@ -701,23 +736,41 @@ final class Raddito_Flow_Kit_Prep {
                 $object=$widget!==''?$plugin->widgets_manager->get_widget_types($widget):$plugin->elements_manager->get_element_types($kind);
                 if(!$object)$found['absent'][$widget?:$kind]=true;
                 elseif(strpos(get_class($object),'ElementorPro\\')===0)$found['pro']=true;
+                if($object&&$widget!==''&&($from=Raddito_Flow_Design_Check::widgetFile($object)))$found['uses'][$from]=true;
                 $settings=is_array($el['settings']??null)?$el['settings']:array();
                 if(defined('ELEMENTOR_PRO_VERSION')&&!empty($settings['__dynamic__']))$found['pro']=true;
                 // MetForm can store its form as "12" or "12***34".
                 if(isset($settings['mf_form_id'])&&is_scalar($settings['mf_form_id'])&&(int)$settings['mf_form_id'])$found['forms'][(int)$settings['mf_form_id']]=true;
-                array_walk_recursive($settings,static function($value,$key) use (&$found){
+                $name=$widget?:$kind;
+                array_walk_recursive($settings,static function($value,$key) use (&$found,$name){
+                    if($key==='id'&&is_numeric($value)&&(int)$value>0)$found['media'][(int)$value]=true;
                     if(!is_string($value)||$value==='')return;
                     if(preg_match('/(?:api_?key|secret|access_?token|list_id)$/i',(string)$key))$found['keys'][(string)$key]=true;
                     // Only an address in a link counts. The same address as plain text is demo content.
                     $mail='[\w.+-]+@[\w-]+(?:\.[\w-]+)+';
                     if(preg_match_all('/mailto:\s*('.$mail.')/i',rawurldecode($value),$m)||$key==='url'&&preg_match_all('/^\s*('.$mail.')\s*$/',$value,$m))foreach($m[1] as $address)$found['emails'][$address]=true;
+                    self::blocks($value,(string)$key,$name,$found);
                 });
                 if(is_array($el['elements']??null))$walk($el['elements']);
             }
         };
         $walk($data);
-        foreach(array('forms','emails','keys','absent') as $key)$found[$key]=array_slice(array_keys($found[$key]),0,20);
+        foreach(array('forms','emails','keys','absent','blocks','ids','uses') as $key)$found[$key]=array_slice(array_keys($found[$key]),0,20);
+        $found['media']=array_keys($found['media']);
         return $found;
+    }
+    // What the exporter refuses in a template, found before any copy is made. The rules are those of its version 1.0.23.
+    private static function blocks($value,$key,$name,&$found) {
+        $short=static function($text){$text=trim(preg_replace('/\s+/',' ',$text));return mb_strlen($text)>70?mb_substr($text,0,70).'…':$text;};
+        if($key==='custom_css')$found['blocks']['Custom CSS in '.$name]=true;
+        elseif($key==='_css_classes')$found['blocks']['CSS class "'.$short($value).'" on '.$name]=true;
+        elseif($key==='_element_id')$found['ids']['CSS ID "'.$short($value).'" on '.$name]=true;
+        if(strpos($value,'=')===false&&strpos($value,'<')===false)return;
+        if(preg_match_all('#style=[\'"]([^\'"]+)[\'"]#imsU',$value,$m))foreach($m[1] as $style)if(preg_replace('#text-align:[^;]+;#','',$style)!=='')$found['blocks']['Inline style="'.$short($style).'" in '.$name]=true;
+        if(preg_match_all('#class=[\'"]([^\'"]+)[\'"]#imsU',$value,$m))foreach($m[1] as $class)if(!preg_match('/size-|wp-image|align/',$class))$found['blocks']['Inline class="'.$short($class).'" in '.$name]=true;
+        if(preg_match_all('#(on\w+)=[\'"]([^\'"]+)[\'"]#imsU',$value,$m))foreach($m[1] as $event)$found['blocks']['Script event '.$short($event).' in '.$name]=true;
+        if(preg_match('#<script[^>]*>#i',$value))$found['blocks']['Script in '.$name]=true;
+        if(preg_match_all('/<(link|meta|div|span|table)[^>]*>/',$value,$m))foreach($m[1] as $tag)$found['blocks']['HTML tag <'.$tag.'> in '.$name]=true;
     }
     // The page order in the site's menus, dropdown items included.
     private static function menus() {
@@ -746,15 +799,15 @@ final class Raddito_Flow_Kit_Prep {
     private static function copies() {
         $list=array();
         foreach(get_posts(array('post_type'=>self::COPY,'post_status'=>array('publish','draft','pending','private','future','trash'),'numberposts'=>1000,'orderby'=>'ID','order'=>'DESC','suppress_filters'=>true)) as $p){
-            $list[$p->ID]=array('id'=>$p->ID,'name'=>$p->post_title,'status'=>$p->post_status,'source'=>(int)get_post_meta($p->ID,self::SOURCE,true),
+            $list[$p->ID]=array('id'=>$p->ID,'name'=>$p->post_title,'status'=>$p->post_status,'source'=>(int)get_post_meta($p->ID,self::SOURCE,true),'written'=>(string)get_post_meta($p->ID,self::WRITTEN,true),
                 'options'=>self::options($p->ID),'design'=>self::design($p->ID),'thumb'=>(int)get_post_thumbnail_id($p->ID));
         }
         return $list;
     }
     private static function describe($copy,$design=null) {
-        $o=$copy['options'];
-        return array('id'=>$copy['id'],'name'=>$copy['name'],'status'=>$copy['status'],'hash'=>self::hash($copy['design']),'type'=>(string)($o['template_type']??''),
-            'include'=>!empty($o['include_in_zip']),'pro'=>!empty($o['elementor_pro_required']),'thumb'=>$copy['thumb'],'differs'=>$design?self::differs($design,$copy['design']):array());
+        $o=$copy['options'];$hash=self::hash($copy['design']);$differs=$design?self::differs($design,$copy['design']):array();
+        return array('id'=>$copy['id'],'name'=>$copy['name'],'status'=>$copy['status'],'hash'=>$hash,'stale'=>$differs&&($copy['written']??'')===$hash,'type'=>(string)($o['template_type']??''),
+            'include'=>!empty($o['include_in_zip']),'pro'=>!empty($o['elementor_pro_required']),'thumb'=>$copy['thumb'],'differs'=>$differs);
     }
     private static function sources() {
         global $wpdb;
@@ -781,7 +834,7 @@ final class Raddito_Flow_Kit_Prep {
             if(!is_array($data)){$skipped[]=array($title,'Its Elementor data cannot be read');continue;}
             if(!$data){$skipped[]=array($title,'Empty Elementor page');continue;}
             list($sub,$active)=self::role($id,$type);
-            $design[$id]=$d;
+            $design[$id]=self::ready($d);
             $items[$id]=array('id'=>$id,'title'=>$title,'slug'=>$row['post_name'],'type'=>$type,'kind'=>(string)$object->labels->singular_name,'sub'=>$sub,'active'=>$active,'status'=>$row['post_status'],
                 'menu'=>$menu[$id]??0,'order'=>(int)$row['menu_order'],'front'=>get_option('show_on_front')==='page'&&(int)get_option('page_on_front')===$id,'listing'=>(int)get_option('page_for_posts')===$id,
                 'url'=>(string)get_permalink($id),'hash'=>self::hash($d),'listed'=>self::listed($type),'copy'=>null)+self::look($data);
@@ -818,12 +871,26 @@ final class Raddito_Flow_Kit_Prep {
             if($copy['status']==='trash')continue;
             $extras[]=self::describe($copy)+array('article'=>in_array(self::normal($copy['name']),$names,true));
         }
+        // Images that the exporter refuses, with the designs that use them.
+        $heavy=array();
+        foreach($items as $id=>$item){
+            foreach($item['media'] as $image){
+                if(!isset($heavy[$image])){
+                    $file=wp_attachment_is_image($image)?get_attached_file($image):'';
+                    $size=$file&&is_file($file)?(int)filesize($file):0;
+                    $svg=$file&&strtolower(substr($file,-4))==='.svg';
+                    $heavy[$image]=$size>self::HEAVY||$svg?array('file'=>wp_basename($file),'bytes'=>$size,'svg'=>$svg,'used'=>array()):false;
+                }
+                if($heavy[$image])$heavy[$image]['used'][]=$id;
+            }
+            unset($items[$id]['media']);
+        }
         $global=null;
         if($kit>0){
             $o=self::options($kit);
             $global=array('id'=>$kit,'include'=>!empty($o['include_in_zip']),'thumb'=>(int)get_post_thumbnail_id($kit));
         }
-        return array('env'=>$env,'types'=>self::types(),'items'=>array_values($items),'extras'=>$extras,'skipped'=>$skipped,'articles'=>count($articles),'global'=>$global)+self::library();
+        return array('env'=>$env,'types'=>self::types(),'items'=>array_values($items),'extras'=>$extras,'skipped'=>$skipped,'articles'=>count($articles),'global'=>$global,'heavy'=>array_values(array_filter($heavy)))+self::library();
     }
     private static function environment() {
         $o=get_option('envato_tk_settings',array());$o=is_array($o)?$o:array();
@@ -863,7 +930,19 @@ final class Raddito_Flow_Kit_Prep {
         if($pro!==null)$o['elementor_pro_required']=$pro?'1':null;
         $o['include_in_zip']=$include?'1':null;
         self::put($id,self::OPTIONS,$o);
-        if($thumb)self::put($id,'_thumbnail_id',$thumb);
+        if($thumb){self::put($id,'_thumbnail_id',$thumb);self::preview($thumb);}
+    }
+    // The exporter makes this size when you press Next Step in its Step 3. Without it, the ZIP gets the full screenshot.
+    private static function preview($thumb) {
+        if(!defined('TEMPLATE_KIT_EXPORT_THUMBNAIL_WIDTH')||image_get_intermediate_size($thumb,'tk_preview'))return;
+        try{
+            wp_raise_memory_limit('image');
+            $made=image_make_intermediate_size(get_attached_file($thumb),TEMPLATE_KIT_EXPORT_THUMBNAIL_WIDTH,0,true);
+            $meta=wp_get_attachment_metadata($thumb);
+            if(!$made||!is_array($meta))return;
+            $meta['sizes']['tk_preview']=$made;
+            wp_update_attachment_metadata($thumb,$meta);
+        }catch(Throwable $ex){}
     }
     // The exporter reads the newest template first and sorts by menu order in a way that fails above 16 templates,
     // unless the list already arrives in order. The dates make sure that it does.
@@ -873,8 +952,9 @@ final class Raddito_Flow_Kit_Prep {
         if(is_wp_error(wp_update_post(wp_slash($fields),true)))self::stop('The export copy could not be saved.',503);
     }
     private static function write($id,$source) {
+        $ready=self::ready(self::design($source));
         foreach(array_merge(self::DESIGN,self::DETAILS) as $key){
-            $value=get_post_meta($source,$key,true);
+            $value=$key==='_elementor_data'?$ready[$key]:get_post_meta($source,$key,true);
             if($value===''||$value===array()||($key==='_wp_page_template'&&$value==='default')){delete_post_meta($id,$key);continue;}
             update_post_meta($id,$key,wp_slash($value));
             if(get_post_meta($id,$key,true)!==$value)self::stop('A design could not be copied exactly, so it was not used.',503);
@@ -926,7 +1006,7 @@ final class Raddito_Flow_Kit_Prep {
             if(!$old||$old->post_type!==self::COPY||$old->post_status==='trash'||!current_user_can('edit_post',$copy)||!hash_equals(self::hash(self::design($copy)),(string)($body['copyHash']??'')))self::stop('The export copy of "'.$post->post_title.'" changed. Scan again.');
             $linked=(int)get_post_meta($copy,self::SOURCE,true);
             if($linked&&$linked!==$source)self::stop('This export copy belongs to another page. Scan again.');
-            if(self::differs(self::design($source),self::design($copy))){
+            if(self::differs(self::ready(self::design($source)),self::design($copy))){
                 if(($body['replace']??false)===true){
                     // Elementor stores the old design in this revision, so it can be restored from its History panel.
                     if(wp_revisions_enabled($old))_wp_put_post_revision($copy);
@@ -951,9 +1031,11 @@ final class Raddito_Flow_Kit_Prep {
             $done='created';
         }
         self::put($copy,self::SOURCE,(string)$source);
+        $now=self::design($copy);$match=!self::differs(self::ready(self::design($source)),$now);
+        if($match)self::put($copy,self::WRITTEN,self::hash($now));
         self::configure($copy,$type,$pro,true,$thumb);
         clean_post_cache($copy);clean_post_cache($source);
-        return array('id'=>$copy,'done'=>$done,'match'=>!self::differs(self::design($source),self::design($copy)),'original'=>self::fingerprint($source)===$before);
+        return array('id'=>$copy,'done'=>$done,'match'=>$match,'original'=>self::fingerprint($source)===$before);
     }
     // Reads the result back through the exporter itself: its list, its own checks and its own image list.
     private static function check() {
@@ -982,6 +1064,47 @@ final class Raddito_Flow_Kit_Prep {
         }
         return array('list'=>$list,'errors'=>(object)($errors??array()),'checked'=>$errors!==null,'images'=>$images,'admin'=>admin_url('admin.php?page=envato-export-template-kit'));
     }
+    // Fills Steps 1 and 2 of the exporter. What you chose there yourself stays as it is.
+    private static function setup($body) {
+        self::exporter();
+        if(!class_exists('Template_Kit_Export_Options')||!defined('TEMPLATE_KIT_EXPORT_TYPE_ENVATO'))self::stop('This version of the exporter has other settings. Fill in its Steps 1 and 2 yourself.');
+        $o=get_option('envato_tk_settings',array());$o=is_array($o)?$o:array();
+        $done=array();
+        $save=static function($key,$value) use (&$done){Template_Kit_Export_Options::save($key,$value);$done[]=$key;};
+        if(empty($o['export_type']))$save('export_type',TEMPLATE_KIT_EXPORT_TYPE_ENVATO);
+        if(empty($o['kit_name'])){
+            $name=trim(html_entity_decode(get_bloginfo('name'),ENT_QUOTES,'UTF-8'));
+            $save('kit_name',strlen($name)<5?trim($name.' Template Kit'):$name);
+        }
+        if(empty($o['page_builder']))$save('page_builder','elementor');
+        $names=array();$refused=array();
+        if(!json_decode((string)($o['required_plugins']??''),true)){
+            $uses=array('elementor'=>true);
+            foreach(self::copies() as $copy){
+                if($copy['status']==='trash'||empty($copy['options']['include_in_zip']))continue;
+                $data=json_decode((string)$copy['design']['_elementor_data'],true);
+                if(!is_array($data))continue;
+                foreach(self::look($data)['uses'] as $folder)$uses[$folder]=true;
+                if(($type=get_post_type($copy['source']))&&strpos($type,'jkit-')===0)$uses['jeg-elementor-kit']=true;
+                if($type==='elementskit_template')$uses['elementskit-lite']=true;
+                if($type==='metform-form')$uses['metform']=true;
+            }
+            unset($uses['template-kit-export'],$uses[Raddito_Flow_Guard_Updates::SLUG]);
+            require_once ABSPATH.'wp-admin/includes/plugin.php';
+            // The exporter keeps what WordPress.org answered about each plugin. A plugin from elsewhere is not allowed.
+            $known=json_decode((string)($o['plugins_api_status_cache']??''),true);
+            $list=array();
+            foreach(get_plugins() as $file=>$p){
+                $folder=strtok($file,'/');
+                if(!isset($uses[$folder])||!is_plugin_active($file))continue;
+                if(is_array($known)&&($known[$folder]??null)===false){$refused[]=$p['Name'];continue;}
+                $list[$file]=array('required'=>'1','name'=>wp_strip_all_tags($p['Name']),'version'=>$p['Version'],'file'=>$file,'author'=>wp_strip_all_tags($p['Author']));
+                $names[]=$list[$file]['name'];
+            }
+            if($list)$save('required_plugins',wp_json_encode($list));
+        }
+        return array('saved'=>$done,'plugins'=>$names,'refused'=>$refused);
+    }
     // Fills empty image source fields only. A saved source or a real link always stays as it is.
     private static function images($body) {
         $ids=$body['ids']??null;
@@ -1004,6 +1127,14 @@ final class Raddito_Flow_Kit_Prep {
             $changed[]=$id;
         }
         return array('changed'=>$changed);
+    }
+}
+
+// One button above the image list in Step 4 of the exporter. It only fills in the form, and the exporter saves it.
+final class Raddito_Flow_Kit_Media {
+    public static function bar() {
+        if(($_GET['page']??'')!=='envato-export-template-kit'||($_GET['step']??'')!=='4'||!current_user_can('manage_options'))return;
+        readfile(__DIR__.'/kit-media.html');
     }
 }
 
@@ -1104,6 +1235,7 @@ add_action('rest_api_init',array('Raddito_Flow_Media_Guard_15','routes'));
 add_action('untrashed_post',array('Raddito_Flow_Media_Guard_15','unmarked'));
 add_action('rest_api_init',array('Raddito_Flow_Kit_Prep','routes'));
 add_action('admin_menu',array('Raddito_Flow_Screen','menu'));
+add_action('admin_footer',array('Raddito_Flow_Kit_Media','bar'));
 add_action('admin_post_'.Raddito_Flow_Screen::SLUG,array('Raddito_Flow_Screen','app'));
 add_filter('plugin_action_links_'.plugin_basename(__FILE__),array('Raddito_Flow_Screen','link'));
 

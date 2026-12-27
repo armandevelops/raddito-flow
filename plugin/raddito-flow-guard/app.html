@@ -561,6 +561,7 @@ label.mediaChoice{cursor:pointer}
     <div id="kitEmpty"><div class="guardGlyph"><i data-i="layers-2"></i></div><h2>Find the designs on this site</h2><p>The scan lists pages, headers, footers and forms, and matches screenshots from your Media Library.</p></div>
     <div id="kitReview" hidden>
      <div id="kitCounts" class="cleanCounts"></div>
+     <div id="kitFix"></div>
      <div id="kitNotes"></div>
      <div id="kitRows"></div>
     </div>
@@ -577,7 +578,7 @@ label.mediaChoice{cursor:pointer}
    <details class="guardHelp"><summary>How are templates chosen?</summary>
     <p class="hint">Published Elementor pages are ticked. For the blog, only one listing page and one details page are allowed, and blog articles are never copied. Headers and footers are ticked when the site shows them. Forms are ticked when a ticked design uses them, and always get the type Other.</p>
     <p class="hint">Screenshots are matched by file name, such as 02_About_Us.png. If several files fit, you choose.</p>
-    <p class="hint">Flow copies the Elementor data exactly and checks each copy. It does not convert Elementor V4 elements, install plugins, create screenshots or export the final ZIP.</p>
+    <p class="hint">Flow copies the Elementor data and checks each copy. In a copy, links to this site become #. Nothing else is changed. It does not convert Elementor V4 elements, install plugins, create screenshots or export the final ZIP.</p>
    </details>
   </aside>
  </div>
@@ -2019,6 +2020,8 @@ function buildKit(scan){
   r.name=c?.name||r.it.title
   if(c?.type&&r.group!=='forms')r.type=c.type
   r.pro=c?.include?c.pro:r.it.pro
+  // The page changed and nobody touched the copy, so a new copy loses nothing.
+  r.replace=!!c?.stale
   if(c?.status==='trash')r.why='You moved its export copy to Trash, so it is not ticked.'
   else if(r.it.status!=='publish')r.why='Not published ('+r.it.status+').'
   else if(twin&&r.group==='pages')r.why='Same design as "'+twin.it.title+'".'
@@ -2086,7 +2089,7 @@ function rowState(r){
  const c=r.it.copy
  if(r.it.listed)return ['done','Listed by the exporter']
  if(!c||c.status==='trash')return ['new','New copy']
- return c.differs.length?['review','Copy differs']:['done','Copy is up to date']
+ return c.stale?['review','Page changed']:c.differs.length?['review','Copy differs']:['done','Copy is up to date']
 }
 function line(parent,text,caution=true){if(text)parent.append(node('p',caution?'caution':'',text))}
 function drawRow(r){
@@ -2120,14 +2123,16 @@ function drawRow(r){
    pro.append(tick,'Elementor Pro required');body.append(pro)
   }
   const c=it.copy
-  if(c?.differs.length&&c.status!=='trash'){
+  for(const t of refused(r))line(body,t+'. The exporter does not allow this.')
+  if(c?.stale&&c.status!=='trash')line(body,'The page changed after this copy was made. Prepare copies it again.',false)
+  else if(c?.differs.length&&c.status!=='trash'){
    line(body,'The export copy has a different '+c.differs.join(', ')+'. It may hold a fix that you made for the export.')
    const again=node('label','option'),tick=node('input','');tick.type='checkbox';tick.checked=r.replace;tick.onchange=()=>{r.replace=tick.checked}
    again.append(tick,'Copy the page again and replace it');body.append(again)
   }
   line(body,r.shotWhy)
   const image=kit.images.get(r.shot)
-  if(image&&!image.preview&&image.width>800)line(body,'This screenshot has no 800 px preview size yet. The exporter makes it when you press Next Step in its Step 3.',false)
+  if(image&&!image.preview&&image.width>800)line(body,'Prepare also makes the 800 px preview of this screenshot.',false)
   if(it.absent.length)line(body,'The exporter will leave out elements this site cannot load: '+it.absent.join(', ')+'.')
   if(it.emails.length)line(body,'Email link inside: '+it.emails.slice(0,3).join(', ')+'. Change the link to #. The exporter does not remove it.')
   if(it.keys.length)line(body,'Possible private setting inside: '+it.keys.slice(0,3).join(', ')+'. The exporter does not remove it.')
@@ -2152,12 +2157,38 @@ function drawExtra(x){
  line(body,x.c.article?'Copy of a blog article. It will be left out of the ZIP. Move it to Trash under Template Kit → Templates to hide it from Step 3.':x.c.include?'In the ZIP now. Untick to leave it out.':'Already left out of the ZIP.',!!x.c.article&&x.c.include)
  el.append(box,body);return el
 }
+// What the exporter refuses in this design. A CSS ID is allowed on a full page, but not in a section.
+const refused=r=>[...r.it.blocks,...(r.type.startsWith('section-')?r.it.ids:[])]
+// Everything to fix, in one place above the list.
+function kitFix(){
+ const box=$('kitFix'),on=kit.rows.filter(r=>r.on),ids=new Set(on.map(r=>r.it.id)),list=[]
+ box.replaceChildren()
+ if(kit.scan.env.export==='elementor-kit')list.push('The exporter is set to Elementor Kit. Choose Envato Template Kit in its Step 1.')
+ for(const r of on){
+  for(const t of refused(r))list.push(r.name+': '+t+'.')
+  for(const m of r.it.emails)list.push(r.name+': the link to '+m+'. Change it to #.')
+ }
+ const bare=[...on.filter(r=>!r.shot).map(r=>r.name),...(kit.global?.on&&!kit.global.shot?['Global Kit Styles']:[])]
+ if(bare.length)list.push('No screenshot: '+bare.join(', ')+'.')
+ for(const h of kit.scan.heavy)if(h.used.some(id=>ids.has(id)))list.push(h.file+(h.svg?': SVG is not allowed. Use PNG or WebP.':': '+(h.bytes/1000).toFixed(2)+' KB. Make it smaller than 250 KB.'))
+ const n=node('div','kitNote'+(list.length?' caution':''))
+ if(list.length){const ul=node('ul','');for(const t of list)ul.append(node('li','',t));n.append(node('strong','',list.length+(list.length===1?' problem':' problems')+' to fix before the export'),'Fix them on the page, then scan again.',ul)}
+ else n.append(node('strong','','No problems found'),'Prepare makes the copies and then opens Media Metadata, Step 4 of the exporter.')
+ box.append(n)
+ // Copies that differ and may hold a change made by hand. One click takes the pages again.
+ const old=on.filter(r=>r.it.copy?.differs.length&&!r.it.copy.stale&&r.it.copy.status!=='trash'&&!r.replace)
+ if(old.length){
+  const c=node('div','kitNote caution'),b=button('btn','refresh-cw','Copy '+(old.length===1?'this page':'these '+old.length+' pages')+' again',()=>{for(const r of old)r.replace=true;drawKit()})
+  b.style.marginTop='10px'
+  c.append(node('strong','',old.length+(old.length===1?' copy is':' copies are')+' different from the page'),old.map(r=>r.name).join(', ')+'. If you did not change a copy yourself, take the page again.',node('br',''),b);box.append(c)
+ }
+}
 function kitNotes(){
  const box=$('kitNotes'),s=kit.scan,e=s.env
  box.replaceChildren()
  const add=(title,text,caution=true)=>{const n=node('div','kitNote'+(caution?' caution':''));n.append(node('strong','',title),node('span','',text));box.append(n);return n}
  if(e.export==='elementor-kit')add('The exporter is set to Elementor Kit','That type exports the whole site and skips template selection. Choose Template Kit in Step 1 of the exporter.').append(' ',outLink(e.admin,'Open Step 1'))
- else if(e.builder!=='elementor'||!e.kitName)add('Finish Steps 1 and 2 of the exporter','Choose Elementor, the kit name and the required plugins there. You can prepare templates before or after that.').append(' ',outLink(e.admin,'Open the exporter'))
+ else if(e.builder!=='elementor'||!e.kitName)add('Prepare fills in Steps 1 and 2 of the exporter','Kit name: '+(e.kitName||e.name)+'. Page builder: Elementor. Required plugins: only those that these designs use.',false)
  if(!e.hello)add('The active theme is '+e.theme,'Envato asks for the Hello Elementor theme in the exporter’s own site check.')
  if(kit.rows.some(r=>r.on&&r.it.v4))add('Elementor V4 elements found','They are copied unchanged. Exporter '+e.exporter+' does not add V4 Global Classes and Variables to the ZIP, so styles that depend on them can be lost on import.')
  if(s.more)add('Only the newest 2,000 images were read','Older screenshots are not in the list.')
@@ -2193,6 +2224,7 @@ function kitTotals(){
  $('kitProblem').textContent=problem;$('kitProblem').hidden=!problem
  $('prepareKit').disabled=!!problem||!on.length&&!kit.global?.on
  $('prepareKit').textContent='Prepare '+on.length+(on.length===1?' template':' templates')
+ kitFix()
 }
 // Says above the list when the Envato exporter has to be switched on or installed first.
 function needKit(p){
@@ -2243,7 +2275,7 @@ $('prepareKit').onclick=()=>task(async()=>{
  const drop=[...kit.rows.filter(r=>!r.on&&r.it.copy?.include&&r.it.copy.status!=='trash').map(r=>r.it.copy),...kit.extras.filter(x=>!x.on&&x.c.include).map(x=>x.c)]
  const bare=on.filter(r=>!r.shot).length
  const plan=[fresh+' new export '+(fresh===1?'copy':'copies'),(on.length-fresh)+' existing updated'+(again?', '+again+' of them replaced from the page':''),drop.length?drop.length+' left out of the ZIP':'',bare?bare+' without a screenshot':''].filter(Boolean).join('\n')
- if(!await ask('Prepare these templates?',plan+'\n\nYour original pages, headers, footers and forms are not changed.','Prepare'))return
+ if(!await ask('Prepare these templates?',plan+'\n\nYour original pages, headers, footers and forms are not changed. In the copies, links to this site become #.\n\nIf the exporter finds no template problem, Media Metadata opens.','Prepare'))return
  const report={done:[],failed:[],dropped:0}
  const jobs=on.map((r,i)=>({label:r.name.trim(),body:{op:'prepare',source:r.it.id,hash:r.it.hash,name:r.name.trim(),type:r.type,pro:!!r.pro,thumb:r.shot,order:i+1,copy:r.it.listed||r.it.copy?.status==='trash'?0:r.it.copy?.id||0,copyHash:r.it.copy?.hash||'',replace:r.replace},r}))
  if(kit.global)jobs.unshift({label:'Global Kit Styles',body:{op:'global',id:kit.global.id,include:kit.global.on,thumb:kit.global.on?kit.global.shot:0}})
@@ -2266,8 +2298,19 @@ $('prepareKit').onclick=()=>task(async()=>{
   n++
  }
  let lost=''
+ if(!report.stopped)try{
+  progress('Filling in the kit name and the plugins…')
+  const set=await flow('kit/setup',{confirmed:true})
+  report.plugins=set.plugins
+  if(set.refused.length)report.failed.push('These plugins are used, but are not from WordPress.org, so the exporter does not accept them: '+set.refused.join(', ')+'.')
+ }catch(err){report.failed.push('Steps 1 and 2 of the exporter: '+err.message)}
  try{await scanKit();progress('Checking with the Envato exporter…');kit.result=await flow('kit/check')}
  catch(err){lost=err.message;kit.result=null}
+ const c=kit.result
+ if(c&&!report.stopped&&!report.failed.length&&c.checked&&kit.scan.env.export!=='elementor-kit'&&!['kit','templates','videos'].some(g=>(c.errors[g]||[]).length)){
+  const next=checkedURL(c.admin+'&step=4')
+  if(next){progress('Opening Media Metadata…');window.top.location.href=next;return new Promise(()=>{})}
+ }
  showReport(report,lost);window.scrollTo(0,0)
 })
 function showReport(report,lost){
@@ -2280,6 +2323,7 @@ function showReport(report,lost){
  const sum=[many('created','created'),many('replaced','replaced from the page'),many('updated','already matched, settings saved'),many('kept','kept with their own changes'),many('listed','saved in the exporter list'),report.dropped?report.dropped+' left out of the ZIP':''].filter(Boolean).join(' · ')
  note(false,report.stopped?'Stopped before the end':report.failed.length?'Finished with problems':'Templates are ready',sum||'Nothing was changed.')
  if(report.failed.length)note(true,'Not done',bullets(report.failed))
+ if(report.plugins?.length)note(false,'Required plugins',report.plugins.join(', '))
  if(!c){note(true,'The result could not be checked',lost+' Scan again to see the current state.');$('kitImagesPanel').hidden=true;return}
  const inside=c.list.filter(t=>t.include)
  const bare=inside.filter(t=>!t.screenshot).map(t=>t.name)

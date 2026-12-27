@@ -75,7 +75,7 @@ final class Raddito_Flow_Design_Check {
         }
         return $known[$here]?'':'link';
     }
-    private static function widgetFile($object) {
+    public static function widgetFile($object) {
         try{$file=wp_normalize_path((string)(new ReflectionClass($object))->getFileName());}catch(ReflectionException $ex){return '';}
         $root=trailingslashit(wp_normalize_path(WP_PLUGIN_DIR));
         return strpos($file,$root)===0?strtok(substr($file,strlen($root)),'/'):'';
