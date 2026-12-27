@@ -43,7 +43,7 @@ final class Raddito_Flow_AI_Tools {
                 'ids'=>array('type'=>'array','items'=>array('type'=>'string'),'description'=>'Optional ids from check_site_setup, to do only these.'),
                 'confirmed'=>array('type'=>'boolean','description'=>'true only after the user agreed to the items under ask_first that you send.')),array(),true),
             'check_design'=>array('Check finished designs','Looks for mistakes in the saved Elementor design: space in px, colors and fonts outside the global styles, dead links, missing alt text, wrong headings, leftovers, and things a template kit must not have. With an ID it checks one design, without one the header, footer, all published pages and forms, and it lists the plugins they need. It cannot see how a page looks.',array('id'=>$id),array(),false),
-            'update_templates'=>array('Update export templates','The Envato export keeps a copy of each page, header, footer and form, called a template. This takes the copy from its page again, so that a change you made on the page is in the kit too. No scan is needed. Without ids it only lists the templates and says which are behind their page. Links to this site become # in the templates. Call it after you edited a page that has a template, when the user is working on the export. It cannot make the first copy or the ZIP.',array(
+            'update_templates'=>array('Export templates','The Envato export keeps a copy of each page, header, footer and form, called a template. Without ids this lists the templates with their own IDs and says which are different from their page. To change something small in a template, such as one image or link, use read_design and edit_design with the template ID, as on a page, and make the same change on the page. Send ids only to replace whole templates with their pages. No scan is needed. Links to this site become # in the templates. It cannot make the first copy or the ZIP.',array(
                 'ids'=>array('type'=>'array','maxItems'=>50,'items'=>array('type'=>'integer'),'description'=>'IDs of the pages, headers, footers or forms, not of the templates.'),
                 'confirmed'=>array('type'=>'boolean','description'=>'true only after the user agreed to replace a template that may hold a change made by hand.')),array(),true),
             'list_content'=>array('List designs','Lists pages, headers, footers, saved templates and forms with their IDs.',array(
@@ -238,9 +238,10 @@ final class Raddito_Flow_AI_Tools {
         if(post_type_exists('metform-form')&&!in_array('metform-form',$types,true))$types[]='metform-form';
         return $types;
     }
-    private static function design($id) {
+    // The copies for the Envato export stay out of all lists. Only reading, editing and restoring one by its ID may ask for them.
+    private static function design($id,$template=false) {
         $post=$id?get_post($id):null;
-        if(!$post||!in_array($post->post_type,self::types(),true)||!current_user_can('edit_post',$id))self::stop('There is no design with ID '.$id.'. Use list_content.');
+        if(!$post||!in_array($post->post_type,$template?array_merge(self::types(),array(Raddito_Flow_Kit_Prep::COPY)):self::types(),true)||!current_user_can('edit_post',$id))self::stop('There is no design with ID '.$id.'. Use list_content.');
         if($post->post_status==='trash')self::stop('"'.$post->post_title.'" is in the Trash. restore_page brings a page back if the user wants that. Anything else the user restores in WordPress.');
         if(get_post_meta($id,'_elementor_template_type',true)==='kit')self::stop('This is the global kit. Use read_global_styles and update_global_styles.');
         return $post;
@@ -668,7 +669,7 @@ final class Raddito_Flow_AI_Tools {
     }
     private static function read_design($args) {
         $id=self::number($args,'id');
-        $post=self::design($id);
+        $post=self::design($id,true);
         $data=self::elements($id);
         $head=array('id'=>$id,'title'=>$post->post_title,'type'=>$post->post_type,'status'=>$post->post_status,'template'=>(string)get_post_meta($id,'_wp_page_template',true)?:'default','hash'=>self::hash($data),'elements'=>self::count_elements($data));
         if($post->post_type==='page')$head['hide_title']=self::title_hidden($id);
@@ -801,7 +802,7 @@ final class Raddito_Flow_AI_Tools {
     }
     private static function list_versions($args) {
         $id=self::number($args,'id');
-        $post=$id===(int)self::plugin()->kits_manager->get_active_id()?get_post($id):self::design($id);
+        $post=$id===(int)self::plugin()->kits_manager->get_active_id()?get_post($id):self::design($id,true);
         if(!wp_revisions_enabled($post))return 'This site does not keep versions (revisions are turned off).';
         $list=array();
         foreach(wp_get_post_revisions($id,array('numberposts'=>30)) as $r)$list[]=array('version'=>$r->ID,'saved'=>$r->post_date,'by'=>get_the_author_meta('display_name',$r->post_author),'autosave'=>(bool)wp_is_post_autosave($r));
@@ -1297,7 +1298,7 @@ final class Raddito_Flow_AI_Tools {
     }
     private static function edit_design($args,&$what) {
         $id=self::number($args,'id');
-        $post=self::design($id);
+        $post=self::design($id,true);
         $what='Edit "'.$post->post_title.'"';
         $operations=self::tree($args['operations']??null,'operations');
         if(isset($operations['op']))$operations=array($operations);
@@ -1632,7 +1633,7 @@ final class Raddito_Flow_AI_Tools {
     private static function restore_version($args,&$what) {
         $id=self::number($args,'id');$version=self::number($args,'version');
         $kit=$id&&$id===(int)self::plugin()->kits_manager->get_active_id();
-        $post=$kit?get_post($id):self::design($id);
+        $post=$kit?get_post($id):self::design($id,true);
         $what='Restore '.($kit?'global styles':'"'.$post->post_title.'"');
         return self::locked($id,static function() use ($id,$version,$kit){
             $revision=$version?wp_get_post_revision($version):null;
