@@ -962,6 +962,36 @@ final class Raddito_Flow_Kit_Prep {
         update_post_meta($id,'_elementor_template_type','wp-post');
         foreach(array('_elementor_css','_elementor_element_cache','_elementor_page_assets') as $key)delete_post_meta($id,$key);
     }
+    // For the AI connection: which export copies are behind their page, and taking the pages again. The type, name, order and screenshot of a copy stay.
+    public static function again($ids,$confirmed) {
+        self::exporter();
+        $rows=array();$found=array();
+        foreach(self::copies() as $copy){
+            $page=$copy['source'];
+            if($copy['status']==='trash'||!$page||!get_post($page)||($ids&&!in_array($page,$ids,true)))continue;
+            $c=self::describe($copy,self::ready(self::design($page)));
+            $found[$page]=true;
+            $rows[]=array('page'=>$page,'template'=>$copy['id'],'name'=>$copy['name'],'in_zip'=>$c['include'],'state'=>!$c['differs']?'same as the page':($c['stale']?'the page changed':'different, may hold a change made by hand'));
+        }
+        if(!$ids)return array('templates'=>$rows,'next'=>$rows?'Send the page IDs of those that should be taken from the page again.':'There are no export copies yet. The user makes them in Raddito Flow → Template export.');
+        if($none=array_values(array_diff($ids,array_keys($found))))self::stop('No template was made from ID '.implode(', ',$none).'. Send page IDs, not template IDs. The user makes a first copy with Prepare in Raddito Flow → Template export. Nothing was changed.');
+        $hand=array_filter($rows,static function($r){return strpos($r['state'],'different')===0;});
+        if($hand&&!$confirmed)self::stop('Ask the user first. These templates are different from their page and may hold a change that somebody made in the template itself, which would be lost: '.implode(', ',array_column($hand,'name')).'. After a yes, send the same ids with confirmed. Nothing was changed.');
+        foreach($rows as $i=>$r){
+            if(!current_user_can('edit_post',$r['template'])||!current_user_can('edit_post',$r['page']))self::stop('Your login cannot edit "'.$r['name'].'".');
+            if($r['state']==='same as the page')continue;
+            $before=self::fingerprint($r['page']);
+            self::write($r['template'],$r['page']);
+            $now=self::design($r['template']);
+            if(self::differs(self::ready(self::design($r['page'])),$now)||self::fingerprint($r['page'])!==$before)self::stop('"'.$r['name'].'" does not match its page after copying. Try again.');
+            self::put($r['template'],self::WRITTEN,self::hash($now));
+            clean_post_cache($r['template']);
+            $rows[$i]['state']='taken from the page again';
+        }
+        $errors=array();
+        try{foreach(self::exporter()->detect_any_errors_with_template_kit() as $group=>$lines)foreach((array)$lines as $line)$errors[$group][]=(string)$line;}catch(Throwable $ex){$errors=null;}
+        return array('templates'=>$rows,'exporter_says'=>$errors===null?'The check of the exporter did not finish.':($errors?:'no problems'));
+    }
     private static function item($body) {
         self::exporter();
         $op=$body['op']??'';

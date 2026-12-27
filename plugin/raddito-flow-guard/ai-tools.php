@@ -43,6 +43,9 @@ final class Raddito_Flow_AI_Tools {
                 'ids'=>array('type'=>'array','items'=>array('type'=>'string'),'description'=>'Optional ids from check_site_setup, to do only these.'),
                 'confirmed'=>array('type'=>'boolean','description'=>'true only after the user agreed to the items under ask_first that you send.')),array(),true),
             'check_design'=>array('Check finished designs','Looks for mistakes in the saved Elementor design: space in px, colors and fonts outside the global styles, dead links, missing alt text, wrong headings, leftovers, and things a template kit must not have. With an ID it checks one design, without one the header, footer, all published pages and forms, and it lists the plugins they need. It cannot see how a page looks.',array('id'=>$id),array(),false),
+            'update_templates'=>array('Update export templates','The Envato export keeps a copy of each page, header, footer and form, called a template. This takes the copy from its page again, so that a change you made on the page is in the kit too. No scan is needed. Without ids it only lists the templates and says which are behind their page. Links to this site become # in the templates. Call it after you edited a page that has a template, when the user is working on the export. It cannot make the first copy or the ZIP.',array(
+                'ids'=>array('type'=>'array','maxItems'=>50,'items'=>array('type'=>'integer'),'description'=>'IDs of the pages, headers, footers or forms, not of the templates.'),
+                'confirmed'=>array('type'=>'boolean','description'=>'true only after the user agreed to replace a template that may hold a change made by hand.')),array(),true),
             'list_content'=>array('List designs','Lists pages, headers, footers, saved templates and forms with their IDs.',array(
                 'type'=>$text('Optional post type, such as page, elementor_library, elementskit_template (headers and footers), jkit-header, jkit-footer or metform-form.'),'trash'=>array('type'=>'boolean','description'=>'true lists the pages in the Trash instead, for restore_page.'),'search'=>$text('Optional words in the title.'),'page'=>$page),array(),false),
             'read_design'=>array('Read a design','Reads one Elementor design and its hash. The outline shows every element with its ID. Pass element_id for the full settings of one element and its children.',array(
@@ -131,7 +134,7 @@ final class Raddito_Flow_AI_Tools {
             $schema=array('type'=>'object','properties'=>$t[2]?:new stdClass());
             if($t[3])$schema['required']=$t[3];
             $list[]=array('name'=>$name,'title'=>$t[0],'description'=>$t[1],'inputSchema'=>$schema,'annotations'=>array('title'=>$t[0],'readOnlyHint'=>!$t[4],
-                'destructiveHint'=>in_array($name,array('edit_design','update_page','update_posts','delete_page','update_global_styles','update_site','update_menu','update_images','delete_images','restore_version','apply_site_setup'),true),'idempotentHint'=>!$t[4],'openWorldHint'=>in_array($name,array('add_image','apply_site_setup'),true)));
+                'destructiveHint'=>in_array($name,array('edit_design','update_templates','update_page','update_posts','delete_page','update_global_styles','update_site','update_menu','update_images','delete_images','restore_version','apply_site_setup'),true),'idempotentHint'=>!$t[4],'openWorldHint'=>in_array($name,array('add_image','apply_site_setup'),true)));
         }
         return $list;
     }
@@ -630,6 +633,11 @@ final class Raddito_Flow_AI_Tools {
         $id=self::number($args,'id');
         if(!$id)return Raddito_Flow_Design_Check::site();
         return Raddito_Flow_Design_Check::review(self::design($id));
+    }
+    private static function update_templates($args,&$what) {
+        $ids=array_values(array_unique(array_map('intval',self::tree($args['ids']??array(),'ids'))));
+        $what=$ids?'Update '.count($ids).' export template'.(count($ids)===1?'':'s'):'List the export templates';
+        return Raddito_Flow_Kit_Prep::again($ids,self::flag($args,'confirmed')===true);
     }
     private static function list_content($args) {
         $types=self::types();
