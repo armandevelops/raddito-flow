@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.10.0
+ * Version: 2.10.1
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/guard/
@@ -708,7 +708,9 @@ final class Raddito_Flow_Kit_Prep {
                 array_walk_recursive($settings,static function($value,$key) use (&$found){
                     if(!is_string($value)||$value==='')return;
                     if(preg_match('/(?:api_?key|secret|access_?token|list_id)$/i',(string)$key))$found['keys'][(string)$key]=true;
-                    if(preg_match_all('/[\w.+-]+@[\w-]+(?:\.[\w-]+)+/',$value,$m))foreach($m[0] as $mail)$found['emails'][$mail]=true;
+                    // Only an address in a link counts. The same address as plain text is demo content.
+                    $mail='[\w.+-]+@[\w-]+(?:\.[\w-]+)+';
+                    if(preg_match_all('/mailto:\s*('.$mail.')/i',rawurldecode($value),$m)||$key==='url'&&preg_match_all('/^\s*('.$mail.')\s*$/',$value,$m))foreach($m[1] as $address)$found['emails'][$address]=true;
                 });
                 if(is_array($el['elements']??null))$walk($el['elements']);
             }

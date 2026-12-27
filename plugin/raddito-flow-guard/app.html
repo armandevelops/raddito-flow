@@ -1981,16 +1981,26 @@ function sortDesign(it){
 }
 function shotKeys(image){
  let name=image.file.replace(/\.[a-z0-9]+$/i,'').replace(/-(?:scaled|rotated)$/,'').replace(/(\D)-\d$/,'$1')
- const numbered=/^\d{1,3}[\s_.-]+(?=\p{L})/u.test(name)&&!/^404/.test(name)
+ // A number in front only sorts the files. "15_404_Page" is the 404 page.
+ const numbered=/^\d{1,3}[\s_.-]+(?=\p{L}|404(?!\d))/u.test(name)&&!/^404/.test(name)
  if(numbered)name=name.replace(/^\d{1,3}[\s_.-]+/,'')
  return {image,numbered,list:words(name)}
 }
+// "Mendgo Contact Form" on the site Mendgo is its contact form. Something other than "form" must stay.
+function noBrand(list,brand){
+ let n=0
+ while(n<brand.length&&list[n]===brand[n])n++
+ const rest=list.slice(n)
+ return rest.some(w=>!formWord(w)&&!filler.has(w))?rest:list
+}
 // Finds the screenshot whose file name is the name of this template. It never guesses between two.
-function findShot(row,shots,only){
- const own=words(row.it.title),form=row.group==='forms'
- const key=keyOfName(own,form?['form']:[])
- let hits=shots.filter(s=>s.list.some(formWord)===form&&keyOfName(s.list,form?['form']:[])===key)
+function findShot(row,shots,only,brand=[]){
+ const own=words(row.it.title),form=row.group==='forms',drop=form?['form']:[]
+ const same=clean=>shots.filter(s=>s.list.some(formWord)===form&&keyOfName(clean(s.list),drop)===keyOfName(clean(own),drop))
+ let hits=same(list=>list)
+ if(!hits.length&&brand.length)hits=same(list=>noBrand(list,brand))
  if(!hits.length&&row.part&&only)hits=shots.filter(s=>s.list.includes(row.part))
+ if(!hits.length&&row.type==='single-404'&&only)hits=shots.filter(s=>s.list.includes('404'))
  if(!hits.length&&row.role==='listing')hits=shots.filter(s=>listingNames.has(keyOfName(s.list)))
  if(!hits.length&&row.role==='details')hits=shots.filter(s=>isDetails(s.list.join(' ')))
  const good=hits.filter(s=>s.image.type!=='image/webp'&&s.image.width>=600)
@@ -2028,10 +2038,12 @@ function buildKit(scan){
  }
  const used=new Set(rows.filter(r=>r.on).flatMap(r=>r.it.forms))
  for(const r of rows)if(r.group==='forms'&&r.it.status==='publish'&&!r.why){r.on=used.has(r.it.id);if(!r.on)r.why='No ticked design uses this form.'}
+ const brand=words(scan.env.name||'')
+ const alone=(r,key,value)=>r.on&&rows.filter(x=>x.on&&x[key]===value).length===1
  for(const r of rows){
-  const c=r.it.copy,only=r.part&&rows.filter(x=>x.part===r.part&&x.on).length===1&&r.on
+  const c=r.it.copy,only=r.part?alone(r,'part',r.part):r.type==='single-404'&&alone(r,'type',r.type)
   if(c?.thumb&&c.status!=='trash'){r.shot=c.thumb;r.shotWhy=''}
-  else{const f=findShot(r,shots,only);r.shot=f.id;r.shotWhy=f.why}
+  else{const f=findShot(r,shots,only,brand);r.shot=f.id;r.shotWhy=f.why}
  }
  // Home first, then the menu, then the rest. Listing, details and contact come last, before 404.
  const place=r=>r.it.front?0:r.type==='single-404'?6:r.role==='listing'?3:r.role==='details'?4:keyOfName(words(r.it.title))==='contact'?5:r.it.menu?1:2
@@ -2117,7 +2129,7 @@ function drawRow(r){
   const image=kit.images.get(r.shot)
   if(image&&!image.preview&&image.width>800)line(body,'This screenshot has no 800 px preview size yet. The exporter makes it when you press Next Step in its Step 3.',false)
   if(it.absent.length)line(body,'The exporter will leave out elements this site cannot load: '+it.absent.join(', ')+'.')
-  if(it.emails.length)line(body,'Email address inside: '+it.emails.slice(0,3).join(', ')+'. Make sure it is not private. The exporter does not remove it.')
+  if(it.emails.length)line(body,'Email link inside: '+it.emails.slice(0,3).join(', ')+'. Change the link to #. The exporter does not remove it.')
   if(it.keys.length)line(body,'Possible private setting inside: '+it.keys.slice(0,3).join(', ')+'. The exporter does not remove it.')
  }
  el.append(box);if(r.on)el.append(shotBox(r.shot));el.append(body)
