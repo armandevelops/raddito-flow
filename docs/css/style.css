@@ -2346,3 +2346,11 @@ textarea + label {
     gap: 4px;
   }
 }
+.right .kitAuto {
+  margin: -12px 0 4px;
+}
+.right input:disabled {
+  background: #f6f7fb;
+  color: var(--sub);
+  cursor: not-allowed;
+}

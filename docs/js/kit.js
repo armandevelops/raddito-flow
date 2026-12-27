@@ -83,7 +83,8 @@ const fileSafe = (s) =>
     .replace(/^[ .]+|[ .]+$/g, '')
 const titleCase = (s) => s.replace(/[-_]+/g, ' ').replace(/\b\p{L}/gu, (c) => c.toUpperCase())
 
-function kitBrand(m) {
+// The brand: the demo site's folder (preview.example.com/nailora), its domain, or the first word of the file name.
+function kitBrand(m, fileName) {
   try {
     const url = new URL(m.site)
     const last = url.pathname.split('/').filter(Boolean).pop()
@@ -91,7 +92,8 @@ function kitBrand(m) {
     const host = url.hostname.replace(/^www\./, '').split('.')[0]
     if (host && !['localhost', 'preview', 'demo'].includes(host)) return titleCase(host)
   } catch {}
-  return plain(m.title).split(' ')[0] || 'Template'
+  const fromFile = fileSafe(String(fileName || '').replace(/\.zip$/i, '')).split(/[ _-]+/)[0]
+  return titleCase(fromFile || plain(m.title).split(' ')[0] || 'Template')
 }
 
 function titlesOf(group) {
@@ -166,7 +168,7 @@ async function inspectKit(file) {
       : ''
   return {
     title: plain(m.title) || 'Template',
-    brand: kitBrand(m),
+    brand: kitBrand(m, file.name),
     theme: { name: plain(m.theme?.name) || 'Hello Elementor', slug: String(m.theme?.slug || 'hello-elementor') },
     plugins,
     pages,
@@ -322,6 +324,10 @@ function kitShow() {
   $('kit').classList.toggle('loaded', !!kit)
   $('kitBrowse').querySelector('span').textContent = kit ? 'Choose another' : 'Choose ZIP'
   box.hidden = $('kitPreview').hidden = !kit
+  for (const n of all('.kitAutoField')) n.disabled = !kit
+  $('kitAutoTip').textContent = kit
+    ? 'Filled in from ' + kit.file.name + '. Change them only if you want to.'
+    : 'Upload the ZIP. The names below fill in from it by themselves.'
   if (!kit) return kitRefresh()
   const i = kit.info
   const list = node('ul', 'kitPlugins')
