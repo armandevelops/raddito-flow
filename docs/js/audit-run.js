@@ -241,9 +241,9 @@ function radditoAudit(home) {
     // The same thing on several pages is one line in the report, so it needs one picture.
     const line = [id, place.size, place.w, place.part, place.text, place.note].join('|')
     const sort = id + '|' + place.size + '|' + place.w
-    if (!el || pictured.has(line) || (pictured.get(sort) || 0) >= MAX_SHOTS) return
-    pictured.set(line, 1).set(sort, (pictured.get(sort) || 0) + 1)
-    toPicture.push({ place, el })
+    if (!el || pictured.has(line)) return
+    pictured.set(line, 1)
+    toPicture.push({ place, el, sort })
   }
   function where(c, el) {
     if (!c) return { page: -1, part: '', id: '', kind: '' }
@@ -454,7 +454,6 @@ function radditoAudit(home) {
 
   // ---- One page in one frame ----
   function load(frame, url) {
-    const before = frame.contentWindow
     const errors = []
     return new Promise((done) => {
       // The window of a frame stays the same from page to page, so a new page is known by its document.
@@ -478,7 +477,7 @@ function radditoAudit(home) {
         try {
           doc = frame.contentDocument
         } catch {}
-        done({ win: frame.contentWindow, doc, errors, before })
+        done({ win: frame.contentWindow, doc, errors })
       }
       ;(async () => {
         for (const start = Date.now(); open && !stopped && Date.now() - start < 40000; await wait(3)) watch()
@@ -764,6 +763,8 @@ function radditoAudit(home) {
       // Places close to each other share one picture.
       if (!view || j.y < view.top || j.y + tall > view.top + height) {
         if (shots.length >= MAX_ALL_SHOTS) return
+        if ((pictured.get(j.sort) || 0) >= MAX_SHOTS) continue
+        pictured.set(j.sort, (pictured.get(j.sort) || 0) + 1)
         const top = Math.round(Math.min(last, Math.max(0, j.y - Math.max(0, (height - tall) / 3))))
         view = { top, shot: null }
         try {
