@@ -10,6 +10,9 @@ function radditoAudit(home) {
   }
   const MAX_PAGES = 40
   const MAX_PLACES = 25
+  // Pictures of the places: for one check at one size, and for the whole report.
+  const MAX_SHOTS = 3
+  const MAX_ALL_SHOTS = 90
   const OURS = ['elementor', 'elementskit-lite', 'jeg-elementor-kit', 'metform', 'raddito-flow-guard']
   const TOOLS = ['template-kit-export', 'template-kit-import', 'wordpress-importer', 'elementor-pro']
   const PAID =
@@ -32,10 +35,179 @@ function radditoAudit(home) {
   const TEXT_WIDGETS =
     ':is(.elementor-widget-text-editor,.elementor-widget-heading,.elementor-widget-icon-box,.elementor-widget-image-box,.elementor-widget-button)'
 
-  const wait = (ms) => new Promise((done) => setTimeout(done, ms))
-  // Two drawn pictures. A covered or hidden window draws nothing, so the check waits there by itself.
-  const drawn = (win) =>
-    Promise.all([wait(80), new Promise((done) => win.requestAnimationFrame(() => win.requestAnimationFrame(done)))])
+  // ---- Time, also in a tab that nobody looks at ----
+  // Browsers draw nothing in a hidden tab, and its timers come once a second. A worker keeps the right time there.
+  const bells = new Map()
+  let lastBell = 0
+  let clock = null
+  const ring = (id) => {
+    bells.get(id)?.()
+    bells.delete(id)
+  }
+  try {
+    const code = 'onmessage = (e) => setTimeout(() => postMessage(e.data[0]), e.data[1])'
+    clock = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })))
+    clock.onmessage = (e) => ring(e.data)
+    // Some websites allow no worker.
+    clock.onerror = () => {
+      clock = null
+      for (const id of [...bells.keys()]) ring(id)
+    }
+  } catch {}
+  const wait = (ms) =>
+    new Promise((done) => {
+      if (!clock) return setTimeout(done, ms)
+      bells.set(++lastBell, done)
+      clock.postMessage([lastBell, ms])
+    })
+  // What a page gets from a browser that draws: animation frames, news about what comes into view, and new sizes.
+  // Every page in the frames gets them from here, so that the result is the same in front and in the back.
+  const drawnPages = new Map()
+  function drawFor(win) {
+    const calls = new Map()
+    const watchers = new Set()
+    let last = 0
+    win.requestAnimationFrame = (fn) => {
+      calls.set(++last, fn)
+      return last
+    }
+    win.cancelAnimationFrame = (id) => calls.delete(id)
+    const run = (fn, ...rest) => {
+      try {
+        fn(...rest)
+      } catch (err) {
+        win.reportError?.(err)
+      }
+    }
+    class Watcher {
+      constructor(fn) {
+        this.fn = fn
+        this.list = new Map()
+        watchers.add(this)
+      }
+      observe(el) {
+        if (!this.list.has(el)) this.list.set(el, null)
+        watchers.add(this)
+      }
+      unobserve(el) {
+        this.list.delete(el)
+      }
+      disconnect() {
+        this.list.clear()
+        watchers.delete(this)
+      }
+      takeRecords() {
+        return []
+      }
+      look() {
+        const news = []
+        for (const [el, before] of this.list) {
+          const now = this.read(el)
+          if (now.key === before) continue
+          this.list.set(el, now.key)
+          news.push(now.entry)
+        }
+        if (news.length) run(this.fn, news, this)
+      }
+    }
+    win.IntersectionObserver = class IntersectionObserver extends Watcher {
+      constructor(fn, options = {}) {
+        super(fn)
+        this.root = options.root || null
+        this.rootMargin = options.rootMargin || '0px'
+        this.thresholds = [options.threshold ?? 0].flat()
+        const m = this.rootMargin.trim().split(/\s+/)
+        this.margins = [m[0], m[1] ?? m[0], m[2] ?? m[0], m[3] ?? m[1] ?? m[0]]
+      }
+      read(el) {
+        const box = el.getBoundingClientRect()
+        const area = this.root?.getBoundingClientRect?.() || new DOMRect(0, 0, win.innerWidth, win.innerHeight)
+        const more = this.margins.map((v, i) =>
+          v.endsWith('%') ? (px(v) / 100) * (i % 2 ? area.width : area.height) : px(v),
+        )
+        const left = Math.max(box.left, area.left - more[3])
+        const right = Math.min(box.right, area.right + more[1])
+        const top = Math.max(box.top, area.top - more[0])
+        const bottom = Math.min(box.bottom, area.bottom + more[2])
+        const isIntersecting = el.isConnected && el.getClientRects().length > 0 && right >= left && bottom >= top
+        const size = box.width * box.height
+        const seenSize = isIntersecting ? (right - left) * (bottom - top) : 0
+        const intersectionRatio = size ? seenSize / size : Number(isIntersecting)
+        const step = this.thresholds.filter((v) => intersectionRatio >= v).length
+        return {
+          key: isIntersecting + '|' + (isIntersecting ? step : 0),
+          entry: {
+            target: el,
+            time: win.performance.now(),
+            isIntersecting: isIntersecting && step > 0,
+            intersectionRatio,
+            boundingClientRect: box,
+            intersectionRect: isIntersecting ? new DOMRect(left, top, right - left, bottom - top) : new DOMRect(),
+            rootBounds: area,
+          },
+        }
+      }
+    }
+    win.ResizeObserver = class ResizeObserver extends Watcher {
+      read(el) {
+        const s = win.getComputedStyle(el)
+        const w = Math.max(0, el.clientWidth - px(s.paddingLeft) - px(s.paddingRight)) || 0
+        const h = Math.max(0, el.clientHeight - px(s.paddingTop) - px(s.paddingBottom)) || 0
+        const border = [{ inlineSize: el.offsetWidth || 0, blockSize: el.offsetHeight || 0 }]
+        const content = [{ inlineSize: w, blockSize: h }]
+        return {
+          key: w + '|' + h + '|' + border[0].inlineSize + '|' + border[0].blockSize,
+          entry: {
+            target: el,
+            contentRect: new DOMRect(px(s.paddingLeft), px(s.paddingTop), w, h),
+            borderBoxSize: border,
+            contentBoxSize: content,
+            devicePixelContentBoxSize: content,
+          },
+        }
+      }
+    }
+    for (const [name, value] of [
+      ['hidden', false],
+      ['visibilityState', 'visible'],
+    ])
+      Object.defineProperty(win.document, name, { configurable: true, get: () => value })
+    drawnPages.set(win, () => {
+      const now = [...calls.values()]
+      calls.clear()
+      const time = win.performance.now()
+      for (const fn of now) run(fn, time)
+      for (const w of [...watchers]) w.look()
+    })
+  }
+  async function keepDrawing() {
+    for (let n = 0; !stopped; n++) {
+      for (const [win, draw] of drawnPages) {
+        try {
+          if (win.closed || !win.document?.defaultView) drawnPages.delete(win)
+          else draw()
+        } catch {
+          drawnPages.delete(win)
+        }
+      }
+      await wait(16)
+    }
+  }
+  // Moving parts go to their end at once. What moves for ever stays as it is.
+  function finishMoves(doc) {
+    for (const a of doc.getAnimations?.() || [])
+      try {
+        a.finish()
+      } catch {}
+  }
+  // Two drawn pictures. A slow computer needs longer for them, so they are drawn here and not only awaited.
+  async function drawn(win) {
+    for (let i = 0; i < 2; i++) {
+      await wait(25)
+      drawnPages.get(win)?.()
+    }
+    finishMoves(win.document)
+  }
   const short = (text, max = 70) => {
     const t = String(text || '')
       .replace(/\s+/g, ' ')
@@ -50,6 +222,9 @@ function radditoAudit(home) {
   const hits = {}
   const ran = new Set()
   const seen = new Set()
+  const shots = []
+  const pictured = new Map()
+  const toPicture = []
   function hit(id, c, el, more = {}) {
     const place = { size: c?.size || '', w: c?.w || 0, ...where(c, el), ...more }
     if (place.text == null) place.text = el ? short(el.innerText || el.alt || el.getAttribute?.('aria-label')) : ''
@@ -61,7 +236,14 @@ function radditoAudit(home) {
     const list = (hits[id] ||= { n: 0, places: [] })
     list.n++
     // Each size keeps its own places, so that a long desktop list does not hide the phone.
-    if (list.places.filter((p) => p.size === place.size).length < MAX_PLACES) list.places.push(place)
+    if (list.places.filter((p) => p.size === place.size).length >= MAX_PLACES) return
+    list.places.push(place)
+    // The same thing on several pages is one line in the report, so it needs one picture.
+    const line = [id, place.size, place.w, place.part, place.text, place.note].join('|')
+    const sort = id + '|' + place.size + '|' + place.w
+    if (!el || pictured.has(line)) return
+    pictured.set(line, 1)
+    toPicture.push({ place, el, sort })
   }
   function where(c, el) {
     if (!c) return { page: -1, part: '', id: '', kind: '' }
@@ -109,8 +291,11 @@ function radditoAudit(home) {
   const part = (id) => shadow.getElementById(id)
   const frames = {}
   let stopped = false
+  const titleBefore = document.title
   function say(title, note, value) {
     if (title) part('title').textContent = title
+    // The name of the tab shows how far it is.
+    if (title) document.title = title + ' · Raddito Audit'
     part('note').textContent = note
     if (value != null) part('bar').value = value
     tell({ raddito: 'progress', note: title ? title + ' · ' + note : note })
@@ -118,7 +303,8 @@ function radditoAudit(home) {
   function close() {
     stopped = true
     window.removeEventListener('message', listen)
-    document.removeEventListener('visibilitychange', look)
+    clock?.terminate()
+    document.title = titleBefore
     host.remove()
   }
   part('stop').onclick = close
@@ -163,11 +349,6 @@ function radditoAudit(home) {
   const goOn = () => {
     if (stopped) throw Error('stopped')
   }
-  // drawn() waits while nobody looks at this tab. The Raddito Flow page tells why nothing moves.
-  function look() {
-    if (!report) say('', document.hidden ? 'থেমে আছে। Website-এর tab-এ ফিরে যান, তাহলে আবার চলবে।' : 'আবার চলছে …')
-  }
-  document.addEventListener('visibilitychange', look)
   async function pool(jobs, work, size = 6) {
     const list = [...jobs]
     await Promise.all(
@@ -265,7 +446,7 @@ function radditoAudit(home) {
     }
     // Pages that the site does not list, for example when its list is switched off.
     if (!made) for (const a of document.links) if (isPage(a.href) && !posts.has(clean(a.href))) add(a.href)
-    if (isPage(location.href)) add(location.href, document.title)
+    if (isPage(location.href)) add(location.href, titleBefore)
     pages.push(...[...list.values()].slice(0, MAX_PAGES))
     site.more = Math.max(0, list.size - pages.length)
     site.posts = posts
@@ -273,35 +454,43 @@ function radditoAudit(home) {
 
   // ---- One page in one frame ----
   function load(frame, url) {
-    const before = frame.contentWindow
     const errors = []
     return new Promise((done) => {
-      let watched = null
+      // The window of a frame stays the same from page to page, so a new page is known by its document.
+      let known = frame.contentDocument
       const watch = () => {
         try {
           const win = frame.contentWindow
-          if (win === watched || win.location.href === 'about:blank') return
-          watched = win
+          const doc = frame.contentDocument
+          if (!doc || doc === known || doc.URL === 'about:blank') return
+          known = doc
           win.alert = win.confirm = win.prompt = () => undefined
+          drawFor(win)
           win.addEventListener('error', (e) => e.message && errors.push(short(e.message, 140)))
         } catch {}
       }
-      const timer = setInterval(watch, 4)
+      let open = true
       const end = () => {
-        clearInterval(timer)
-        clearTimeout(limit)
+        if (!open) return
+        open = false
         let doc = null
         try {
           doc = frame.contentDocument
         } catch {}
-        done({ win: frame.contentWindow, doc, errors, before })
+        done({ win: frame.contentWindow, doc, errors })
       }
-      const limit = setTimeout(end, 40000)
+      ;(async () => {
+        for (const start = Date.now(); open && !stopped && Date.now() - start < 40000; await wait(3)) watch()
+        end()
+      })()
       frame.onload = end
       frame.src = url
     })
   }
-  const scroll = (win, y) => win.scrollTo({ top: y, behavior: 'instant' })
+  const scroll = (win, y) => {
+    win.scrollTo({ top: y, behavior: 'instant' })
+    win.dispatchEvent(new win.Event('scroll'))
+  }
   async function settle(c) {
     const { win, doc } = c
     // The admin bar of somebody who is signed in is no part of the website. This only changes the copy in the frame.
@@ -329,7 +518,10 @@ function radditoAudit(home) {
       el.scrollIntoView({ block: 'center', behavior: 'instant' })
       await drawn(win)
     }
-    await wait(1100)
+    // Some entrances start a little later.
+    await wait(600)
+    for (let i = 0; i < 12 && [...doc.querySelectorAll('.elementor-invisible')].some((el) => el.checkVisibility()); i++)
+      await wait(200)
     await drawn(win)
     scroll(win, 0)
     await drawn(win)
@@ -350,6 +542,267 @@ function radditoAudit(home) {
     }
     c.vw = doc.documentElement.clientWidth
     return c
+  }
+
+  // ---- Pictures of the places ----
+  // A script cannot take a photo of a page. So the part around the place is drawn again: a copy of the page goes into
+  // an SVG together with its styles, fonts and images, and the browser paints this SVG on a canvas.
+  const EMPTY = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=='
+  const dataUrls = new Map()
+  const once = (key, make) => {
+    if (!dataUrls.has(key))
+      dataUrls.set(
+        key,
+        make().catch(() => ''),
+      )
+    return dataUrls.get(key)
+  }
+  const readFile = (url) =>
+    once(url, async () => {
+      const r = await fetch(url)
+      if (!r.ok) return ''
+      const blob = await r.blob()
+      return new Promise((done) => {
+        const reader = new FileReader()
+        reader.onload = () => done(reader.result)
+        reader.onerror = () => done('')
+        reader.readAsDataURL(blob)
+      })
+    })
+  // An image in the size that a picture needs.
+  async function shrink(src, max) {
+    const img = new Image()
+    img.src = src
+    await Promise.race([img.decode(), wait(8000)])
+    const scale = Math.min(1, max / img.naturalWidth)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.max(1, Math.round(img.naturalWidth * scale))
+    canvas.height = Math.max(1, Math.round(img.naturalHeight * scale))
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height)
+    return canvas
+  }
+  const readImage = (url) =>
+    /^data:/.test(url)
+      ? url
+      : /\.svg(\?|$)/i.test(url)
+        ? readFile(url)
+        : once('small ' + url, async () => (await shrink(url, 1000)).toDataURL('image/webp', 0.8))
+  const urlsOf = (value) => [...String(value).matchAll(/url\(\s*(["']?)(.*?)\1\s*\)/g)].map((m) => m[2])
+
+  // All styles of a page as one text. Each file in it has a number, so that only the needed ones are put in.
+  const styleTexts = new WeakMap()
+  async function readStyles(c) {
+    if (styleTexts.has(c.doc)) return styleTexts.get(c.doc)
+    const parts = await Promise.all(
+      [...c.doc.styleSheets].map(async (sheet) => {
+        const node = sheet.ownerNode
+        const base = sheet.href || c.doc.baseURI
+        let text = sheet.href ? '' : node?.textContent || ''
+        if (sheet.href)
+          try {
+            text = await (await fetch(sheet.href)).text()
+          } catch {}
+        text = text
+          .replace(/\/\*[^]*?\*\//g, '')
+          .replace(/@(charset|import)[^;]*;/g, '')
+          .replace(/url\(\s*(["']?)(.*?)\1\s*\)/g, (all, q, url) => {
+            if (/^(data:|#)/.test(url)) return all
+            try {
+              return 'url("' + new URL(url, base).href + '")'
+            } catch {
+              return 'none'
+            }
+          })
+        return sheet.media?.mediaText ? '@media ' + sheet.media.mediaText + '{' + text + '}' : text
+      }),
+    )
+    let css = parts.join('\n')
+    const face = (f) =>
+      [
+        f.family.replace(/["']/g, ''),
+        String(f.weight || 400)
+          .replace('normal', 400)
+          .replace('bold', 700),
+        f.style || 'normal',
+        (f.range || 'U+0-10FFFF').replace(/\s/g, '').toUpperCase(),
+      ].join('|')
+    const loaded = new Set(
+      [...c.doc.fonts]
+        .filter((f) => f.status === 'loaded')
+        .map((f) => face({ family: f.family, weight: f.weight, style: f.style, range: f.unicodeRange })),
+    )
+    const fonts = []
+    css = css.replace(/@font-face\s*{[^}]*}/g, (rule) => {
+      const get = (name) => rule.match(new RegExp('[{;\\s]' + name + '\\s*:\\s*([^;}]+)'))?.[1].trim() || ''
+      const f = {
+        family: get('font-family'),
+        weight: get('font-weight'),
+        style: get('font-style'),
+        range: get('unicode-range'),
+      }
+      const file = urlsOf(rule).find((u) => /\.woff2/i.test(u)) || urlsOf(rule).find((u) => /\.(woff|ttf|otf)/i.test(u))
+      if (file && loaded.has(face(f))) fonts.push({ ...f, file })
+      return ''
+    })
+    const faces = await Promise.all(
+      fonts.slice(0, 24).map(async (f) => {
+        const data = await readFile(f.file)
+        return data
+          ? `@font-face{font-family:${f.family};font-weight:${f.weight || 400};font-style:${f.style || 'normal'};${f.range ? 'unicode-range:' + f.range + ';' : ''}src:url("${data}")}`
+          : ''
+      }),
+    )
+    const files = []
+    css = css.replace(/url\("(https?:[^"]*)"\)/g, (all, url) => 'url("§' + (files.push(url) - 1) + '§")')
+    const done = { css, faces: faces.join('\n'), files }
+    styleTexts.set(c.doc, done)
+    return done
+  }
+
+  async function drawView(c, top, height) {
+    const { doc, win } = c
+    const styles = await readStyles(c)
+    const copy = doc.documentElement.cloneNode(true)
+    const near = (r) => r.bottom + win.scrollY > top - 50 && r.top + win.scrollY < top + height + 50 && r.width > 0
+    const wanted = new Set()
+    const real = doc.body.querySelectorAll('*')
+    const twins = copy.querySelector('body').querySelectorAll('*')
+    const images = []
+    real.forEach((el, i) => {
+      const twin = twins[i]
+      const r = el.getBoundingClientRect()
+      const inView = near(r)
+      if (inView)
+        for (const s of [c.css(el), c.css(el, '::before'), c.css(el, '::after')])
+          for (const value of [s.backgroundImage, s.maskImage])
+            if (value && value !== 'none') for (const url of urlsOf(value)) wanted.add(url)
+      const name = el.localName
+      if (/^(img|iframe|video|canvas|object|embed)$/.test(name)) {
+        // The place of an image stays the same, also when the image itself is not drawn.
+        twin.style.setProperty('width', el.offsetWidth + 'px', 'important')
+        twin.style.setProperty('height', el.offsetHeight + 'px', 'important')
+        for (const a of ['srcset', 'sizes', 'loading', 'src', 'poster', 'data']) twin.removeAttribute(a)
+        if (name === 'img') {
+          twin.setAttribute('src', EMPTY)
+          if (inView && el.naturalWidth) images.push([twin, el.currentSrc || el.src])
+        }
+      }
+      // A section keeps its height, so that a small difference does not move everything below it.
+      if (el.matches('.e-con.e-parent')) twin.style.setProperty('height', el.offsetHeight + 'px', 'important')
+    })
+    const data = new Map()
+    await Promise.all([
+      ...[...wanted].map(async (url) => data.set(url, await readImage(url))),
+      ...images.map(async ([twin, url]) => twin.setAttribute('src', (await readImage(url)) || EMPTY)),
+    ])
+    const fill = (text) =>
+      text.replace(/url\(\s*(["']?)(.*?)\1\s*\)/g, (all, q, url) => {
+        if (/^(data:|#)/.test(url)) return all
+        const full = url[0] === '§' ? styles.files[parseInt(url.slice(1))] : new URL(url, doc.baseURI).href
+        return 'url("' + (data.get(full) || EMPTY) + '")'
+      })
+    copy.querySelector('head')?.remove()
+    for (const el of copy.querySelectorAll('script,noscript,style,link,template,meta')) el.remove()
+    // An SVG is strict XML: comments with "--" and names that only HTML allows would break it.
+    const walk = doc.createTreeWalker(copy, 128)
+    const comments = []
+    while (walk.nextNode()) comments.push(walk.currentNode)
+    for (const n of comments) n.remove()
+    for (const el of copy.querySelectorAll('*')) if (/[^\w-]/.test(el.localName)) el.remove()
+    for (const el of [copy, ...copy.querySelectorAll('*')])
+      for (const a of [...el.attributes]) {
+        if (!a.namespaceURI && !/^[a-z_][\w.-]*$/i.test(a.name)) el.removeAttributeNode(a)
+        else if (/^(on|data-(settings|elementor-(?!device)))/.test(a.name)) el.removeAttribute(a.name)
+        else if (a.name === 'style' && a.value.includes('url(')) a.value = fill(a.value)
+      }
+    const style = doc.createElement('style')
+    style.textContent =
+      styles.faces +
+      fill(styles.css) +
+      '*,*::before,*::after{animation:none!important;transition:none!important;caret-color:transparent!important}' +
+      `html{display:block!important;position:relative!important;margin:0!important;width:${c.vw}px!important;height:${height}px!important;overflow:hidden!important}` +
+      `body{position:absolute!important;left:0!important;top:${-top}px!important;width:${c.vw}px!important;height:${doc.body.offsetHeight}px!important}`
+    copy.prepend(style)
+    const xml = new XMLSerializer().serializeToString(copy).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '')
+    const svg =
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${c.vw}" height="${height}" viewBox="0 0 ${c.vw} ${height}" style="font-size:${c.css(doc.documentElement).fontSize}">` +
+      `<foreignObject x="0" y="0" width="${c.vw}" height="${height}">${xml}</foreignObject></svg>`
+    const img = new Image()
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+    await Promise.race([img.decode(), wait(10000)])
+    if (!img.naturalWidth) return null
+    // Desktop pictures are made a little smaller. Phone pictures stay sharp.
+    const scale = Math.min(1, 1100 / c.vw)
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.round(c.vw * scale)
+    canvas.height = Math.round(height * scale)
+    const pen = canvas.getContext('2d')
+    pen.fillStyle = '#fff'
+    pen.fillRect(0, 0, canvas.width, canvas.height)
+    pen.drawImage(img, 0, 0, canvas.width, canvas.height)
+    return keepShot(canvas)
+  }
+  async function keepShot(canvas) {
+    const blob = await new Promise((done) => canvas.toBlob(done, 'image/webp', 0.75))
+    return blob ? shots.push({ blob, w: canvas.width, h: canvas.height }) - 1 : null
+  }
+  // The places that were found since the last call, on the page as it is now.
+  async function takePictures(c) {
+    const { win, doc } = c
+    c.vw = doc.documentElement.clientWidth
+    const height = win.innerHeight
+    const last = Math.max(0, doc.documentElement.scrollHeight - height)
+    const jobs = toPicture
+      .splice(0)
+      .filter((j) => j.el.isConnected && j.el.ownerDocument === doc)
+      .map((j) => {
+        const r = j.el.getBoundingClientRect()
+        return { ...j, x: r.left + win.scrollX, y: r.top + win.scrollY, w: r.width, h: r.height }
+      })
+      .filter((j) => j.w > 0 && j.h > 0)
+      .sort((a, b) => a.y - b.y)
+    let view = null
+    for (const j of jobs) {
+      if (stopped) return
+      const tall = Math.min(j.h, height)
+      // Places close to each other share one picture.
+      if (!view || j.y < view.top || j.y + tall > view.top + height) {
+        if (shots.length >= MAX_ALL_SHOTS) return
+        if ((pictured.get(j.sort) || 0) >= MAX_SHOTS) continue
+        pictured.set(j.sort, (pictured.get(j.sort) || 0) + 1)
+        const top = Math.round(Math.min(last, Math.max(0, j.y - Math.max(0, (height - tall) / 3))))
+        view = { top, shot: null }
+        try {
+          view.shot = await drawView(c, top, height)
+        } catch (err) {
+          console.warn('Raddito Audit: no picture', err)
+        }
+      }
+      if (view.shot == null) continue
+      const left = Math.max(0, j.x)
+      const up = Math.max(0, j.y - view.top)
+      j.place.shot = view.shot
+      j.place.mark = [
+        left / c.vw,
+        up / height,
+        Math.max(0, Math.min(c.vw, j.x + j.w) - left) / c.vw,
+        Math.max(0, Math.min(height, j.y - view.top + j.h) - up) / height,
+      ]
+    }
+  }
+  // Places that are only an image, such as a file that is too heavy.
+  async function takePhotos() {
+    const known = new Map()
+    for (const { places } of Object.values(hits))
+      for (const p of places
+        .filter((x) => x.shot == null && /\.(webp|png|jpe?g|gif|avif)$/i.test(x.url || ''))
+        .slice(0, 8)) {
+        if (!known.has(p.url)) {
+          if (stopped || shots.length >= MAX_ALL_SHOTS + 30) return
+          known.set(p.url, await shrink(p.url, 1000).then(keepShot, () => null))
+        }
+        if (known.get(p.url) != null) p.shot = known.get(p.url)
+      }
   }
 
   // The part of the page in which an element can be seen.
@@ -425,8 +878,10 @@ function radditoAudit(home) {
       const side = Math.max(3, t.size * 0.08)
       const outX = r.right > box.right + side || r.left < box.left - side
       const outY = r.bottom > box.bottom + tall || r.top < box.top - tall
+      // A very large name at the end of the page is often cut on purpose.
+      const sign = !outX && t.size > c.vw * 0.1 && where(c, t.el).part === 'Footer'
       const meant =
-        box.scrolls || t.s.textOverflow === 'ellipsis' || t.s.webkitLineClamp !== 'none' || t.el.closest(SLIDER)
+        sign || box.scrolls || t.s.textOverflow === 'ellipsis' || t.s.webkitLineClamp !== 'none' || t.el.closest(SLIDER)
       if ((outX || outY) && !meant) hit('cut', c, t.el, { text: short(t.text) })
       else if (c.size !== 'desktop' && !t.el.closest(SLIDER) && !box.scrolls && (r.left < 8 || r.right > c.vw - 8))
         hit('edge', c, t.el, { text: short(t.text) })
@@ -478,6 +933,11 @@ function radditoAudit(home) {
     const vw = c.doc.documentElement.clientWidth
     const wide = c.doc.documentElement.scrollWidth
     if (wide <= vw + 1) return
+    // Something can be too wide without a page that moves, when the page hides what is outside.
+    c.win.scrollTo({ left: 100, top: c.win.scrollY, behavior: 'instant' })
+    const moves = c.win.scrollX > 0
+    c.win.scrollTo({ left: 0, top: c.win.scrollY, behavior: 'instant' })
+    if (!moves) return
     let found = 0
     for (const el of c.doc.body.querySelectorAll('.elementor-element,img,table,iframe,form,p,h1,h2,h3')) {
       const r = el.getBoundingClientRect()
@@ -491,7 +951,12 @@ function radditoAudit(home) {
       if (hidden || found++ > 4) continue
       hit('overflow', { ...c, w }, el, { note: Math.round(r.right - vw) + ' px too wide' })
     }
-    if (!found) hit('overflow', { ...c, w }, null, { text: '', note: wide - vw + ' px too wide' })
+    if (found) return
+    const last = [...c.doc.body.querySelectorAll('*')].find((el) => {
+      const r = el.getBoundingClientRect()
+      return r.width && r.right >= wide - 1 && r.right <= wide + 1 && el.checkVisibility()
+    })
+    hit('overflow', { ...c, w }, last || null, { text: '', note: wide - vw + ' px too wide' })
   }
 
   // ---- Checks for tablet and phone only ----
@@ -615,6 +1080,7 @@ function radditoAudit(home) {
     }
     open.click()
     await wait(900)
+    finishMoves(c.doc)
     const after = items().length
     if (after <= before) hit('menu', c, open, { text: '', note: 'A click on the menu button shows no menu items' })
     const shut = [...c.doc.querySelectorAll('[class*="menu-close"],[class*="close"]')].find(
@@ -1294,14 +1760,21 @@ function radditoAudit(home) {
         }
       }
       if (c.size === 'desktop') checkContrast(c, list)
-      if (n === 0 && c.size !== 'desktop') await checkMenu(c)
+      await takePictures(c)
+      if (n === 0 && c.size !== 'desktop') {
+        await checkMenu(c)
+        await takePictures(c)
+      }
       // The sizes in between need no new loading, only another width.
       const frame = frames[c.size]
       for (const w of SIZES[c.size].more) {
         frame.style.width = w + 'px'
+        c.win.dispatchEvent(new c.win.Event('resize'))
         await wait(180)
+        finishMoves(c.doc)
         checkOverflow(c, w)
         if (n === 0 && c.size === 'desktop' && w < 1440) checkRow(c, w)
+        await takePictures(c)
       }
       frame.style.width = SIZES[c.size].w + 'px'
     }
@@ -1417,6 +1890,7 @@ function radditoAudit(home) {
 
   async function run() {
     document.documentElement.append(host)
+    keepDrawing()
     tell({ raddito: 'hello' })
     say('Raddito Audit', 'Page খোঁজা হচ্ছে …', 0)
     stage()
@@ -1426,7 +1900,7 @@ function radditoAudit(home) {
       goOn()
       say(
         `Page ${n + 1} / ${pages.length}`,
-        (pages[n].title || pages[n].url) + ' দেখা হচ্ছে। এই tab-টা খোলা রাখুন।',
+        (pages[n].title || pages[n].url) + ' দেখা হচ্ছে। আপনি অন্য tab-এ যেতে পারেন, শুধু এই tab-টা বন্ধ করবেন না।',
         n / all,
       )
       await checkAllSizes(n)
@@ -1438,11 +1912,12 @@ function radditoAudit(home) {
     say('প্রায় শেষ', links.size + 'টা link দেখা হচ্ছে …', (pages.length + 1) / all)
     await checkAddresses()
     checkSite()
+    await takePhotos()
     if (stopped) return
     report = {
       v: 1,
       url: site.base,
-      name: site.name || document.title,
+      name: site.name || titleBefore,
       time: Date.now(),
       wordpress: site.wordpress,
       more: site.more,
@@ -1450,6 +1925,7 @@ function radditoAudit(home) {
       ran: [...ran],
       hits,
       texts,
+      shots,
     }
     // Only the bar stays, so that the website can be seen again.
     part('stage').hidden = true
@@ -1463,7 +1939,7 @@ function radditoAudit(home) {
       tell({ raddito: 'report', report })
       // This tab was opened by the Raddito Flow page, so closing it leads back there. The button is for browsers
       // that do not let a tab close itself.
-      setTimeout(() => window.close(), 1200)
+      wait(1200).then(() => window.close())
       go.onclick = () => {
         close()
         window.close()

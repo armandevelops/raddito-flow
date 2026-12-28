@@ -198,8 +198,7 @@ p {
   border-radius: 12px;
   inset: 14px;
   border: 1.5px dashed #c9c9e6;
-  background:
-    radial-gradient(ellipse at 50% 25%, #eeecff6b, transparent 62%), #fbfbff;
+  background: radial-gradient(ellipse at 50% 25%, #eeecff6b, transparent 62%), #fbfbff;
   pointer-events: none;
 }
 .drop.dropping:before {
@@ -1378,8 +1377,7 @@ html:has(#viewer[open]) {
   box-shadow:
     0 1px 3px #161a3314,
     0 5px 20px #161a3314;
-  background: repeating-conic-gradient(#e6e8ee 0 25%, #fff 0 50%) 0 0 / 20px
-    20px;
+  background: repeating-conic-gradient(#e6e8ee 0 25%, #fff 0 50%) 0 0 / 20px 20px;
 }
 #viewCanvas img {
   display: block;
@@ -2554,25 +2552,122 @@ textarea + label {
   list-style: none;
 }
 .auditBody li {
-  display: grid;
-  justify-items: start;
-  gap: 2px;
-  padding: 9px 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 12px 0;
   border-top: 1px solid #eef0f5;
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--sub);
   overflow-wrap: anywhere;
 }
-.auditBody li > .text {
+.auditBody li > div {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  min-width: 0;
+}
+.auditBody li .text {
   text-align: left;
 }
-.auditBody li > b,
+.auditBody li b,
 .auditText {
   color: var(--ink);
 }
 .auditBody li a {
   color: var(--accent);
+}
+/* The small picture of a place, with a red frame around what is wrong. */
+.auditShot {
+  position: relative;
+  flex: none;
+  width: 204px;
+  aspect-ratio: 1.5;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: #f4f5f9;
+  cursor: zoom-in;
+}
+.auditShot:hover {
+  border-color: var(--accent);
+}
+.auditShot img {
+  position: absolute;
+  max-width: none;
+  height: auto;
+}
+.auditMarked {
+  position: absolute;
+  box-sizing: border-box;
+  min-width: 8px;
+  min-height: 8px;
+  outline: 2px solid #e5162f;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+#shotBox {
+  width: fit-content;
+  max-width: min(94vw, 1160px);
+  max-height: 94vh;
+  padding: 0;
+  overflow: hidden;
+}
+#shotBox[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+#shotBox p {
+  margin: 0;
+}
+.shotHead,
+.shotFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+}
+.shotHead h2 {
+  letter-spacing: 0;
+}
+#shotWhere {
+  margin-top: 3px;
+  color: var(--sub);
+}
+.shotFoot p {
+  flex: 1;
+}
+.shotSteps {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+.shotPane {
+  min-height: 0;
+  overflow: auto;
+  background: #eceef4;
+  text-align: center;
+}
+#shotView {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  vertical-align: top;
+}
+#shotView img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+}
+/* The rest of the picture is a little darker, so that the place is seen at once. */
+#shotView .auditMarked {
+  outline-width: 3px;
+  box-shadow: 0 0 0 2000px #10122233;
 }
 .auditGood {
   padding: 0 22px 18px 42px;
@@ -2634,6 +2729,19 @@ textarea + label {
   .auditBody,
   .auditGood {
     padding-inline: 16px;
+  }
+  .auditBody li {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .auditShot {
+    width: 100%;
+  }
+  .shotFoot {
+    flex-wrap: wrap;
+  }
+  .shotFoot p {
+    flex-basis: 100%;
   }
   .auditGood {
     columns: 1;

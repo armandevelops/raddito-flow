@@ -565,6 +565,8 @@ const auditSmall = {
 let audit = null
 let auditTab = 'all'
 let auditWindow = null
+// The pictures of the last report: { src, w, h }. A place names its picture by number.
+let auditShots = []
 
 // A link as people write it: "example.com/kit" is enough. Local sites have no https.
 function webAddress(text) {
@@ -598,7 +600,7 @@ $('auditOpen').onclick = () => {
   notice()
   auditWindow = window.open(url, '_blank')
   if (!auditWindow) return notice('Browser নতুন tab আটকে দিয়েছে। এই page-এর জন্য pop-up চালু করে আবার চাপুন।', true)
-  $('auditState').textContent = 'Website খুলেছে। এখন ওই tab-এ গিয়ে bookmark-এর Raddito Audit চাপুন।'
+  $('auditState').textContent = 'Website খুলেছে। এখন ওই tab-এ গিয়ে bookmark-এর Raddito Audit একবার চাপুন।'
 }
 $('auditUrl').onkeydown = (e) => {
   if (e.key === 'Enter') $('auditOpen').click()
@@ -616,6 +618,9 @@ window.addEventListener('message', (e) => {
     if (!report) return notice('Report পড়া যায়নি। Website-টা reload করে আবার check করুন।', true)
     audit = report
     auditTab = 'all'
+    const pictures = readShots(e.data.report.shots)
+    showShots(pictures)
+    keepShots(pictures)
     try {
       localStorage.setItem(auditKey, JSON.stringify(audit))
     } catch {}
@@ -623,6 +628,12 @@ window.addEventListener('message', (e) => {
     $('auditUrl').value = audit.url
     showPage('audit')
     showAudit()
+    // Somebody who works in another tab sees it in the name of this one.
+    if (document.hidden) {
+      const name = document.title
+      document.title = '✓ Report এসেছে'
+      document.addEventListener('visibilitychange', () => (document.title = name), { once: true })
+    }
   }
 })
 if (window.opener && location.hash === '#audit') window.opener.postMessage({ raddito: 'ready' }, '*')
@@ -649,6 +660,11 @@ function readAudit(r) {
         text: text(p.text),
         note: text(p.note),
         url: link(p.url),
+        shot: Number.isInteger(p.shot) ? p.shot : -1,
+        mark:
+          Array.isArray(p.mark) && p.mark.length === 4
+            ? p.mark.map((v) => Math.min(1, Math.max(0, Number(v) || 0)))
+            : null,
       })),
     }
   }
@@ -664,6 +680,116 @@ function readAudit(r) {
     texts: Array.isArray(r.texts) ? r.texts.slice(0, 60).map((t) => text(t, 9000)) : [],
     hits,
   }
+}
+
+// ---- The pictures ----
+// They are too large for the place where the report is kept, so the last ones lie in the database of the browser.
+const readShots = (list) =>
+  (Array.isArray(list) ? list.slice(0, 200) : []).map((s) =>
+    s?.blob instanceof Blob && /^image\/(webp|png|jpeg)$/.test(s.blob.type) && s.w > 0 && s.h > 0
+      ? { blob: s.blob, w: Number(s.w), h: Number(s.h) }
+      : null,
+  )
+function showShots(list) {
+  for (const s of auditShots) if (s) URL.revokeObjectURL(s.src)
+  auditShots = list.map((s) => s && { src: URL.createObjectURL(s.blob), w: s.w, h: s.h })
+}
+function shotStore(mode, work) {
+  return new Promise((done) => {
+    const open = indexedDB.open('raddito-audit', 1)
+    open.onupgradeneeded = () => open.result.createObjectStore('last')
+    open.onerror = () => done(null)
+    open.onsuccess = () => {
+      const deal = open.result.transaction('last', mode)
+      const ask = work(deal.objectStore('last'))
+      deal.oncomplete = () => done(ask.result)
+      deal.onerror = deal.onabort = () => done(null)
+    }
+  }).catch(() => null)
+}
+const keepShots = (list) => shotStore('readwrite', (s) => s.put({ time: audit.time, list }, 'report'))
+async function loadShots() {
+  const kept = await shotStore('readonly', (s) => s.get('report'))
+  if (!audit || kept?.time !== audit.time) return
+  showShots(readShots(kept.list))
+  showAudit()
+}
+const shotOf = (group) => group.find((p) => auditShots[p.shot])
+
+// The red frame around the place, in percent of what is shown of the picture.
+function shotMark(p, part) {
+  const [x, y, w, h] = p.mark
+  const mark = node('span', 'auditMarked')
+  mark.style.left = ((x - part.x) / part.w) * 100 + '%'
+  mark.style.top = ((y - part.y) / part.h) * 100 + '%'
+  mark.style.width = (w / part.w) * 100 + '%'
+  mark.style.height = (h / part.h) * 100 + '%'
+  return mark
+}
+// The small picture shows only the part around the place, so that the place can be recognized.
+function shotThumb(p, open) {
+  const shot = auditShots[p.shot]
+  const shape = 1.5
+  const tall = shot.h / shot.w
+  let part = { x: 0, y: 0, w: 1, h: 1 / shape / tall }
+  if (p.mark && shot.w > 500) part.w = Math.min(1, Math.max(0.45, p.mark[2] * 1.15))
+  part.h = part.w / shape / tall
+  if (part.h > 1) part = { ...part, h: 1, w: shape * tall }
+  const middle = (from, size, room) => Math.min(1 - room, Math.max(0, size > room ? from : from + size / 2 - room / 2))
+  part.x = middle(p.mark?.[0] || 0, p.mark?.[2] ?? 1, part.w)
+  part.y = middle(p.mark?.[1] || 0, p.mark?.[3] ?? 1, part.h)
+  const thumb = button('auditShot', '', '', open)
+  thumb.setAttribute('aria-label', 'ছবিটা বড় করে দেখুন')
+  thumb.title = 'বড় করে দেখুন'
+  const img = new Image()
+  img.src = shot.src
+  img.alt = ''
+  img.style.width = 100 / part.w + '%'
+  img.style.left = (-part.x / part.w) * 100 + '%'
+  img.style.top = (-part.y / part.h) * 100 + '%'
+  thumb.replaceChildren(img)
+  if (p.mark) thumb.append(shotMark(p, part))
+  return thumb
+}
+// The large picture. The arrows go through the pictures of the same check.
+let shotList = []
+let shotNow = 0
+function openShot(id, groups, n) {
+  shotList = groups
+  $('shotName').textContent = auditBangla[id][0]
+  $('shotTodo').textContent = auditBangla[id][1]
+  drawShot(n)
+  if (!$('shotBox').open) $('shotBox').showModal()
+}
+function drawShot(n) {
+  shotNow = (n + shotList.length) % shotList.length
+  const p = shotOf(shotList[shotNow])
+  const shot = auditShots[p.shot]
+  const img = new Image()
+  img.src = shot.src
+  img.alt = ''
+  img.width = shot.w
+  img.height = shot.h
+  $('shotView').replaceChildren(img)
+  if (p.mark) $('shotView').append(shotMark(p, { x: 0, y: 0, w: 1, h: 1 }))
+  $('shotWhere').textContent = [auditWhere(p), auditWords(p) && '“' + auditWords(p) + '”', p.note]
+    .filter(Boolean)
+    .join(' · ')
+  $('shotCount').textContent = shotNow + 1 + ' / ' + shotList.length
+  $('shotSteps').hidden = shotList.length < 2
+  $('shotGo').hidden = !auditPage(p)?.url
+  $('shotGo').onclick = () => auditGoTo(p)
+}
+$('shotBack').onclick = () => drawShot(shotNow - 1)
+$('shotNext').onclick = () => drawShot(shotNow + 1)
+$('shotClose').onclick = () => $('shotBox').close()
+$('shotBox').onclick = (e) => {
+  if (e.target === $('shotBox')) $('shotBox').close()
+}
+$('shotBox').onkeydown = (e) => {
+  if (shotList.length < 2) return
+  if (e.key === 'ArrowLeft') drawShot(shotNow - 1)
+  if (e.key === 'ArrowRight') drawShot(shotNow + 1)
 }
 
 // ---- The report ----
@@ -718,25 +844,30 @@ function auditGroups(places) {
   }
   return [...groups.values()]
 }
-function auditPlace(group) {
+// The name that the check gives to a photo behind a section.
+const auditWords = (p) => (p.text === 'background' ? 'Background-এর ছবি' : p.text)
+function auditPlace(group, open) {
   const p = group[0]
   const li = node('li', '')
+  const box = node('div', '')
+  if (open) li.append(shotThumb(shotOf(group), open))
+  li.append(box)
   const names = [...new Set(group.map(auditWhere).filter(Boolean))]
   const label = names.slice(0, 3).join(', ') + (names.length > 3 ? ' + আরও ' + (names.length - 3) + 'টা' : '')
   if (auditPage(p)?.url) {
     const go = button('text', '', label, () => auditGoTo(p))
     go.title = 'Website-এ এই জায়গাটা খুলুন'
-    li.append(go)
-  } else if (label) li.append(node('b', '', label))
-  if (p.text) li.append(node('span', 'auditText', '“' + p.text + '”'))
-  if (p.note) li.append(node('span', '', p.note))
+    box.append(go)
+  } else if (label) box.append(node('b', '', label))
+  if (p.text) box.append(node('span', 'auditText', '“' + auditWords(p) + '”'))
+  if (p.note) box.append(node('span', '', p.note))
   if (p.url) {
     const a = node('a', '', p.url.split('/').filter(Boolean).pop())
     a.href = p.url
     a.title = p.url
     a.target = '_blank'
     a.rel = 'noopener noreferrer'
-    li.append(a)
+    box.append(a)
   }
   return li
 }
@@ -756,12 +887,15 @@ function auditCard({ id, check, places }, total) {
   // The places are drawn when they are needed, because a report can hold a few thousand.
   card.ontoggle = () => {
     if (!card.open || list.childNodes.length) return
-    const groups = auditGroups(places)
-    list.append(...groups.slice(0, 6).map(auditPlace))
+    // The places with a picture come first.
+    const groups = auditGroups(places).sort((a, b) => !!shotOf(b) - !!shotOf(a))
+    const seen = groups.filter(shotOf)
+    const place = (g) => auditPlace(g, shotOf(g) && (() => openShot(id, seen, seen.indexOf(g))))
+    list.append(...groups.slice(0, 6).map(place))
     if (groups.length > 6) {
       const more = button('text', '', 'আরও ' + (groups.length - 6) + 'টা দেখুন', () => {
         more.remove()
-        list.append(...groups.slice(6).map(auditPlace))
+        list.append(...groups.slice(6).map(place))
       })
       body.append(more)
     }
@@ -958,4 +1092,5 @@ try {
   audit = readAudit(JSON.parse(localStorage.getItem(auditKey)))
   if (audit) $('auditUrl').value = audit.url
 } catch {}
+if (audit) loadShots()
 showAudit()
