@@ -703,7 +703,12 @@ function radditoAudit(home) {
       })
     copy.querySelector('head')?.remove()
     for (const el of copy.querySelectorAll('script,noscript,style,link,template,meta')) el.remove()
-    // An SVG is strict XML: names that only HTML allows would break it.
+    // An SVG is strict XML: comments with "--" and names that only HTML allows would break it.
+    const walk = doc.createTreeWalker(copy, 128)
+    const comments = []
+    while (walk.nextNode()) comments.push(walk.currentNode)
+    for (const n of comments) n.remove()
+    for (const el of copy.querySelectorAll('*')) if (/[^\w-]/.test(el.localName)) el.remove()
     for (const el of [copy, ...copy.querySelectorAll('*')])
       for (const a of [...el.attributes]) {
         if (!a.namespaceURI && !/^[a-z_][\w.-]*$/i.test(a.name)) el.removeAttributeNode(a)
