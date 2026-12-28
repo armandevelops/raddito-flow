@@ -330,42 +330,80 @@ final class Raddito_Flow_AI {
         header('X-Frame-Options: DENY');
         header('Referrer-Policy: no-referrer');
         $user=wp_get_current_user();$site=wp_specialchars_decode(get_bloginfo('name'),ENT_QUOTES);
-        $tile=static function($text){$first=preg_match('/[\p{L}\p{N}]/u',$text,$m)?$m[0]:'?';return '<i>'.esc_html(function_exists('mb_strtoupper')?mb_strtoupper($first):strtoupper($first)).'</i>';};
-        $list=static function($lines){return '<span class="can">'.implode('',array_map(static function($l){return '<span>'.esc_html($l).'</span>';},$lines)).'</span>';};
+        $short=preg_replace('/ \([^()]*\)$/','',$label);$place=preg_replace('~^https?://|/$~','',home_url('/'));$title=$site?:$place;
+        $first=preg_match('/[\p{L}\p{N}]/u',$short,$m)?(function_exists('mb_strtoupper')?mb_strtoupper($m[0]):strtoupper($m[0])):'?';
+        $list=static function($id,$class,$head,$lines){
+            echo '<div class="list '.$class.'" id="'.$id.'"><h2>'.esc_html($head).'</h2><ul>';
+            foreach($lines as $l)echo '<li>'.esc_html($l).'</li>';
+            echo '</ul></div>';
+        };
+        // The two lines in the picture are the two levels: the site is read, the site is changed. Without :has() both stay open and both lists show.
         ?><!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Connect <?php echo esc_html($label); ?></title><style>
-*{box-sizing:border-box}body{font:15px/1.5 Inter,'Segoe UI',system-ui,sans-serif;color:#171927;background:#eef0f7;margin:0;padding:24px;min-height:100vh;display:grid;align-items:center}
-main{width:100%;max-width:920px;margin:auto;background:#fff;border-radius:20px;display:grid;grid-template-columns:320px minmax(0,1fr);overflow:hidden;box-shadow:0 1px 2px #1719270f,0 24px 60px -24px #17192733}
-aside{background:#1d1a4b;color:#fff;padding:32px;display:flex;flex-direction:column}.brand{font-size:14px;font-weight:600;color:#c9c6ff}
-.link{display:flex;align-items:center;margin:44px 0 22px}.link i{width:56px;height:56px;border-radius:16px;display:grid;place-items:center;font-size:24px;font-weight:700;font-style:normal;line-height:1;background:#fff;color:#1d1a4b;flex:none}.link i:last-child{background:#6a61ff;color:#fff}
-.link i+i{margin-left:52px;position:relative}.link i+i::before{content:"";position:absolute;right:calc(100% + 8px);top:50%;width:36px;border-top:2px dashed #8d88d6}
-h1{font-size:27px;line-height:1.22;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere;text-wrap:balance}dl{margin:auto 0 0;padding-top:36px}dt{font-size:13px;color:#b4b0ee}dd{margin:1px 0 14px;font-weight:600;overflow-wrap:anywhere}dd:last-child{margin:1px 0 0}dd span{display:block;font-weight:400;font-size:14px;color:#dddbff}
-form{padding:32px}fieldset{border:0;margin:0;padding:0;min-width:0}legend{padding:0;font-size:17px;font-weight:650;margin-bottom:14px;overflow-wrap:anywhere}
-label{display:flex;gap:12px;border:1px solid #d5d9e4;border-radius:12px;padding:15px 16px;margin:0 0 10px;cursor:pointer}label:hover{border-color:#a9a4ff}label:has(:checked){border-color:#4f45f1;box-shadow:inset 0 0 0 1px #4f45f1;background:#f8f7ff}
-input{width:18px;height:18px;margin:2px 0 0;flex:none;accent-color:#4f45f1}label>span{min-width:0}label b{display:block}.can span{display:block;position:relative;padding-left:21px;margin-top:5px;color:#454c60;font-size:14px;line-height:1.45}
-.can span::before{content:"";position:absolute;left:3px;top:4px;width:5px;height:9px;border:solid #19815a;border-width:0 2px 2px 0;transform:rotate(42deg)}
-.live,.none{display:block;margin-top:9px;font-size:14px;font-weight:600;color:#8a5200}.none{color:#454c60}.never{margin:16px 0 0;font-size:14px;color:#454c60}.never b{color:#171927}
-.warn{border:1px solid #e4b9bf;background:#fff4f5;border-radius:12px;padding:14px 16px;margin-bottom:14px}.warn p{color:#8c2333;margin:0 0 10px}.warn label{background:#fff;margin:0;box-shadow:none}.note{margin:0 0 14px;color:#454c60}
-.row{display:flex;gap:10px;margin-top:22px}button{font:inherit;font-weight:600;line-height:1;min-height:46px;padding:0 20px;border-radius:10px;border:1px solid #d5d9e4;background:#fff;color:#171927;cursor:pointer}button:hover{border-color:#a9a4ff}button.main{background:#4f45f1;border-color:#4f45f1;color:#fff;flex:1}button.main:hover{background:#4036dc}
+:root{--ink:#171927;--soft:#4b5166;--rule:#dcdfea;--night:#1d1a4b;--blue:#4f45f1;--read:#8ff0c8;--edit:#ffc069}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 Inter,'Segoe UI',system-ui,sans-serif;color:var(--ink);background:#fff}h1,h2,p,ul{margin:0;padding:0}
+.wide{width:min(960px,100% - 48px);margin:auto}
+.stage{background:var(--night);color:#fff;padding:20px 0 78px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:20px;font-size:14px;color:#c9c6ff}.top svg{display:block;height:19px;width:auto;flex:none}.top span{min-width:0;overflow-wrap:anywhere;text-align:right}.top b{color:#fff;font-weight:600}.top .mark{display:flex;align-items:center;gap:9px;font-size:16px;flex:none}
+h1{font-size:30px;line-height:1.2;letter-spacing:-.02em;font-weight:650;margin:30px 0 24px;overflow-wrap:anywhere;text-wrap:balance}
+.scene{display:grid;grid-template-columns:230px minmax(0,1fr) 270px;align-items:center}
+.app,.site{background:#fff;color:var(--ink);border-radius:12px;overflow:hidden;height:148px;min-width:0}
+.app{padding:16px;display:flex;flex-direction:column;gap:9px}.app p{display:flex;align-items:center;gap:10px;font-weight:650;margin-bottom:auto;min-width:0}.app p span,.site p,.site em{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app i{width:34px;height:34px;border-radius:9px;background:var(--blue);color:#fff;display:grid;place-items:center;font-style:normal;font-weight:700;flex:none}
+.app u,.site u{display:block;height:8px;border-radius:4px;background:#e4e6f0}.app u:nth-of-type(2){width:72%}.app u:last-child{height:24px;border-radius:7px;background:none;border:1px solid #d5d9e4}
+.site em{display:block;font-style:normal;font-size:12px;color:var(--soft);background:#eceef5;padding:7px 14px}.site div{padding:14px;display:grid;grid-template-columns:minmax(0,1fr) 84px;gap:8px 14px}
+.site p{font-weight:650;font-size:16px;line-height:22px;margin:0 3px 4px}.site s{grid-column:2;grid-row:1/5;border-radius:7px;background:linear-gradient(160deg,#c9d6ff,#e9e2ff);height:78px}.site u:last-child{width:52px;height:18px;border-radius:5px;background:var(--blue)}
+.lanes{display:grid;gap:26px;padding:0 14px}.lane{position:relative;font-size:14px;font-weight:600;text-align:center;color:var(--c)}
+.lane::before{content:"";display:block;height:4px;margin:0 8px 7px;background:repeating-linear-gradient(90deg,var(--c) 0 12px,#0000 12px 20px);animation:flow .9s linear infinite}
+.lane::after{content:"";position:absolute;top:-5px;border:7px solid #0000}
+.reads{--c:var(--read);--go:-20px}.reads::after{left:-3px;border-right:10px solid var(--c);border-left:0}
+.edits{--c:var(--edit);--go:20px}.edits::after{right:-3px;border-left:10px solid var(--c);border-right:0}
+.lane svg{display:none;position:absolute;left:50%;top:-12px;margin-left:-14px;width:28px;height:28px;background:var(--night)}.lane .shut{display:none}
+@keyframes flow{to{background-position-x:var(--go)}}
+.levels{border:0;margin:-46px 0 0;padding:0;min-width:0;display:grid;grid-template-columns:1fr 1fr;gap:14px}.levels.one{grid-template-columns:1fr}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+label{display:flex;gap:13px;background:#fff;border:1px solid var(--rule);border-radius:12px;padding:16px 18px;cursor:pointer;box-shadow:0 10px 24px -16px #1d1a4b80}label:hover{border-color:#a9a4ff}label:has(:checked){border-color:var(--blue);box-shadow:inset 0 0 0 1px var(--blue),0 10px 24px -16px #1d1a4b80}
+input{width:19px;height:19px;margin:2px 0 0;flex:none;accent-color:var(--blue)}label span{min-width:0;color:var(--soft);font-size:14px}label b{display:block;color:var(--ink);font-size:17px;line-height:1.35}
+.lists{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:26px 44px;padding:28px 0 26px}.list+.list{margin-top:26px}
+h2{font-size:15px;font-weight:650;margin-bottom:9px}ul{list-style:none;display:grid;gap:7px;font-size:14px;line-height:1.45;color:var(--soft)}li{position:relative;padding-left:21px}
+li::before{content:"";position:absolute;left:3px;top:4px;width:5px;height:9px;border:solid #19815a;border-width:0 2px 2px 0;transform:rotate(42deg)}.never li::before{left:1px;top:9px;width:11px;height:0;border-width:2px 0 0;border-color:#b32d40;transform:none}
+.end{border-top:1px solid var(--rule);padding:20px 0 32px;display:flex;align-items:center;justify-content:space-between;gap:20px 32px}.end p{font-size:14px;color:var(--soft);max-width:54ch;overflow-wrap:anywhere}.end p b{color:var(--ink)}.end div{display:flex;gap:10px;flex:none}
+button{font:inherit;font-weight:600;line-height:1;min-height:48px;padding:0 22px;border-radius:10px;border:1px solid #cfd3e0;background:#fff;color:var(--ink);cursor:pointer}button:hover{border-color:#a9a4ff}button.main{background:var(--blue);border-color:var(--blue);color:#fff;min-width:168px}button.main:hover{background:#4036dc}
 button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offset:2px}
-@media(max-width:760px){body{padding:0;background:#fff;align-items:start}main{grid-template-columns:minmax(0,1fr);margin:0;border-radius:0;box-shadow:none}aside{padding:22px 20px}.link{margin:20px 0 14px}.link i{width:46px;height:46px;border-radius:13px;font-size:19px}h1{font-size:23px}dl{padding-top:18px}dd{margin-bottom:9px}form{padding:22px 20px 28px}}
-</style></head><body><main><aside>
-<div class="brand">Raddito Flow</div><div class="link" aria-hidden="true"><?php echo $tile($site?:$host),$tile($label); ?></div>
-<h1>Connect <?php echo esc_html($label); ?> to this site?</h1>
-<dl><dt>Site</dt><dd><?php echo esc_html($site); ?><span><?php echo esc_html(preg_replace('~^https?://|/$~','',home_url('/'))); ?></span></dd>
-<dt>Signed in as</dt><dd><?php echo esc_html($user->display_name); ?></dd>
-<dt>After you allow it, the sign-in returns to</dt><dd><?php echo esc_html($local?'an app on this computer':$host); ?></dd></dl>
-</aside><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>">
+.warn{border:1px solid #e4b9bf;background:#fff4f5;border-radius:12px;padding:16px 18px;margin:-46px 0 14px}.warn p{color:#8c2333;font-weight:600;margin-bottom:11px}.warn label{box-shadow:none;padding:12px 14px}.warn label span{color:var(--ink);overflow-wrap:anywhere}.warn+.levels{margin-top:0}.odd .app{box-shadow:0 0 0 3px #ff8a98}
+@supports selector(:has(*)){
+ form:has([value=read]:checked) .edits{--c:#8b87b8}form:has([value=read]:checked) .edits::before{animation:none}form:has([value=read]:checked) .edits svg,form:has([value=read]:checked) .edits .shut{display:block}form:has([value=read]:checked) .edits .open{display:none}
+ form:has([value=read]:checked) #can-edit,form:has([value=edit]:checked) #can-read{display:none}.list+.list{margin-top:0}
+ form:has([value=edit]:checked) .site p{outline:2px dashed #e08a00;outline-offset:3px;border-radius:2px}
+}
+@media(min-width:761px) and (min-height:560px){.end{position:sticky;bottom:0;background:#fff;padding:16px 0}main{padding-bottom:12px}}
+@media(prefers-reduced-motion:reduce){.lane::before{animation:none}}
+@media(max-width:760px){.wide{width:calc(100% - 36px)}.stage{padding:16px 0 66px}h1{font-size:24px;margin:22px 0 20px}.top svg{height:16px}
+ .scene{grid-template-columns:92px minmax(0,1fr) 112px}.app,.site{height:104px;border-radius:10px}.app{padding:10px;gap:7px}.app p{display:block;font-size:12px;line-height:1.3}.app i{width:28px;height:28px;margin-bottom:4px}.app p span{display:block}.app u:last-child{display:none}
+ .site em{font-size:10px;padding:5px 8px}.site div{padding:9px;grid-template-columns:minmax(0,1fr) 30px;gap:6px 8px}.site p{font-size:12px;line-height:16px}.site s{height:56px}.site u:last-child{width:34px;height:12px}
+ .lanes{gap:18px;padding:0 9px}.lane{font-size:12px;line-height:1.3}.levels,.lists{grid-template-columns:minmax(0,1fr)}.levels{gap:10px}.lists{padding:24px 0 22px}
+ .end{display:block;padding:18px 0 28px}.end div{margin-top:18px}.end button.main{flex:1}}
+</style></head><body><form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"<?php echo $known?'':' class="odd"'; ?>>
 <input type="hidden" name="action" value="<?php echo esc_attr(self::CONSENT); ?>"><?php
         wp_nonce_field($action,'_wpnonce',false);
         foreach($q as $key=>$value)echo '<input type="hidden" name="'.esc_attr($key).'" value="'.esc_attr($value).'">';
+        ?><header class="stage"><div class="wide">
+<div class="top"><b class="mark"><svg viewBox="0 0 143 134" fill="#fff" aria-hidden="true"><path d="M29.2 73.3906H21.1799C9.48254 73.3906 0 82.8733 0 94.5707V114.091C0 125.788 9.48254 135.271 21.1799 135.271H29.2C40.8973 135.271 50.3799 125.788 50.3799 114.091V94.5707C50.3799 82.8733 40.8973 73.3906 29.2 73.3906Z"/><path d="M77.99 73.3906H96.54C121.8 73.3906 142.32 93.9007 142.32 119.171C142.32 128.061 135.1 135.281 126.21 135.281H77.99C69.1 135.281 61.8799 128.061 61.8799 119.171V89.5006C61.8799 80.6106 69.1 73.3906 77.99 73.3906Z"/><path d="M121.13 0H21.1799C9.48254 0 0 9.48266 0 21.1801V40.7001C0 52.3975 9.48254 61.88 21.1799 61.88H121.13C132.827 61.88 142.31 52.3975 142.31 40.7001V21.1801C142.31 9.48266 132.827 0 121.13 0Z"/></svg>Raddito Flow</b><span>Signed in as <b><?php echo esc_html($user->display_name); ?></b></span></div>
+<h1>Connect <?php echo esc_html($label); ?> to <?php echo esc_html($title); ?>?</h1>
+<div class="scene" aria-hidden="true"><div class="app"><p><i><?php echo esc_html($first); ?></i><span><?php echo esc_html($short); ?></span></p><u></u><u></u><u></u></div>
+<div class="lanes"><div class="lane reads">reads</div><?php if($edit): ?><div class="lane edits"><span class="open">changes</span><span class="shut">no changes</span><svg viewBox="0 0 28 28" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"><rect x="7" y="13" width="14" height="10" rx="2.5"/><path d="M10 13v-3a4 4 0 0 1 8 0v3"/></svg></div><?php endif; ?></div>
+<div class="site"><em><?php echo esc_html($place); ?></em><div><p><?php echo esc_html($title); ?></p><s></s><u></u><u></u><u></u></div></div></div>
+</div></header><main class="wide"><?php
         if(!$known)echo '<div class="warn"><p>Raddito Flow does not know this address. Continue only if you started this connection yourself.</p><label><input type="checkbox" name="known" value="1" required><span>I started this and I know '.esc_html($host).'</span></label></div>';
-        elseif($local)echo '<p class="note">Continue only if you just started this from an app on this computer.</p>';
-        echo '<fieldset><legend>What may it do?</legend>';
-        if($edit)echo '<label><input type="radio" name="level" value="edit" checked><span><b>View and edit</b>'.$list(array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Write and publish blog posts, and change the ones it wrote','Change the header, footer and global styles','Add images, change their title and alt text, and move unused images to Trash','Change the site title, tagline, homepage, logo and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, delete Akismet and Hello Dolly when they are not active, delete WordPress Importer after you say yes, and set the WordPress basics')).'<span class="live">Changes to anything published go live at once.'.(self::always()?' This site also allows what later versions of Raddito Flow add.':'').'</span></span></label>';
-        echo '<label><input type="radio" name="level" value="read"'.($edit?'':' checked').'><span><b>View only</b>'.$list(array('Read designs, blog posts, menus, styles and the image list, drafts included')).'<span class="none">Cannot change anything.</span></span></label></fieldset>';
-        ?><p class="never"><b>Never:</b> delete pages or images for good, install any other plugin, edit files, run code or see passwords. You can disconnect it at any time in Raddito Flow → AI connection.</p>
-<div class="row"><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></form>
-</main></body></html><?php
+        echo '<fieldset class="levels'.($edit?'':' one').'"><legend>What may it do?</legend>';
+        if($edit)echo '<label><input type="radio" name="level" value="edit" aria-describedby="can-edit" checked><span><b>View and edit</b>Changes to anything published go live at once.'.(self::always()?' This site also allows what later versions of Raddito Flow add.':'').'</span></label>';
+        echo '<label><input type="radio" name="level" value="read" aria-describedby="can-read"'.($edit?'':' checked').'><span><b>View only</b>Cannot change anything.</span></label></fieldset><div class="lists"><div>';
+        if($edit)$list('can-edit','can','With View and edit, it can',array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Write and publish blog posts, and change the ones it wrote','Change the header, footer and global styles','Add images, change their title and alt text, and move unused images to Trash','Change the site title, tagline, homepage, logo and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, delete Akismet and Hello Dolly when they are not active, delete WordPress Importer after you say yes, and set the WordPress basics'));
+        $list('can-read','can','With View only, it can',array('Read designs, blog posts, menus, styles and the image list, drafts included'));
+        echo '</div>';
+        $list('never','never','It can never',array('Delete pages or images for good','Install any other plugin','Edit files or run code','See passwords'));
+        echo '</div><div class="end"><p>'.($local?'<b>Continue only if you just started this from an app on this computer.</b> The sign-in returns to that app.':'After you allow it, the sign-in returns to <b>'.esc_html($host).'</b>.').' You can disconnect it at any time in Raddito Flow → AI connection.</p>';
+        ?><div><button name="answer" value="deny" formnovalidate>Cancel</button><button class="main" name="answer" value="allow">Allow</button></div></div>
+</main></form></body></html><?php
         exit;
     }
 

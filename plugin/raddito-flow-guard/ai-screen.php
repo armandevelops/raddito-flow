@@ -48,8 +48,11 @@ final class Raddito_Flow_AI_Screen {
     }
     private static function apps() {
         $url=Raddito_Flow_AI::url();
-        // OpenCode uses the name as a key, so it holds plain letters only.
-        $name='flow-'.(trim(preg_replace('/[^a-z0-9]+/','-',strtolower((string)wp_parse_url(home_url(),PHP_URL_HOST))),'-')?:'site');
+        // OpenCode uses the name as a key, so it holds plain letters only. The folder belongs to it, or two sites of one domain would share a key.
+        // It also stands before the name of every action, and AI apps allow 64 characters for both.
+        $home=(string)preg_replace('~^https?://~','',home_url());
+        $name='flow-'.(trim(preg_replace('/[^a-z0-9]+/','-',strtolower($home)),'-')?:'site');
+        if(strlen($name)>40)$name=rtrim(substr($name,0,35),'-').'-'.substr(md5($home),0,4);
         $tabs=array('claude'=>'Claude Desktop','chatgpt'=>'ChatGPT','muse'=>'Muse','opencode'=>'OpenCode');
         echo '<div class="rf-tabs" role="tablist" aria-label="AI app">';
         foreach($tabs as $key=>$label)echo '<button type="button" role="tab" id="rf-tab-'.$key.'" aria-controls="rf-'.$key.'" aria-selected="'.($key==='claude'?'true':'false').'"'.($key==='claude'?'':' tabindex="-1"').'>'.esc_html($label).'</button>';
