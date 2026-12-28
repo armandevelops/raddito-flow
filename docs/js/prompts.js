@@ -413,7 +413,7 @@ function handoverGuide() {
   return box
 }
 
-// chat: whether the step starts in a new chat or goes on in the same one. who: what the user does, in simple Bangla. prompt: what the user copies. go: a button to the compressor.
+// chat: whether the step starts in a new chat or goes on in the same one. who: what the user does, in simple Bangla. prompt: what the user copies. go: a button to the compressor, or to the audit.
 const guideSteps = [
   {
     id: 'place',
@@ -590,6 +590,7 @@ Run check_design after each page. ${compare} Then go to the next.`),
     title: () => 'Final check',
     who: () => [
       'AI যা ঠিক করতে পারে করবে।',
+      '<b>Audit</b> page-এ website-এর link দিয়ে check করুন। যা ভুল বের হয়, <b>Copy for your AI app</b> চেপে AI-কে দিন।',
       'আপনি নিজে computer, tablet আর phone-এ প্রতিটা page খুলুন। Menu, link আর প্রতিটা form একবার করে পরীক্ষা করুন।',
       'ভুল পেলে page-এর নাম আর screenshot দিন।',
     ],
@@ -602,6 +603,7 @@ Run check_design after each page. ${compare} Then go to the next.`),
 4. Give me a short list of what I have to test myself on real devices, with each form.
 
 Do not say that something works if you did not test it. At the end tell me clearly: ready, or not ready and why.`),
+    go: 'audit',
   },
   {
     id: 'export',
@@ -792,7 +794,8 @@ function stepCard(step, index, current) {
 
   if (step.prompt) body.append(promptBox(step.prompt))
   const row = node('div', 'stepActions')
-  if (step.go) row.append(button('btn', 'image', 'Open Compressor', () => showPage('compressor')))
+  if (step.go === 'audit') row.append(button('btn', 'eye', 'Open Audit', () => showPage('audit')))
+  else if (step.go) row.append(button('btn', 'image', 'Open Compressor', () => showPage('compressor')))
   row.append(
     button('btn', done ? '' : 'check', done ? 'Not done yet' : 'Done, next step', () => {
       guide.done = done ? guide.done.filter((x) => x !== step.id) : [...guide.done, step.id]
@@ -909,7 +912,7 @@ $('newProject').onclick = async () => {
   window.scrollTo(0, 0)
 }
 
-// The screens. The address keeps the choice, so #prompts and #kit can be bookmarks.
+// The screens. The address keeps the choice, so #prompts, #audit and #kit can be bookmarks.
 function showPage(id) {
   const tag = id === 'compressor' ? '' : id
   all('main>section').forEach((n) => (n.hidden = n.id !== id))
@@ -922,7 +925,8 @@ function showPage(id) {
   window.scrollTo(0, 0)
 }
 all('[data-page]').forEach((n) => (n.onclick = () => showPage(n.dataset.page)))
-const pageFromAddress = () => showPage(['#prompts', '#kit'].includes(location.hash) ? location.hash.slice(1) : 'compressor')
+const pageFromAddress = () =>
+  showPage(['#prompts', '#audit', '#kit'].includes(location.hash) ? location.hash.slice(1) : 'compressor')
 window.addEventListener('hashchange', pageFromAddress)
 
 try {

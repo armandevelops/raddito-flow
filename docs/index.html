@@ -12,7 +12,7 @@
     <title>Raddito Flow</title>
     <link rel="icon" type="image/webp" sizes="100x100" href="img/icon.webp" />
     <link rel="apple-touch-icon" sizes="300x300" href="img/apple-touch-icon.webp" />
-    <link rel="stylesheet" href="css/style.css?v=2.9.1" />
+    <link rel="stylesheet" href="css/style.css?v=2.10.0" />
   </head>
   <body>
     <input type="file" id="picker" multiple accept=".zip,.png,.webp,.jpg,.jpeg" hidden />
@@ -69,7 +69,7 @@
           ><span class="appName">Flow</span>
         </div>
         <nav aria-label="Main">
-          <button data-page="compressor"><i data-i="image"></i>Compressor</button><button data-page="prompts"><i data-i="message"></i>Prompts</button><button data-page="kit"><i data-i="file-text"></i>Kit package</button>
+          <button data-page="compressor"><i data-i="image"></i>Compressor</button><button data-page="prompts"><i data-i="message"></i>Prompts</button><button data-page="audit"><i data-i="eye"></i>Audit</button><button data-page="kit"><i data-i="file-text"></i>Kit package</button>
         </nav>
         <button class="icon" title="About" id="settings" aria-label="About"><i data-i="info"></i></button>
       </div>
@@ -227,6 +227,77 @@
           </div>
         </div>
       </section>
+      <section id="audit" hidden>
+        <div class="intro">
+          <div>
+            <h1>Website audit</h1>
+            <p>Check a finished website against our rules and the Envato rules before you send it for review.</p>
+          </div>
+        </div>
+        <div class="grid">
+          <div class="left">
+            <div class="panel auditStart">
+              <label for="auditUrl">Website link</label>
+              <div class="auditGo">
+                <input id="auditUrl" type="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://example.com/my-kit" />
+                <button class="btn solid" id="auditOpen">Open website</button>
+              </div>
+              <p class="hint" id="auditState" role="status"></p>
+              <details id="auditHow" open>
+                <summary>How it works</summary>
+                <ol>
+                  <li>
+                    Only once: drag this button to your bookmarks bar.
+                    <a class="btn" id="auditMark" href="#audit" draggable="true">Raddito Audit</a>
+                    <span class="hint">You do not see the bar? Press Ctrl + Shift + B, on a Mac Cmd + Shift + B.</span>
+                  </li>
+                  <li>Write the link above and click <b>Open website</b>.</li>
+                  <li>On the website, click <b>Raddito Audit</b> in the bookmarks bar. It takes one to three minutes, and the report comes back here.</li>
+                </ol>
+                <p class="hint">
+                  A browser does not let one website read another. That is why the check starts with a click on the website itself. It only looks, it changes
+                  nothing.
+                </p>
+              </details>
+            </div>
+            <div class="panel" id="auditReport" hidden>
+              <div class="auditTop">
+                <h2 id="auditName"></h2>
+                <p id="auditMeta"></p>
+              </div>
+              <div class="segments" id="auditTabs"></div>
+              <div id="auditItems"></div>
+            </div>
+          </div>
+          <div class="right panel">
+            <div id="auditAbout">
+              <h2>What it checks</h2>
+              <ul class="auditAbout">
+                <li><b>Our rules</b> Theme, plugins, global colors and fonts, spacing in rem, headings, alt texts, WebP, links, contrast</li>
+                <li><b>Envato</b> Number of templates, custom CSS, HTML widgets, inline styles, images over 250 KB, paid add-ons</li>
+                <li><b>Tablet and phone</b> Sideways scrolling, cut or overlapping text, the menu, empty space, small buttons</li>
+                <li><b>Content</b> Filler text, broken links, empty pages, text that stands twice, spelling, leftovers of another project</li>
+                <li><b>By hand</b> A list of what only a person can see</li>
+              </ul>
+            </div>
+            <div id="auditResult" hidden>
+              <h2>Result</h2>
+              <div class="auditNumbers">
+                <div><b id="auditFix" class="error"></b><small>to fix</small></div>
+                <div><b id="auditLook"></b><small>to look at</small></div>
+                <div><b id="auditPassed" class="success"></b><small>passed</small></div>
+              </div>
+              <p class="hint" id="auditNotes" hidden></p>
+              <div class="actions">
+                <button class="btn solid" id="auditForAi"><i data-i="copy"></i>Copy for your AI app</button>
+                <button class="btn" id="auditProof"><i data-i="copy"></i>Copy texts to proofread</button>
+                <button class="btn" id="auditSave"><i data-i="download"></i>Save the report</button>
+              </div>
+              <p class="hint">After the corrections, open the website and check it again.</p>
+            </div>
+          </div>
+        </div>
+      </section>
       <section id="kit" hidden>
         <div class="intro">
           <div>
@@ -278,7 +349,7 @@
       <footer class="note">
         <div class="compressionNote"><i data-i="lock-keyhole"></i><span>Everything stays on your computer. This page cannot send anything.</span></div>
         <small class="byline">By <a href="https://github.com/armandevelops" target="_blank" rel="noopener noreferrer">Arman Ahmed</a></small>
-        <small class="versionBadge">Version 2.9.1</small>
+        <small class="versionBadge">Version 2.10.0</small>
       </footer>
     </main>
     <aside class="progress" id="progress" hidden>
@@ -380,15 +451,17 @@
       </div>
       <p><a href="licenses.txt" target="_blank">Third-party licenses</a></p>
     </dialog>
-    <script src="js/icons.js?v=2.9.1"></script>
-    <script src="js/encoder.js?v=2.9.1"></script>
-    <script src="js/ui.js?v=2.9.1"></script>
-    <script src="js/zip.js?v=2.9.1"></script>
-    <script src="js/files.js?v=2.9.1"></script>
-    <script src="js/viewer.js?v=2.9.1"></script>
-    <script src="js/app.js?v=2.9.1"></script>
-    <script src="js/art.js?v=2.9.1"></script>
-    <script src="js/prompts.js?v=2.9.1"></script>
-    <script src="js/kit.js?v=2.9.1"></script>
+    <script src="js/icons.js?v=2.10.0"></script>
+    <script src="js/encoder.js?v=2.10.0"></script>
+    <script src="js/ui.js?v=2.10.0"></script>
+    <script src="js/zip.js?v=2.10.0"></script>
+    <script src="js/files.js?v=2.10.0"></script>
+    <script src="js/viewer.js?v=2.10.0"></script>
+    <script src="js/app.js?v=2.10.0"></script>
+    <script src="js/art.js?v=2.10.0"></script>
+    <script src="js/prompts.js?v=2.10.0"></script>
+    <script src="js/kit.js?v=2.10.0"></script>
+    <script src="js/audit-run.js?v=2.10.0"></script>
+    <script src="js/audit.js?v=2.10.0"></script>
   </body>
 </html>

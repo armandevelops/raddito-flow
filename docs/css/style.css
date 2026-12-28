@@ -1140,7 +1140,7 @@ button svg {
 .compressionNote i {
   flex: none;
 }
-#compressor[hidden] ~ #kit[hidden] ~ .note .compressionNote {
+#compressor[hidden] ~ #audit[hidden] ~ #kit[hidden] ~ .note .compressionNote {
   display: none;
 }
 footer.note {
@@ -2353,4 +2353,270 @@ textarea + label {
   background: #f6f7fb;
   color: var(--sub);
   cursor: not-allowed;
+}
+
+/* Website audit */
+.auditStart {
+  padding: 23px;
+}
+.auditGo {
+  display: flex;
+  gap: 10px;
+  margin-top: 9px;
+}
+.auditGo .btn {
+  flex: none;
+}
+#auditState:empty {
+  display: none;
+}
+#auditState {
+  color: var(--accent);
+  font-weight: 560;
+}
+#auditHow {
+  margin-top: 18px;
+}
+#auditHow summary {
+  width: fit-content;
+}
+#auditHow ol {
+  margin: 12px 0 0;
+  padding-left: 20px;
+  line-height: 1.7;
+}
+#auditHow li + li {
+  margin-top: 8px;
+}
+#auditHow li .hint {
+  display: block;
+  margin-top: 2px;
+}
+#auditMark {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  margin-left: 6px;
+  padding: 0 13px;
+  border-color: #c7c4f8;
+  background: var(--light);
+  color: var(--accent);
+  text-decoration: none;
+  cursor: grab;
+}
+.auditTop {
+  padding: 20px 22px 0;
+}
+.auditTop p {
+  margin-top: 3px;
+  font-size: 12.5px;
+}
+#auditTabs {
+  margin: 16px 22px 18px;
+  overflow-x: auto;
+}
+#auditTabs button {
+  flex: 1 0 auto;
+  padding: 0 10px;
+}
+#auditTabs small {
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+#auditItems h3 {
+  margin: 20px 22px 0;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+#auditItems > .option {
+  align-items: flex-start;
+  margin: 11px 22px 0;
+  font-weight: 500;
+  line-height: 1.5;
+}
+#auditItems > .option input {
+  margin-top: 2px;
+}
+#auditItems > .option:last-child,
+#auditItems > .auditLead:last-child {
+  margin-bottom: 22px;
+}
+.auditLead {
+  margin: 0 22px 16px;
+  font-size: 13px;
+}
+.auditView {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0 22px 18px;
+  font-size: 13px;
+  color: var(--sub);
+}
+.auditView > span {
+  flex: 1 1 240px;
+}
+.auditView .select {
+  flex: 0 1 190px;
+  margin: 0;
+}
+.auditItem {
+  border-top: 1px solid var(--line);
+}
+.auditItem summary {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 22px;
+  list-style: none;
+  font-size: 13.5px;
+}
+.auditItem:last-child summary {
+  border-radius: 0 0 16px 16px;
+}
+.auditItem summary::-webkit-details-marker {
+  display: none;
+}
+.auditItem summary:hover {
+  background: #fafaff;
+}
+.auditItem summary b {
+  flex: 1;
+  font-weight: 600;
+}
+.auditLevel {
+  flex: none;
+  width: 44px;
+  padding: 3px 0;
+  border-radius: 6px;
+  font-size: 11.5px;
+  font-weight: 650;
+  text-align: center;
+}
+.auditLevel.fix {
+  background: #fdecee;
+  color: var(--red);
+}
+.auditLevel.look {
+  background: #fff3df;
+  color: #875418;
+}
+.auditLevel.good {
+  background: #e7f5ee;
+  color: var(--green);
+}
+.auditCount {
+  color: var(--sub);
+  font-size: 12.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.auditBody {
+  padding: 0 22px 18px 78px;
+}
+.auditBody p {
+  margin: 0 0 10px;
+  font-size: 13px;
+}
+.auditBody ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.auditBody li {
+  display: grid;
+  justify-items: start;
+  gap: 2px;
+  padding: 9px 0;
+  border-top: 1px solid #eef0f5;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.auditBody .auditGood li {
+  padding: 5px 0;
+  border: 0;
+}
+.auditBody li a {
+  color: var(--accent);
+}
+.auditWhere {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+}
+.auditWhere .text {
+  text-align: left;
+}
+.auditWhere b {
+  color: var(--ink);
+}
+.auditWhere code {
+  font-size: 11.5px;
+}
+.auditText {
+  color: var(--ink);
+}
+.auditNumbers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+}
+.auditNumbers div + div {
+  border-left: 1px solid var(--line);
+}
+.auditNumbers b {
+  display: block;
+  font-size: 26px;
+  font-weight: 680;
+  letter-spacing: -1px;
+  line-height: 1.2;
+}
+.auditNumbers small {
+  color: var(--sub);
+  font-size: 12px;
+}
+.auditAbout {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--sub);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.auditAbout b {
+  display: block;
+  color: var(--ink);
+  font-weight: 620;
+}
+@media (max-width: 555px) {
+  .auditGo {
+    flex-wrap: wrap;
+  }
+  .auditGo .btn {
+    flex: 1;
+  }
+  .auditItem summary {
+    padding-inline: 16px;
+  }
+  .auditBody {
+    padding-inline: 16px;
+  }
+  #auditTabs,
+  .auditTop,
+  .auditView,
+  .auditLead,
+  #auditItems h3,
+  #auditItems > .option {
+    margin-inline: 16px;
+  }
+  .auditTop {
+    padding-inline: 0;
+  }
 }

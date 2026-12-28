@@ -32,7 +32,7 @@ If Raddito Flow Media Guard is already installed, this version replaces it. The 
 
 **[Open Raddito Flow](https://armandevelops.github.io/raddito-flow/)**
 
-A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. Its **Kit package** screen takes the ZIP that Elementor exports under Tools > Website Templates, writes a README.txt with the theme, plugins, pages and install steps found in it, and saves one ZIP with a folder that holds the kit and the README. It also warns about plugins the kit does not use and author email addresses inside the export. The page has no connection to WordPress or the plugin, and it cannot send your images or texts anywhere. The only thing it can load from another site is the explainer video from YouTube, after a click on it. It also works offline: download the repository and open `docs/index.html`.
+A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. Its **Kit package** screen takes the ZIP that Elementor exports under Tools > Website Templates, writes a README.txt with the theme, plugins, pages and install steps found in it, and saves one ZIP with a folder that holds the kit and the README. It also warns about plugins the kit does not use and author email addresses inside the export. Its **Website audit** screen checks a finished website by its link: our rules, the Envato rules for template kits, tablet, phone and content. Because a browser does not let one website read another, the check runs on the website itself, after a click on the Raddito Audit bookmark, and the report comes back to the page. It changes nothing on the website, and a list shows what only a person can check. The page has no connection to WordPress or the plugin, and it cannot send your images or texts anywhere. The only thing it can load from another site is the explainer video from YouTube, after a click on it. It also works offline: download the repository and open `docs/index.html`.
 
 There is no build step. The files are in `docs/`:
 
@@ -44,11 +44,15 @@ There is no build step. The files are in `docs/`:
 | `js/art.js` | The drawings on the Prompts screen |
 | `js/prompts.js` | The Prompts screen: all steps and prompt texts, and the menu |
 | `js/kit.js` | The Kit package screen: reads an Elementor export ZIP, writes its README and packs both |
+| `js/audit.js` | The Website audit screen: the bookmark, the texts of all checks, the report and the list for the eye |
+| `js/audit-run.js` | The checks themselves. The bookmark loads this file on the website that is checked |
 | `js/files.js` | Reading images, output names, alt text sheet and downloads |
 | `js/encoder.js` | Compression and resizing, in a background worker |
 | `js/zip.js` | Reading and writing ZIP files |
 | `js/viewer.js` | Thumbnails and the preview window |
 | `js/ui.js`, `js/icons.js` | Small helpers and icons |
+
+A new check needs two entries: the test in `audit-run.js` (`ran.add` and `hit` with its name) and its texts in `auditChecks` in `audit.js`. The bookmark always loads the newest `audit-run.js` from the web page, so nobody has to make it again.
 
 After a change, raise the version in `index.html` (the badge and every `?v=`), so browsers load the new files.
 
