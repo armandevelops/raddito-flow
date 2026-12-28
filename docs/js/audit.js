@@ -1,6 +1,6 @@
 // The Website audit screen: the bookmark, the report that comes back from the website, and the list for the eye.
 // The checks themselves run on the website, in audit-run.js. This page cannot read another website.
-const auditKey = 'raddito.audit.v1'
+const auditKey = 'raddito.audit.v2'
 const auditHandKey = 'raddito.audit.hand.v1'
 
 // "fix" is wrong in every kit. The others can be meant that way, so a person decides.
@@ -361,43 +361,198 @@ const auditChecks = {
   },
 }
 
-// What no program can see on the website.
+// The same checks for the report on the screen, in simple Bangla: what is wrong, and what to do.
+const auditBangla = {
+  overflow: ['Page পাশে scroll হয়', 'এই অংশটা screen-এর চেয়ে চওড়া। এই device-এ width % -এ দিন, অথবা wrap চালু করুন।'],
+  cut: ['লেখা কেটে যাচ্ছে', 'Box-টা বড় করুন, অথবা এই device-এ font ছোট করুন।'],
+  overlap: [
+    'একটা লেখার উপর আরেকটা লেখা উঠে গেছে',
+    'Fixed height, negative margin বা absolute position আছে কি না দেখুন।',
+  ],
+  hidden: ['কিছু অংশ দেখা যাচ্ছে না', 'Entrance animation চালু হয়নি। Animation-টা তুলে দিন।'],
+  distorted: ['ছবি টেনে লম্বা বা চওড়া হয়ে গেছে', 'Object Fit-এ Cover দিন।'],
+  edge: ['লেখা screen-এর একদম কিনারে', 'Section-এর দুই পাশে 1.25rem padding দিন।'],
+  menu: ['Menu খুলছে না', 'এই মাপে website খুলে menu button চেপে দেখুন। Menu widget-এর breakpoint দেখুন।'],
+  bighead: ['Phone-এ heading ছোট হচ্ছে না', 'clamp() দেওয়া global font ব্যবহার করুন।'],
+  edges: ['Section-গুলোর বাম দিক এক লাইনে নেই', 'অন্য section-এর মতো একই side padding দিন।'],
+  space: [
+    'উপর-নিচের ফাঁকা জায়গা Home-এর সাথে মেলে না',
+    'Home-এর section-এর মতো padding দিন। Banner বা call to action হলে ঠিক আছে।',
+  ],
+  small: ['লেখা খুব ছোট, 12 px-এর কম', 'এই device-এ font একটু বড় করুন।'],
+  gap: ['অনেক বড় ফাঁকা জায়গা', 'Min height, খালি container বা দুইবার padding আছে কি না দেখুন।'],
+  parts: ['এই device-এ কিছু অংশ লুকানো', 'ইচ্ছা করে লুকালে ঠিক আছে। না হলে Responsive থেকে hide তুলে দিন।'],
+  alone: ['শেষ সারিতে card কম পড়েছে', 'শেষ card-টা পুরো সারি জুড়ে দিন, অথবা tablet-এ column সংখ্যা বদলান।'],
+  tap: ['Button বা link আঙুলের জন্য ছোট', 'Phone-এ padding বাড়ান।'],
+  narrow: ['Column খুব সরু', 'Phone-এ column-গুলো একটার নিচে আরেকটা দিন।'],
+  zoom: ['iPhone-এ form-এর ঘরে চাপলে page zoom হবে', 'Phone-এ ঘরের লেখা 1rem করুন।'],
+  row: ['Header-এর menu দুই লাইনে ভেঙে যায়', 'ছোট desktop-এ header-এর gap কমান। 1025 থেকে 1280 px-এ দেখুন।'],
+  theme: ['Hello Elementor theme নেই', 'Envato চায় demo আর kit দুইটাই Hello theme-এ চলুক।'],
+  ten: [
+    'Design করা page 10টার কম',
+    'Envato-তে কমপক্ষে 10টা template লাগে। Header, footer আর form-ও গোনা হয়, এখানে শুধু page ধরা হয়েছে।',
+  ],
+  paid: [
+    'টাকা দিয়ে কেনা add-on আছে',
+    'Envato শুধু WordPress.org-এর free plugin নেয়। কেনা plugin-এর মধ্যে শুধু Elementor Pro চলে।',
+  ],
+  css: ['Custom CSS আছে', 'তুলে দিয়ে Elementor-এর setting দিয়ে করুন।'],
+  code: ['HTML বা shortcode widget আছে', 'এর বদলে সাধারণ widget দিন।'],
+  classes: ['নিজের CSS class বা ID দেওয়া আছে', 'Advanced-এ CSS ID আর CSS Classes-এর ঘর খালি করুন।'],
+  inline: ['লেখার ভেতরে inline style আছে', 'Envato exporter এটা নেয় না। Editor-এর Text tab খুলে style="…" মুছে দিন।'],
+  heavyfile: ['ছবি 250 KB-এর বেশি', 'Envato exporter এটা নেয় না। Compressor-এ ছোট করে বদলে দিন।'],
+  bigimage: ['ছবির মাপ দরকারের চেয়ে অনেক বড়', 'যত বড় দেখায় তার 3 গুণের বেশি। ছোট মাপে বানিয়ে বদলে দিন।'],
+  posts: ['Blog page-এ আসল post দেখা যাচ্ছে না', 'Post Block widget দিন আর post publish করুন।'],
+  foreignimg: ['ছবি নিজের Media Library-তে নেই', 'ছবিটা upload করে widget-এ আবার বেছে নিন।'],
+  fonts: ['2টার বেশি font', 'কোনো widget নিজের font আনছে। সেখানে global font দিন।'],
+  v4: ['Elementor V4 element আছে', 'Classic container আর widget দিয়ে আবার বানান।'],
+  pro: ['Elementor Pro লাগছে', 'Free widget দিয়ে করুন।'],
+  plugins: ['আমাদের 4টার বাইরে plugin আছে', 'দরকার না হলে delete করুন।'],
+  needed: ['দরকারি page নেই', 'Testimonials, FAQ, Blog, Blog Details আর 404 সব kit-এ লাগে।'],
+  identity: ['Title, tagline, logo বা site icon বাকি', 'Settings, General আর Elementor-এর Site Settings-এ দিন।'],
+  layout: ['Page Layout "Elementor Full Width" না', 'Page settings-এ Page Layout বদলান।'],
+  title: ['Theme-এর page title দেখা যাচ্ছে', 'Page settings-এ Hide Title চালু করুন।'],
+  header: ['Header বা footer ঠিক একটা করে নেই', 'দুইটা থাকলে একটা বন্ধ করুন। না থাকলে template-টা publish করুন।'],
+  jkitheader: ['Header-এ Jeg Kit-এর widget আছে', 'এর বদলে ElementsKit-এর widget দিন।'],
+  h1: ['Page-এ ঠিক একটা H1 নেই', 'Hero-র title H1 হবে, বাকি সব H2 বা তার নিচে।'],
+  headings: ['Heading-এর ক্রম ঠিক নেই', 'H2-এর পরে H3 আসবে, সরাসরি H4 না।'],
+  px: ['Spacing px-এ দেওয়া', 'Padding, margin আর gap rem-এ দিন।'],
+  clamp: ['Spacing-এ clamp() আছে', 'Desktop, tablet আর phone-এ আলাদা rem দিন।'],
+  formula: ['Width-এ min(), max() বা calc() আছে', 'সাধারণ সংখ্যা দিন।'],
+  width: ['Section-এ আলাদা করে content width দেওয়া', 'Width-এর ঘর খালি করুন, মান Site Settings থেকে আসবে।'],
+  color: ['Global Color-এর বাইরে রং আছে', 'Global Color link করুন। কিছু রং widget-এর নিজেরও হতে পারে।'],
+  font: ['Global Font-এর বাইরে font আছে', 'Global Font link করুন।'],
+  defaults: ['Global color বা font এখনো Elementor-এর শুরুর মান', 'Site Settings-এ নিজের রং আর font দিন।'],
+  opacity: ['30% opacity-র রং আছে', 'আমরা শুধু 10, 20, 50 আর 70% ব্যবহার করি।'],
+  samecolor: ['একই global color দুইবার', 'একটা রেখে সব জায়গায় সেটাই link করুন।'],
+  fontsize: ['Global font-এর মাপ ঠিক নেই', 'clamp() বা rem দিন, px না। Phone আর desktop-এ মাপ এক হলে শুধু rem দিন।'],
+  webp: ['ছবি WebP না', 'Compressor-এ WebP করে বদলে দিন।'],
+  alt: ['ছবিতে alt text নেই', 'ছবিতে কী আছে সেটা Media Library-তে লিখুন, তারপর widget-এ ছবিটা আবার বাছুন।'],
+  altname: ['Alt text-এ file-এর নাম', 'ছবিতে কী দেখা যায় সেটা লিখুন।'],
+  heavy: ['এক page-এর সব ছবি মিলে 2 MB-এর বেশি', 'বড় ছবিগুলো compress করুন।'],
+  contrast: ['লেখা পড়া কঠিন, রং background-এর খুব কাছাকাছি', 'লেখার রং আরও গাঢ় বা আরও হালকা করুন।'],
+  iconname: ['Icon button-এর কোনো নাম নেই', 'Label দেওয়া যায় এমন widget দিন। Screen reader এই নামটা পড়ে শোনায়।'],
+  labels: ['Form-এর ঘরে label নেই', 'Field-এর Label চালু করুন।'],
+  real: ['Phone, email বা social link আসল', 'সবগুলো # করে দিন, buyer নিজেরটা বসাবে।'],
+  hashnew: ['# link নতুন tab খোলে', 'Open in new window বন্ধ করুন।'],
+  twocolor: ['দুই রঙের heading ElementsKit দিয়ে বানানো', 'Jeg Kit Heading দিয়ে বানান।'],
+  breaks: ['Heading-এ জোর করে লাইন ভাঙা', 'লাইন ভাঙা তুলে heading-এর width ঠিক করুন।'],
+  category: ['Blog card-এ category দেখা যাচ্ছে', 'Post Block-এ Category বন্ধ করুন।'],
+  https: ['কিছু জিনিস http থেকে আসছে', 'ঠিকানা http থেকে https করুন।'],
+  errors: ['Page-এ JavaScript error', 'F12 চেপে Console দেখুন। সাধারণত কোনো plugin-এর কারণে হয়।'],
+  filler: ['নকল লেখা রয়ে গেছে, যেমন Lorem ipsum', 'আসল লেখা দিন।'],
+  empty: ['খালি page', 'Page-টা বানান, অথবা draft করে menu থেকে সরান।'],
+  dead: ['Link কাজ করে না', 'Link ঠিক করুন, অথবা page-টা publish করুন।'],
+  broken: ['ছবি বা file পাওয়া যাচ্ছে না', 'আবার upload করে widget-এ বেছে নিন।'],
+  notices: ['Page-এ PHP error লেখা দেখা যাচ্ছে', 'Plugin বা theme update করুন।'],
+  starter: ['WordPress-এর শুরুর page বা একই page দুইবার', 'Trash-এ দিন।'],
+  hash: ['Button বা link কোথাও যায় না', 'আসল page-এর link দিন।'],
+  foreign: ['অন্য website-এর link আছে', 'ইচ্ছা করে দেওয়া কি না দেখুন।'],
+  orphan: ['এই page-এ যাওয়ার কোনো link নেই', 'Menu-তে দিন, অথবা কোথাও link করুন।'],
+  double: ['এক page-এ একই লেখা দুইবার', 'Copy করা card-এর লেখা হয়তো বদলানো হয়নি।'],
+  spelling: ['বানান ভুল', 'বানানটা ঠিক করুন। এখানে শুধু পরিচিত ভুলগুলো ধরা পড়ে।'],
+  british: ['British বানান বা তারিখ', 'Demo-র ঠিকানা USA হলে American বানান দিন।'],
+  contact: ['Email বা copyright-এ অন্য নাম বা পুরনো সাল', 'নিজের brand-এর নাম আর এই বছর দিন।'],
+  sample: ['Page-এ "sample" লেখা আছে', 'লেখাটা তুলে দিন।'],
+}
+
+// What no program can see on the website. The Bangla is for the screen, the English for the saved report.
 const auditByHand = {
-  'Our rules': [
-    ['design', 'Every section looks like the design on desktop and on phone.'],
-    ['own', 'No section is the same as on another of our websites.'],
-    ['photos', 'Every photo is clear, fits the niche and is not hidden by text or a dark overlay.'],
-    ['hover', 'Buttons, links, cards and form fields have a hover and a focus style.'],
-    ['plugin', 'Design check in the Raddito Flow plugin has no open points (names in the structure, saved units).'],
-    ['form', 'The form shows its messages for empty, wrong and right input.'],
-    ['parts', 'Accordion, tabs, slider and dropdown menus open and close.'],
+  'আমাদের rules': [
+    [
+      'design',
+      'সব section design-এর মতো, desktop আর phone দুটোতেই',
+      'Every section looks like the design on desktop and on phone.',
+    ],
+    [
+      'own',
+      'কোনো section আমাদের অন্য website-এর মতো হুবহু এক না',
+      'No section is the same as on another of our websites.',
+    ],
+    [
+      'photos',
+      'সব ছবি পরিষ্কার আর niche-এর সাথে মেলে, লেখা বা কালো overlay-এর নিচে ঢাকা না',
+      'Every photo is clear, fits the niche and is not hidden by text or a dark overlay.',
+    ],
+    [
+      'hover',
+      'Button, link, card আর form-এর hover আছে',
+      'Buttons, links, cards and form fields have a hover and a focus style.',
+    ],
+    [
+      'plugin',
+      'Raddito Flow plugin-এর Design check-এ কিছু বাকি নেই',
+      'Design check in the Raddito Flow plugin has no open points.',
+    ],
+    [
+      'form',
+      'Form খালি, ভুল আর ঠিক তিনভাবে পাঠিয়ে দেখেছি',
+      'The form shows its messages for empty, wrong and right input.',
+    ],
+    [
+      'parts',
+      'Accordion, tab, slider আর dropdown খোলে ও বন্ধ হয়',
+      'Accordion, tabs, slider and dropdown menus open and close.',
+    ],
   ],
-  'Real devices': [
-    ['phone', 'The website was opened on a real phone.'],
-    ['browsers', 'The website was opened in Safari and Firefox.'],
-    ['console', 'The browser console (F12) shows no red lines on the main pages.'],
+  'আসল device': [
+    ['phone', 'আসল phone-এ খুলে দেখেছি', 'The website was opened on a real phone.'],
+    ['browsers', 'Safari আর Firefox-এ দেখেছি', 'The website was opened in Safari and Firefox.'],
+    ['console', 'F12 চেপে Console-এ লাল লেখা নেই', 'The browser console (F12) shows no red lines on the main pages.'],
   ],
-  'Before the upload to ThemeForest': [
-    ['people', 'Photos with people or property come from Envato Elements, and each photo has a link to its source.'],
-    ['brands', 'No real brands and no real logos.'],
-    ['name', 'The kit name starts with an own brand name. No other author uses it, and it is not our author name.'],
-    ['different', 'The templates are different from each other, and the kit is not an old one with other colors.'],
-    ['export', 'The ZIP was made with the Template Kit Export plugin of Envato.'],
-    ['import', 'Exactly this ZIP was imported on a clean site with Hello Elementor, and every template was looked at.'],
-    ['guide', 'The documentation names the plugins, the import steps and the # links.'],
-    ['images', 'Preview image, thumbnail and screenshots have the size that the upload page asks for.'],
-    ['demo', 'The demo is online without a login and stays online.'],
-    ['rules', 'The Envato page about template kits was read again. The rules can change.'],
+  'ThemeForest-এ upload-এর আগে': [
+    [
+      'people',
+      'মানুষ, বাড়ি বা দালানের ছবি Envato Elements থেকে, প্রতিটার source link আছে',
+      'Photos with people or property come from Envato Elements, and each photo has a link to its source.',
+    ],
+    ['brands', 'কোনো আসল brand বা logo নেই', 'No real brands and no real logos.'],
+    [
+      'name',
+      'Kit-এর নাম নিজের brand নাম দিয়ে শুরু, অন্য কেউ ব্যবহার করে না',
+      'The kit name starts with an own brand name. No other author uses it, and it is not our author name.',
+    ],
+    [
+      'different',
+      'Template-গুলো একটা আরেকটার মতো না, পুরনো kit-এর রং বদলানো copy না',
+      'The templates are different from each other, and the kit is not an old one with other colors.',
+    ],
+    [
+      'export',
+      'ZIP বানানো Envato-র Template Kit Export দিয়ে',
+      'The ZIP was made with the Template Kit Export plugin of Envato.',
+    ],
+    [
+      'import',
+      'এই ZIP-ই একটা খালি site-এ import করে সব template দেখেছি',
+      'Exactly this ZIP was imported on a clean site with Hello Elementor, and every template was looked at.',
+    ],
+    [
+      'guide',
+      'Documentation-এ plugin, import-এর ধাপ আর # link-এর কথা লেখা',
+      'The documentation names the plugins, the import steps and the # links.',
+    ],
+    [
+      'images',
+      'Preview image, thumbnail আর screenshot upload page-এর মাপে',
+      'Preview image, thumbnail and screenshots have the size that the upload page asks for.',
+    ],
+    ['demo', 'Demo login ছাড়া খোলে আর online থাকবে', 'The demo is online without a login and stays online.'],
+    [
+      'rules',
+      'Envato-র নিয়মের page আবার পড়েছি, নিয়ম বদলাতে পারে',
+      'The Envato page about template kits was read again. The rules can change.',
+    ],
   ],
 }
 const auditTabs = {
-  all: 'All',
-  R: 'Our rules',
+  all: 'সব',
+  R: 'আমাদের rules',
   E: 'Envato',
   tablet: 'Tablet',
   phone: 'Phone',
-  C: 'Content',
-  hand: 'By hand',
+  C: 'লেখা ও link',
+  hand: 'নিজে দেখুন',
 }
 const auditSizes = { desktop: 'Desktop', tablet: 'Tablet', phone: 'Phone' }
 // These run on every size, so each tab can say that they passed.
@@ -429,24 +584,21 @@ const auditOnline = location.protocol.startsWith('http')
 $('auditMark').href = auditOnline
   ? 'javascript:' +
     encodeURIComponent(
-      `(()=>{const s=document.createElement('script');s.src=${JSON.stringify(new URL('js/audit-run.js', location.href).href)}+'?run='+Date.now();s.onerror=()=>alert('The website did not let the check start.');document.head.append(s)})()`,
+      `(()=>{const s=document.createElement('script');s.src=${JSON.stringify(new URL('js/audit-run.js', location.href).href)}+'?run='+Date.now();s.onerror=()=>alert('এই website check চালু হতে দেয়নি।');document.head.append(s)})()`,
     )
   : 'javascript:' + encodeURIComponent(`(${radditoAudit})('')`)
 $('auditMark').onclick = (e) => {
   e.preventDefault()
-  notice(
-    'Drag this button to your bookmarks bar with the mouse. Then click it there, on the website that you want to check.',
-    true,
-  )
+  notice('এই button-টা mouse দিয়ে টেনে bookmarks bar-এ রাখুন। তারপর যে website check করবেন, সেখানে গিয়ে চাপুন।', true)
 }
 
 $('auditOpen').onclick = () => {
   const url = webAddress($('auditUrl').value)
-  if (!url) return notice('Write the link of the website, for example https://example.com/my-kit', true)
+  if (!url) return notice('Website-এর link দিন, যেমন https://example.com/my-kit', true)
   notice()
   auditWindow = window.open(url, '_blank')
-  if (!auditWindow) return notice('The browser blocked the new tab. Allow pop-ups for this page and click again.', true)
-  $('auditState').textContent = 'The website is open in a new tab. Click Raddito Audit in the bookmarks bar there.'
+  if (!auditWindow) return notice('Browser নতুন tab আটকে দিয়েছে। এই page-এর জন্য pop-up চালু করে আবার চাপুন।', true)
+  $('auditState').textContent = 'Website খুলেছে। এখন ওই tab-এ গিয়ে bookmark-এর Raddito Audit চাপুন।'
 }
 $('auditUrl').onkeydown = (e) => {
   if (e.key === 'Enter') $('auditOpen').click()
@@ -461,7 +613,7 @@ window.addEventListener('message', (e) => {
   else if (say === 'progress') $('auditState').textContent = String(e.data.note || '').slice(0, 200)
   else if (say === 'report') {
     const report = readAudit(e.data.report)
-    if (!report) return notice('The report could not be read. Reload the website and check it again.', true)
+    if (!report) return notice('Report পড়া যায়নি। Website-টা reload করে আবার check করুন।', true)
     audit = report
     auditTab = 'all'
     try {
@@ -506,7 +658,6 @@ function readAudit(r) {
     name: text(r.name, 100),
     time: Number(r.time) || Date.now(),
     wordpress: !!r.wordpress,
-    signedIn: !!r.signedIn,
     more: Number(r.more) || 0,
     pages: r.pages.slice(0, 60).map((p) => ({ url: link(p?.url), title: text(p?.title, 100) })),
     ran: Array.isArray(r.ran) ? r.ran.filter((id) => auditChecks[id]) : [],
@@ -557,57 +708,74 @@ function auditGoTo(p) {
     small ? 'noopener,popup,width=' + p.w + ',height=' + (p.size === 'phone' ? 844 : 1000) : 'noopener',
   )
 }
-function auditPlace(p) {
+// The same thing on several pages is one line with the names of the pages.
+function auditGroups(places) {
+  const groups = new Map()
+  for (const p of places) {
+    const key = p.text || p.note || p.url ? [p.size, p.part, p.text, p.note, p.url].join('|') : Math.random()
+    if (groups.has(key)) groups.get(key).push(p)
+    else groups.set(key, [p])
+  }
+  return [...groups.values()]
+}
+function auditPlace(group) {
+  const p = group[0]
   const li = node('li', '')
-  const head = node('div', 'auditWhere')
+  const names = [...new Set(group.map(auditWhere).filter(Boolean))]
+  const label = names.slice(0, 3).join(', ') + (names.length > 3 ? ' + আরও ' + (names.length - 3) + 'টা' : '')
   if (auditPage(p)?.url) {
-    const go = button('text', '', auditWhere(p), () => auditGoTo(p))
-    go.title = 'Open this place on the website'
-    head.append(go)
-  } else if (auditWhere(p)) head.append(node('b', '', auditWhere(p)))
-  if (p.id) head.append(node('code', '', (p.kind ? p.kind + ' ' : '') + p.id))
-  if (head.childNodes.length) li.append(head)
+    const go = button('text', '', label, () => auditGoTo(p))
+    go.title = 'Website-এ এই জায়গাটা খুলুন'
+    li.append(go)
+  } else if (label) li.append(node('b', '', label))
   if (p.text) li.append(node('span', 'auditText', '“' + p.text + '”'))
   if (p.note) li.append(node('span', '', p.note))
   if (p.url) {
-    const a = node(
-      'a',
-      '',
-      p.url.replace(/^https?:\/\/[^/]+/, (host) => (audit.url.startsWith(host) ? '' : host)) || '/',
-    )
+    const a = node('a', '', p.url.split('/').filter(Boolean).pop())
     a.href = p.url
+    a.title = p.url
     a.target = '_blank'
     a.rel = 'noopener noreferrer'
     li.append(a)
   }
   return li
 }
-function auditCard({ check, places }, total) {
+function auditCard({ id, check, places }, total) {
+  const [wrong, todo] = auditBangla[id]
   const card = node('details', 'auditItem')
   const head = node('summary', '')
-  const mark = node('span', 'auditLevel ' + (check.fix ? 'fix' : 'look'), check.fix ? 'Fix' : 'Look')
-  head.append(mark, node('b', '', check.title), node('span', 'auditCount', String(total)))
+  head.append(
+    node('span', 'auditDot' + (check.fix ? ' fix' : '')),
+    node('b', '', wrong),
+    node('span', 'auditCount', total + ' জায়গায়'),
+    icon('chevron-down'),
+  )
   const list = node('ul', '')
   const body = node('div', 'auditBody')
-  body.append(node('p', '', check.how), list)
+  body.append(node('p', '', todo), list)
   // The places are drawn when they are needed, because a report can hold a few thousand.
   card.ontoggle = () => {
     if (!card.open || list.childNodes.length) return
-    list.append(...places.slice(0, 8).map(auditPlace))
-    if (places.length > 8) {
-      const more = button('text', '', 'Show ' + (places.length - 8) + ' more', () => {
+    const groups = auditGroups(places)
+    list.append(...groups.slice(0, 6).map(auditPlace))
+    if (groups.length > 6) {
+      const more = button('text', '', 'আরও ' + (groups.length - 6) + 'টা দেখুন', () => {
         more.remove()
-        list.append(...places.slice(8).map(auditPlace))
+        list.append(...groups.slice(6).map(auditPlace))
       })
       body.append(more)
     }
-    if (total > places.length)
-      body.append(
-        node('p', 'hint', total - places.length + ' more places are not listed. Fix these first, then check again.'),
-      )
   }
   card.append(head, body)
   return card
+}
+// A closed part of the report with its number, such as the passed checks.
+function auditFold(title, n, parts) {
+  const fold = node('details', 'auditFold')
+  const head = node('summary', '')
+  head.append(node('b', '', title), node('span', 'auditCount', n + 'টা'), icon('chevron-down'))
+  fold.append(head, ...parts)
+  return fold
 }
 
 function auditHand() {
@@ -617,13 +785,7 @@ function auditHand() {
     all = JSON.parse(localStorage.getItem(auditHandKey)) || {}
   } catch {}
   const done = new Set(Array.isArray(all[key]) ? all[key] : [])
-  const out = [
-    node(
-      'p',
-      'auditLead',
-      'No program can see these points. Tick what you looked at yourself. The ticks stay in this browser.',
-    ),
-  ]
+  const out = [node('p', 'auditLead', 'এগুলো কোনো program দেখতে পারে না। নিজে দেখে টিক দিন।')]
   for (const [title, items] of Object.entries(auditByHand)) {
     out.push(node('h3', '', title))
     for (const [id, text] of items) {
@@ -656,36 +818,29 @@ function showAudit() {
   $('auditAbout').hidden = has
   $('auditHow').open = !has
   if (!has) return
-  const { found, passed } = auditList('all')
-  const fix = found.filter((f) => f.check.fix).length
+  const fix = auditList('all').found.filter((f) => f.check.fix).length
   $('auditName').textContent = audit.name || audit.url
   $('auditMeta').textContent =
     audit.pages.length +
-    (audit.pages.length === 1 ? ' page' : ' pages') +
-    ' · ' +
-    new Date(audit.time).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' })
-  $('auditFix').textContent = fix
-  $('auditLook').textContent = found.length - fix
-  $('auditPassed').textContent = passed.length
+    'টা page · ' +
+    new Date(audit.time).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' })
+  $('auditVerdict').textContent = fix ? fix + 'টা জিনিস ঠিক করতে হবে' : 'কোনো ভুল পাওয়া যায়নি'
+  $('auditVerdict').className = fix ? 'bad' : 'good'
   const notes = []
-  if (audit.signedIn)
-    notes.push(
-      'You were signed in on the website. Check it once more in a private window, so that you see what a visitor sees.',
-    )
-  if (audit.more) notes.push(audit.more + ' more pages were not checked.')
+  if (audit.more) notes.push('আরও ' + audit.more + 'টা page check হয়নি।')
   if (!audit.wordpress)
-    notes.push('This is not a WordPress website, so the checks for theme, plugins and Elementor say little here.')
+    notes.push('এটা WordPress website না, তাই theme, plugin আর Elementor-এর check এখানে কাজে লাগবে না।')
   $('auditNotes').textContent = notes.join(' ')
   $('auditNotes').hidden = !notes.length
 
   $('auditTabs').replaceChildren(
     ...Object.entries(auditTabs).map(([id, label]) => {
-      const n = id === 'hand' ? '' : auditList(id).found.length
+      const n = id === 'hand' ? 0 : auditList(id).found.filter((f) => f.check.fix).length
       const tab = button('', '', label, () => {
         auditTab = id
         showAudit()
       })
-      if (n !== '') tab.append(node('small', '', String(n)))
+      if (n) tab.append(node('small', '', String(n)))
       tab.classList.toggle('active', id === auditTab)
       tab.setAttribute('aria-pressed', id === auditTab)
       return tab
@@ -694,47 +849,33 @@ function showAudit() {
   const box = $('auditItems')
   if (auditTab === 'hand') return box.replaceChildren(...auditHand())
   const now = auditList(auditTab)
+  const cards = (list) => list.map((f) => auditCard(f, auditTotal(f.id, auditTab)))
+  const wrong = now.found.filter((f) => f.check.fix)
+  const maybe = now.found.filter((f) => !f.check.fix)
   const parts = []
   if (auditTab === 'tablet' || auditTab === 'phone') {
     const size = auditTab === 'phone' ? [390, 844] : [820, 1000]
     const row = node('div', 'auditView')
-    row.append(
-      node(
-        'span',
-        '',
-        'Checked at ' +
-          (auditTab === 'phone' ? '390, 360 and 320' : '820 and 768') +
-          ' px. Look at the pages yourself too:',
-      ),
-    )
     const pick = node('select', '')
     pick.setAttribute('aria-label', 'Page')
     pick.append(...audit.pages.map((p, n) => new Option(p.title, n)))
     const wrap = node('div', 'select')
     wrap.append(pick, icon('chevron-down'))
-    const open = button('btn', 'app-window', 'Open at ' + size[0] + ' px', () => {
+    const open = button('btn', 'app-window', auditSizes[auditTab] + '-এর মাপে খুলুন', () => {
       const url = audit.pages[pick.value]?.url
       if (url) window.open(url, '_blank', 'noopener,popup,width=' + size[0] + ',height=' + size[1])
     })
-    row.append(wrap, open)
+    row.append(node('span', '', 'নিজের চোখেও দেখুন:'), wrap, open)
     parts.push(row)
   }
-  if (now.found.length) parts.push(...now.found.map((f) => auditCard(f, auditTotal(f.id, auditTab))))
-  else parts.push(node('p', 'auditLead', 'Nothing found here. Look at the "By hand" list too.'))
+  if (wrong.length) parts.push(node('h3', '', 'ঠিক করতে হবে'), ...cards(wrong))
+  else parts.push(node('p', 'auditLead', 'এখানে কোনো ভুল নেই।'))
+  if (maybe.length) parts.push(auditFold('একবার দেখে নিন, ভুল নাও হতে পারে', maybe.length, cards(maybe)))
   if (now.passed.length) {
-    const good = node('details', 'auditItem')
-    const head = node('summary', '')
-    head.append(
-      node('span', 'auditLevel good', 'Fine'),
-      node('b', '', 'Passed checks'),
-      node('span', 'auditCount', String(now.passed.length)),
-    )
     const list = node('ul', 'auditGood')
+    list.lang = 'en'
     list.append(...now.passed.map((p) => node('li', '', p.check.title)))
-    const body = node('div', 'auditBody')
-    body.append(list)
-    good.append(head, body)
-    parts.push(good)
+    parts.push(auditFold('ঠিক আছে', now.passed.length, [list]))
   }
   box.replaceChildren(...parts)
 }
@@ -770,7 +911,7 @@ function auditText() {
   L.push('PASSED (' + passed.length + ')', passed.map((p) => p.check.title).join(', '), '')
   L.push(
     'NOT CHECKED BY THE PROGRAM',
-    ...Object.values(auditByHand).flatMap((items) => items.map(([, text]) => '- ' + text)),
+    ...Object.values(auditByHand).flatMap((items) => items.map(([, , text]) => '- ' + text)),
   )
   return L.join('\n')
 }
@@ -797,11 +938,11 @@ function auditCopy(id, text) {
   n.onclick = async () => {
     try {
       await navigator.clipboard.writeText(text())
-      n.lastChild.textContent = 'Copied'
+      n.lastChild.textContent = 'Copy হয়েছে'
       setTimeout(() => (n.lastChild.textContent = label), 1600)
     } catch {
       download(new Blob([text()], { type: 'text/plain' }), 'website-audit.txt')
-      notice('Copying is blocked here, so the text was saved as a file.')
+      notice('এখানে copy করা যায় না, তাই লেখাটা file হিসেবে save হয়েছে।')
     }
   }
 }

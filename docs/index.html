@@ -227,43 +227,40 @@
           </div>
         </div>
       </section>
-      <section id="audit" hidden>
+      <section id="audit" hidden lang="bn">
         <div class="intro">
           <div>
-            <h1>Website audit</h1>
-            <p>Check a finished website against our rules and the Envato rules before you send it for review.</p>
+            <h1 lang="en">Website audit</h1>
+            <p>Review-এ পাঠানোর আগে website-টা আমাদের rules আর Envato-র rules দিয়ে মিলিয়ে নিন।</p>
           </div>
         </div>
         <div class="grid">
           <div class="left">
             <div class="panel auditStart">
-              <label for="auditUrl">Website link</label>
+              <label for="auditUrl">Website-এর link</label>
               <div class="auditGo">
                 <input id="auditUrl" type="url" maxlength="300" autocomplete="off" spellcheck="false" placeholder="https://example.com/my-kit" />
-                <button class="btn solid" id="auditOpen">Open website</button>
+                <button class="btn solid" id="auditOpen">Website খুলুন</button>
               </div>
               <p class="hint" id="auditState" role="status"></p>
               <details id="auditHow" open>
-                <summary>How it works</summary>
+                <summary>কীভাবে করবেন</summary>
                 <ol>
                   <li>
-                    Only once: drag this button to your bookmarks bar.
-                    <a class="btn" id="auditMark" href="#audit" draggable="true">Raddito Audit</a>
-                    <span class="hint">You do not see the bar? Press Ctrl + Shift + B, on a Mac Cmd + Shift + B.</span>
+                    একবারই: এই button-টা টেনে bookmarks bar-এ রাখুন
+                    <a class="btn" id="auditMark" href="#audit" draggable="true" lang="en">Raddito Audit</a>
+                    <span class="hint">Bar দেখা না গেলে Ctrl + Shift + B চাপুন।</span>
                   </li>
-                  <li>Write the link above and click <b>Open website</b>.</li>
-                  <li>On the website, click <b>Raddito Audit</b> in the bookmarks bar. It takes one to three minutes, and the report comes back here.</li>
+                  <li>উপরে link দিয়ে <b>Website খুলুন</b> চাপুন।</li>
+                  <li>Website-এ গিয়ে bookmark-এর <b>Raddito Audit</b> চাপুন। ১ থেকে ৩ মিনিট পর report এখানে চলে আসবে।</li>
                 </ol>
-                <p class="hint">
-                  A browser does not let one website read another. That is why the check starts with a click on the website itself. It only looks, it changes
-                  nothing.
-                </p>
               </details>
             </div>
             <div class="panel" id="auditReport" hidden>
               <div class="auditTop">
-                <h2 id="auditName"></h2>
-                <p id="auditMeta"></p>
+                <p><b id="auditName"></b> · <span id="auditMeta"></span></p>
+                <h2 id="auditVerdict"></h2>
+                <p id="auditNotes" hidden></p>
               </div>
               <div class="segments" id="auditTabs"></div>
               <div id="auditItems"></div>
@@ -271,29 +268,31 @@
           </div>
           <div class="right panel">
             <div id="auditAbout">
-              <h2>What it checks</h2>
+              <h2>কী কী দেখে</h2>
               <ul class="auditAbout">
-                <li><b>Our rules</b> Theme, plugins, global colors and fonts, spacing in rem, headings, alt texts, WebP, links, contrast</li>
-                <li><b>Envato</b> Number of templates, custom CSS, HTML widgets, inline styles, images over 250 KB, paid add-ons</li>
-                <li><b>Tablet and phone</b> Sideways scrolling, cut or overlapping text, the menu, empty space, small buttons</li>
-                <li><b>Content</b> Filler text, broken links, empty pages, text that stands twice, spelling, leftovers of another project</li>
-                <li><b>By hand</b> A list of what only a person can see</li>
+                <li><b>আমাদের rules</b> Theme, plugin, global color ও font, rem, heading, alt text, WebP</li>
+                <li><b>Envato</b> Page-এর সংখ্যা, custom CSS, 250 KB-এর বেশি ছবি, কেনা plugin</li>
+                <li><b>Tablet আর Phone</b> পাশে scroll, কাটা লেখা, menu, ফাঁকা জায়গা</li>
+                <li><b>লেখা ও link</b> নকল লেখা, ভাঙা link, খালি page, বানান</li>
               </ul>
             </div>
             <div id="auditResult" hidden>
-              <h2>Result</h2>
-              <div class="auditNumbers">
-                <div><b id="auditFix" class="error"></b><small>to fix</small></div>
-                <div><b id="auditLook"></b><small>to look at</small></div>
-                <div><b id="auditPassed" class="success"></b><small>passed</small></div>
-              </div>
-              <p class="hint" id="auditNotes" hidden></p>
-              <div class="actions">
-                <button class="btn solid" id="auditForAi"><i data-i="copy"></i>Copy for your AI app</button>
-                <button class="btn" id="auditProof"><i data-i="copy"></i>Copy texts to proofread</button>
-                <button class="btn" id="auditSave"><i data-i="download"></i>Save the report</button>
-              </div>
-              <p class="hint">After the corrections, open the website and check it again.</p>
+              <h2>এখন কী করবেন</h2>
+              <ol class="auditNext">
+                <li>
+                  <button class="btn solid" id="auditForAi"><i data-i="copy"></i>ভুলগুলো copy করুন</button>
+                  <span>Claude বা OpenCode-এ paste করলে সে ঠিক করবে।</span>
+                </li>
+                <li>
+                  <button class="btn" id="auditProof"><i data-i="copy"></i>সব লেখা copy করুন</button>
+                  <span>AI-কে দিন, সে বানান আর ভাষা দেখবে।</span>
+                </li>
+                <li>
+                  <button class="btn" id="auditSave"><i data-i="download"></i>Report save করুন</button>
+                  <span>Team-কে পাঠানোর জন্য।</span>
+                </li>
+              </ol>
+              <p class="hint">ঠিক করার পর website-টা আবার check করুন।</p>
             </div>
           </div>
         </div>

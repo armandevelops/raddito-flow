@@ -590,7 +590,7 @@ Run check_design after each page. ${compare} Then go to the next.`),
     title: () => 'Final check',
     who: () => [
       'AI যা ঠিক করতে পারে করবে।',
-      '<b>Audit</b> page-এ website-এর link দিয়ে check করুন। যা ভুল বের হয়, <b>Copy for your AI app</b> চেপে AI-কে দিন।',
+      '<b>Audit</b> page-এ website-এর link দিয়ে check করুন। যা ভুল বের হয়, <b>ভুলগুলো copy করুন</b> চেপে AI-কে দিন।',
       'আপনি নিজে computer, tablet আর phone-এ প্রতিটা page খুলুন। Menu, link আর প্রতিটা form একবার করে পরীক্ষা করুন।',
       'ভুল পেলে page-এর নাম আর screenshot দিন।',
     ],

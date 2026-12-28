@@ -104,7 +104,7 @@ function radditoAudit(home) {
     iframe{border:0;display:block;transform-origin:0 0;background:#fff;pointer-events:none}
     [hidden]{display:none!important}
   </style><div class="all" role="dialog" aria-modal="true" aria-label="Raddito audit">
-    <div class="top"><div class="info"><b id="title">Raddito audit</b><p id="note" role="status"></p></div><button id="go" class="solid" hidden></button><button id="stop">Stop</button></div>
+    <div class="top"><div class="info"><b id="title">Raddito audit</b><p id="note" role="status"></p></div><button id="go" class="solid" hidden></button><button id="stop">বন্ধ করুন</button></div>
     <progress id="bar" max="1" value="0"></progress><div class="stage" id="stage"></div></div>`
   const part = (id) => shadow.getElementById(id)
   const frames = {}
@@ -165,7 +165,7 @@ function radditoAudit(home) {
   }
   // drawn() waits while nobody looks at this tab. The Raddito Flow page tells why nothing moves.
   function look() {
-    if (!report) say('', document.hidden ? 'Waiting. Go back to the tab of the website to go on.' : 'Going on …')
+    if (!report) say('', document.hidden ? 'থেমে আছে। Website-এর tab-এ ফিরে যান, তাহলে আবার চলবে।' : 'আবার চলছে …')
   }
   document.addEventListener('visibilitychange', look)
   async function pool(jobs, work, size = 6) {
@@ -269,7 +269,6 @@ function radditoAudit(home) {
     pages.push(...[...list.values()].slice(0, MAX_PAGES))
     site.more = Math.max(0, list.size - pages.length)
     site.posts = posts
-    site.signedIn = document.body.classList.contains('logged-in')
   }
 
   // ---- One page in one frame ----
@@ -305,10 +304,12 @@ function radditoAudit(home) {
   const scroll = (win, y) => win.scrollTo({ top: y, behavior: 'instant' })
   async function settle(c) {
     const { win, doc } = c
+    // The admin bar of somebody who is signed in is no part of the website. This only changes the copy in the frame.
+    doc.getElementById('wpadminbar')?.remove()
     const style = doc.createElement('style')
-    // Phones and tablets show no scroll bar beside the page, and visitors see no admin bar.
+    // Phones and tablets show no scroll bar beside the page.
     style.textContent =
-      'html{scroll-behavior:auto!important;scrollbar-width:none!important;margin-top:0!important}::-webkit-scrollbar{display:none!important}#wpadminbar{display:none!important}'
+      'html{scroll-behavior:auto!important;scrollbar-width:none!important;margin-top:0!important}::-webkit-scrollbar{display:none!important}'
     doc.head.append(style)
     for (const img of doc.querySelectorAll('img[loading="lazy"]')) img.loading = 'eager'
     await Promise.race([doc.fonts.ready, wait(4000)])
@@ -1417,24 +1418,24 @@ function radditoAudit(home) {
   async function run() {
     document.documentElement.append(host)
     tell({ raddito: 'hello' })
-    say('Raddito audit', 'Looking for the pages …', 0)
+    say('Raddito Audit', 'Page খোঁজা হচ্ছে …', 0)
     stage()
     await findPages()
     const all = pages.length + 2
     for (let n = 0; n < pages.length; n++) {
       goOn()
       say(
-        `Page ${n + 1} of ${pages.length}`,
-        (pages[n].title || pages[n].url) + '. Please keep this tab open.',
+        `Page ${n + 1} / ${pages.length}`,
+        (pages[n].title || pages[n].url) + ' দেখা হচ্ছে। এই tab-টা খোলা রাখুন।',
         n / all,
       )
       await checkAllSizes(n)
     }
     goOn()
     compareSections()
-    say('Almost done', 'Checking the image files …', pages.length / all)
+    say('প্রায় শেষ', 'ছবি দেখা হচ্ছে …', pages.length / all)
     await checkFiles()
-    say('Almost done', 'Checking ' + links.size + ' links …', (pages.length + 1) / all)
+    say('প্রায় শেষ', links.size + 'টা link দেখা হচ্ছে …', (pages.length + 1) / all)
     await checkAddresses()
     checkSite()
     if (stopped) return
@@ -1444,7 +1445,6 @@ function radditoAudit(home) {
       name: site.name || document.title,
       time: Date.now(),
       wordpress: site.wordpress,
-      signedIn: site.signedIn,
       more: site.more,
       pages: pages.map((p) => ({ url: p.url, title: p.title || p.url })),
       ran: [...ran],
@@ -1454,14 +1454,16 @@ function radditoAudit(home) {
     // Only the bar stays, so that the website can be seen again.
     part('stage').hidden = true
     host.style.bottom = 'auto'
-    say('The check is finished', linked ? 'The report is on the Raddito Flow page.' : 'Click the button to see it.', 1)
-    part('stop').textContent = 'Close'
+    say('Check শেষ', linked ? 'Report Raddito Flow page-এ আছে।' : 'Report দেখতে button-টা চাপুন।', 1)
+    part('stop').textContent = 'বন্ধ করুন'
     const go = part('go')
     go.hidden = false
-    go.textContent = 'Show the report'
+    go.textContent = 'Report দেখুন'
     if (linked) {
       tell({ raddito: 'report', report })
-      // This tab was opened by the Raddito Flow page, so closing it leads back there.
+      // This tab was opened by the Raddito Flow page, so closing it leads back there. The button is for browsers
+      // that do not let a tab close itself.
+      setTimeout(() => window.close(), 1200)
       go.onclick = () => {
         close()
         window.close()
@@ -1470,8 +1472,8 @@ function radditoAudit(home) {
       go.onclick = () => {
         page = window.open(home + '#audit')
         part('note').textContent = page
-          ? 'The report opened in a new tab.'
-          : 'The browser blocked the new tab. Allow pop-ups for this site and click again.'
+          ? 'Report নতুন tab-এ খুলেছে।'
+          : 'Browser নতুন tab আটকে দিয়েছে। Pop-up চালু করে আবার চাপুন।'
       }
     go.focus()
   }
@@ -1479,8 +1481,8 @@ function radditoAudit(home) {
     if (stopped) return
     part('stage').hidden = true
     host.style.bottom = 'auto'
-    say('The check stopped', short(err?.message || String(err), 160))
-    part('stop').textContent = 'Close'
+    say('Check থেমে গেছে', short(err?.message || String(err), 160))
+    part('stop').textContent = 'বন্ধ করুন'
     console.error(err)
   })
 }
