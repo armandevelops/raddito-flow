@@ -448,7 +448,9 @@ $('auditOpen').onclick = () => {
   if (!auditWindow) return notice('The browser blocked the new tab. Allow pop-ups for this page and click again.', true)
   $('auditState').textContent = 'The website is open in a new tab. Click Raddito Audit in the bookmarks bar there.'
 }
-$('auditUrl').onkeydown = (e) => e.key === 'Enter' && $('auditOpen').click()
+$('auditUrl').onkeydown = (e) => {
+  if (e.key === 'Enter') $('auditOpen').click()
+}
 
 // The website reports back to the tab that opened it.
 window.addEventListener('message', (e) => {
