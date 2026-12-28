@@ -200,8 +200,12 @@ function radditoAudit(home) {
         a.finish()
       } catch {}
   }
+  // Two drawn pictures. A slow computer needs longer for them, so they are drawn here and not only awaited.
   async function drawn(win) {
-    await wait(50)
+    for (let i = 0; i < 2; i++) {
+      await wait(25)
+      drawnPages.get(win)?.()
+    }
     finishMoves(win.document)
   }
   const short = (text, max = 70) => {
@@ -453,12 +457,14 @@ function radditoAudit(home) {
     const before = frame.contentWindow
     const errors = []
     return new Promise((done) => {
-      let watched = null
+      // The window of a frame stays the same from page to page, so a new page is known by its document.
+      let known = frame.contentDocument
       const watch = () => {
         try {
           const win = frame.contentWindow
-          if (win === watched || win.location.href === 'about:blank') return
-          watched = win
+          const doc = frame.contentDocument
+          if (!doc || doc === known || doc.URL === 'about:blank') return
+          known = doc
           win.alert = win.confirm = win.prompt = () => undefined
           drawFor(win)
           win.addEventListener('error', (e) => e.message && errors.push(short(e.message, 140)))
