@@ -26,6 +26,12 @@ Read `README.md` first. It explains the files and how a release works. Answer Ar
 - Worked in the folder: push to GitHub as described above. Then check that `git status` shows nothing left and that `main` is the same as `origin/main`.
 - Worked somewhere else and pushed to GitHub: pull in the computer folder too. If you cannot reach the folder, tell Arman in one line that it still needs a `git pull`.
 
+## The password of the web page
+
+- Never ask for the password, and never write it in a file, a commit or the chat. Arman types it himself at https://armandevelops.github.io/raddito-flow/password.html and gives you the code that starts with `flow1.`
+- Put that code between the quotes in `docs/js/lock-key.js`, and raise the version of the web page, so browsers load the new file. An empty code switches the password off. Do that only when Arman says so.
+- Never write addresses or names of websites into `sites.html` or `sites.js`. The list stays in the browser.
+
 ## Keep as it is
 
 - `docs/plugin/` is written by `build.py`. Never edit it by hand, and keep all old ZIP files there.

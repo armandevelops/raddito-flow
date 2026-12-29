@@ -63,6 +63,7 @@ select:disabled {
   opacity: 0.52;
 }
 button:focus-visible,
+a:focus-visible,
 select:focus-visible,
 input:focus-visible,
 summary:focus-visible {
@@ -1610,14 +1611,26 @@ nav {
   gap: 6px;
   margin-inline: auto;
 }
-nav button {
+nav button,
+nav a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
   height: 38px;
   padding: 0 14px;
+  white-space: nowrap;
   border-radius: 9px;
   font-size: 13.5px;
+  font-weight: 560;
   color: var(--sub);
+  text-decoration: none;
 }
-nav button.active {
+nav a:hover {
+  color: var(--accent);
+}
+nav button.active,
+nav a.active {
   color: var(--accent);
   background: var(--light);
 }
@@ -1764,16 +1777,24 @@ textarea + label {
     order: -1;
   }
 }
+@media (max-width: 940px) {
+  nav button,
+  nav a {
+    padding: 0 12px;
+  }
+  nav button i,
+  nav a i {
+    display: none;
+  }
+}
 @media (max-width: 480px) {
   nav {
-    gap: 2px;
+    gap: 1px;
   }
-  nav button {
-    padding: 0 9px;
-    font-size: 13px;
-  }
-  nav button i {
-    display: none;
+  nav button,
+  nav a {
+    padding: 0 clamp(6px, 2.1vw, 9px);
+    font-size: 12.5px;
   }
   .step summary,
   .stepBody {
@@ -1781,8 +1802,9 @@ textarea + label {
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 680px) {
   .bar nav {
+    flex-wrap: wrap;
     order: 3;
     flex-basis: 100%;
     justify-content: center;
@@ -2756,4 +2778,195 @@ textarea + label {
   .auditTop {
     padding-inline: 16px;
   }
+}
+
+/* The list of websites with the plugin */
+#sites h1,
+#sites h2,
+#sites label,
+#lockScreen h1,
+#lockScreen label {
+  letter-spacing: 0;
+}
+#siteVerdict {
+  margin-top: 4px;
+  font-size: 23px;
+}
+.siteTools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin: 16px 22px 18px;
+}
+.siteTools .segments {
+  flex: 1 1 330px;
+  margin: 0;
+  overflow-x: auto;
+}
+.siteTools .segments button {
+  flex: 1 0 auto;
+  padding: 0 10px;
+}
+#siteList {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#siteList li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 22px;
+  border-top: 1px solid var(--line);
+}
+.siteName {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.siteName b {
+  display: block;
+  font-weight: 630;
+}
+.siteName a,
+.siteName small {
+  display: block;
+  color: var(--sub);
+  font-size: 12.5px;
+}
+.siteName a {
+  width: fit-content;
+}
+.siteName a:hover {
+  color: var(--accent);
+}
+.sitePill {
+  display: inline-block;
+  flex: none;
+  min-width: 88px;
+  padding: 3px 10px;
+  border-radius: 20px;
+  background: #f1f2f7;
+  color: #565d71;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.6;
+  text-align: center;
+}
+.sitePill.on {
+  background: #e7f5ee;
+  color: var(--green);
+}
+.sitePill.ask {
+  background: #fdf3df;
+  color: #865400;
+}
+.auditAbout .sitePill {
+  margin-bottom: 5px;
+}
+#siteList .btn {
+  color: var(--ink);
+  min-height: 35px;
+  padding: 0 12px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+}
+#siteList .btn:hover {
+  color: var(--accent);
+}
+a.icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.siteSay:empty {
+  display: none;
+}
+.siteSay {
+  margin-top: 14px;
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 560;
+}
+.turning svg {
+  animation: siteTurn 1s linear infinite;
+}
+@keyframes siteTurn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .turning svg {
+    animation: none;
+  }
+}
+@media (max-width: 555px) {
+  .siteTools {
+    margin-inline: 16px;
+  }
+  .siteTools .btn {
+    flex: 1;
+  }
+  #siteList li {
+    flex-wrap: wrap;
+    padding-inline: 16px;
+  }
+  .siteName {
+    order: -1;
+    flex-basis: 100%;
+  }
+  #siteList .btn {
+    margin-left: auto;
+  }
+}
+
+/* The password screen */
+.locked body > :not(#lockScreen) {
+  display: none !important;
+}
+#lockScreen {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: 24px 16px;
+}
+#lockScreen form {
+  width: 100%;
+  max-width: 400px;
+  padding: 28px;
+}
+#lockScreen h1 {
+  font-size: 23px;
+}
+#lockScreen form > label:not(.option) {
+  margin-top: 20px;
+}
+#lockScreen .btn {
+  margin-top: 18px;
+}
+#lockScreen form > .btn {
+  width: 100%;
+}
+#lockScreen a {
+  color: var(--accent);
+  font-weight: 620;
+}
+.lockSay:empty {
+  display: none;
+}
+.lockSay {
+  margin-top: 14px;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 560;
+}
+#newDone {
+  margin-top: 22px;
 }

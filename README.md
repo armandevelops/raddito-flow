@@ -32,13 +32,16 @@ The version numbers started again at 1.0.0 in December 2026, after 2.10.3. WordP
 
 **[Open Raddito Flow](https://armandevelops.github.io/raddito-flow/)**
 
-A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. Its **Kit package** screen takes the ZIP that Elementor exports under Tools > Website Templates, writes a README.txt with the theme, plugins, pages and install steps found in it, and saves one ZIP with a folder that holds the kit and the README. It also warns about plugins the kit does not use and author email addresses inside the export. Its **Website audit** screen checks a finished website by its link: our rules, the Envato rules for template kits, tablet, phone and content. Because a browser does not let one website read another, the check runs on the website itself, after a click on the Raddito Audit bookmark, and the report comes back to the page. The check goes on while you work in another tab. The report shows a picture of each place, with a red frame around what is wrong. It changes nothing on the website, and a list shows what only a person can check. The page has no connection to WordPress or the plugin, and it cannot send your images or texts anywhere. The only thing it can load from another site is the explainer video from YouTube, after a click on it. It also works offline: download the repository and open `docs/index.html`.
+A separate page that compresses, resizes and renames images in your browser. Its **Prompts** screen is a guide from the first message to the finished website or kit, with a prompt to copy into your AI app at each step. Its **Kit package** screen takes the ZIP that Elementor exports under Tools > Website Templates, writes a README.txt with the theme, plugins, pages and install steps found in it, and saves one ZIP with a folder that holds the kit and the README. It also warns about plugins the kit does not use and author email addresses inside the export. Its **Website audit** screen checks a finished website by its link: our rules, the Envato rules for template kits, tablet, phone and content. Because a browser does not let one website read another, the check runs on the website itself, after a click on the Raddito Audit bookmark, and the report comes back to the page. The check goes on while you work in another tab. The report shows a picture of each place, with a red frame around what is wrong. It changes nothing on the website, and a list shows what only a person can check. Its **Sites** screen is a page of its own, `sites.html`: paste the addresses of your websites, and it shows on which of them the plugin is active. It asks each website at `/wp-json/`, where WordPress lists its active interfaces, so it works with every version since 1.2.1 and needs no login. It cannot show the version number, and some websites do not answer. The list stays in your browser. The other screens have no connection to WordPress or the plugin, and they cannot send your images or texts anywhere. The only thing it can load from another site is the explainer video from YouTube, after a click on it. It also works offline: download the repository and open `docs/index.html`.
 
 There is no build step. The files are in `docs/`:
 
 | File | What it does |
 | --- | --- |
 | `index.html` | The page itself |
+| `sites.html`, `js/sites.js` | The Sites screen. Only this page may contact websites |
+| `password.html`, `js/password.js` | Turns a password into the code for `js/lock-key.js` |
+| `js/lock.js`, `js/lock-key.js` | The password screen, and the one-way code of the password. An empty code means no password |
 | `css/style.css` | All styles |
 | `js/app.js` | Settings, presets, the file list and saving |
 | `js/art.js` | The drawings on the Prompts screen |
@@ -54,7 +57,9 @@ There is no build step. The files are in `docs/`:
 
 A new check needs two entries: the test in `audit-run.js` (`ran.add` and `hit` with its name) and its texts in `auditChecks` in `audit.js`. The bookmark always loads the newest `audit-run.js` from the web page, so nobody has to make it again.
 
-After a change, raise the version in `index.html` (the badge and every `?v=`), so browsers load the new files.
+After a change, raise the version in `index.html`, `sites.html` and `password.html` (the badge and every `?v=`), so browsers load the new files.
+
+**About the password:** it keeps visitors out of the screens. It does not hide the code of the page, because this repository is public, and it does not cover the plugin ZIP and `update.json`, which websites need for updates. Do not put anything secret in this repository.
 
 ## Releasing a new plugin version
 
