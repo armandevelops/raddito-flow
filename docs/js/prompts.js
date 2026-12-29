@@ -375,7 +375,7 @@ function connectGuide() {
     node('h3', '', '1. In WordPress'),
     withArt(
       banglaList([
-        '<a href="guard/raddito-flow-guard.zip" download>Plugin ZIP download করুন</a>।',
+        '<a href="plugin/raddito-flow-guard.zip" download>Plugin ZIP download করুন</a>।',
         '<b>Plugins → Add Plugin → Upload Plugin</b> থেকে install আর activate করুন।',
         '<b>Raddito Flow → AI connection</b>-এ <b>Turn on</b> চাপুন।',
       ]),

@@ -3,10 +3,10 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 2.10.3
+ * Version: 1.0.0
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
- * Update URI: https://armandevelops.github.io/raddito-flow/guard/
+ * Update URI: https://armandevelops.github.io/raddito-flow/plugin/
  * Requires PHP: 7.4
  * Requires at least: 6.2
  * License: GPL-2.0-or-later
@@ -1206,7 +1206,7 @@ final class Raddito_Flow_Screen {
 // Offers new versions through the normal WordPress update screens. WordPress decides when to check and install.
 final class Raddito_Flow_Guard_Updates {
     const HOST = 'armandevelops.github.io';
-    const BASE = 'https://armandevelops.github.io/raddito-flow/guard/';
+    const BASE = 'https://armandevelops.github.io/raddito-flow/plugin/';
     const SLUG = 'raddito-flow-guard';
 
     // A fixed user agent, because the WordPress default would send this site's address.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the plugin ZIP and its update notice in docs/guard/. Run: python3 build.py"""
+"""Builds the plugin ZIP and its update notice in docs/plugin/. Run: python3 build.py"""
 import hashlib, io, json, re, sys, zipfile
 from pathlib import Path
 
@@ -26,7 +26,7 @@ with zipfile.ZipFile(buffer, 'w') as z:
         z.writestr(info, (ROOT / 'plugin' / SLUG / name).read_bytes())
 package = buffer.getvalue()
 
-out = ROOT / 'docs' / 'guard'
+out = ROOT / 'docs' / 'plugin'
 out.mkdir(parents=True, exist_ok=True)
 target = out / f'{SLUG}-{version}.zip'
 
@@ -44,6 +44,8 @@ if target.exists():
 target.write_bytes(package)
 # The same file under a fixed name, for download links that always give the latest version.
 (out / f'{SLUG}.zip').write_bytes(package)
+# The download link from before 1.0.0. Nothing else in docs/guard/ changes: sites with 2.x still read it.
+(ROOT / 'docs' / 'guard' / f'{SLUG}.zip').write_bytes(package)
 
 (out / 'update.json').write_text(json.dumps({
     'version': version,

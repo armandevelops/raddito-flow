@@ -18,7 +18,7 @@ Read `README.md` first. It explains the files and how a release works. Answer Ar
 5. Test it, as described below. Put the WordPress version you tested with in `plugin/tested.txt`.
 6. Run `python3 build.py`. It refuses to build a version that is already published with other contents. Raise the version then, and never work around it.
 7. Commit on the branch, and tell Arman what changed, what you tested and what you could not test. Then ask whether to release.
-8. After the yes: fetch again, merge the newest `main` into the branch, build and test again if something came in, then push to `main`. Check that https://armandevelops.github.io/raddito-flow/guard/update.json shows the new version.
+8. After the yes: fetch again, merge the newest `main` into the branch, build and test again if something came in, then push to `main`. Check that https://armandevelops.github.io/raddito-flow/plugin/update.json shows the new version.
 
 ## Both places stay the same
 
@@ -28,7 +28,9 @@ Read `README.md` first. It explains the files and how a release works. Answer Ar
 
 ## Keep as it is
 
-- `docs/guard/` is written by `build.py`. Never edit it by hand, and keep all old ZIP files there.
+- `docs/plugin/` is written by `build.py`. Never edit it by hand, and keep all old ZIP files there.
+- The version numbers started again at 1.0.0 after 2.10.3. `docs/guard/` holds the releases before that, and sites with 2.x still read it. Never delete it, and never put a new `update.json` there. Numbers such as "version 2.6.0" in code comments are the old numbers.
+- Count up from 1.0.0 and never go down again: a site does not get an update with a lower number.
 - The plugin folder and main file keep the name `raddito-flow-guard`, and the GitHub account and repository keep their names. Updates depend on them.
 - The plugin works with WordPress 6.2 and PHP 7.4 or later.
 - This repository is public. Never put logins, keys, backups, names of client sites or descriptions of unfixed problems in files, commits or issues. Tell Arman about such a problem in the chat.

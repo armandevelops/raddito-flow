@@ -10,7 +10,7 @@
 
 ## Download and install
 
-**[⬇ Download the plugin (ZIP)](https://armandevelops.github.io/raddito-flow/guard/raddito-flow-guard.zip)**
+**[⬇ Download the plugin (ZIP)](https://armandevelops.github.io/raddito-flow/plugin/raddito-flow-guard.zip)**
 
 This link always gives the latest version.
 

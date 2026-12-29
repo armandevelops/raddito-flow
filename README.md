@@ -12,7 +12,7 @@ A WordPress plugin for people who build Elementor sites and template kits, and a
 
 ## Install
 
-**[⬇ Download the plugin (ZIP)](https://armandevelops.github.io/raddito-flow/guard/raddito-flow-guard.zip)**
+**[⬇ Download the plugin (ZIP)](https://armandevelops.github.io/raddito-flow/plugin/raddito-flow-guard.zip)**
 
 This link always gives the latest version.
 
@@ -26,7 +26,7 @@ Needs WordPress 6.2 or later, PHP 7.4 or later and an administrator account.
 
 **About updates:** the plugin gets new versions from this GitHub repository, not from WordPress.org. With auto-updates on, whatever is released here is installed on your site. Leave them off if you prefer to review each version first.
 
-If Raddito Flow Media Guard is already installed, this version replaces it. The plugin folder keeps its old name so that updates reach those sites.
+The version numbers started again at 1.0.0 in December 2026, after 2.10.3. WordPress never offers a lower number as an update, so on a site with 2.x or Raddito Flow Media Guard, install the ZIP once by hand: upload it and choose **Replace current with uploaded**. After that, updates come by themselves again.
 
 ## The compressor and prompts page
 
@@ -62,4 +62,4 @@ Everything on `main` is live on every site that has auto-updates on.
 
 1. Edit the files in `plugin/raddito-flow-guard/`. `raddito-flow-guard.php` and `setup.php` work inside the site and `app.html` holds the screens. The project steps are in `project.php` (the steps and what an AI app is told), `project-screen.php` and `design-check.php`. The AI connection is in `ai-connect.php` (sign-in and MCP), `ai-tools.php` (what an AI app may do) and `ai-screen.php`.
 2. Raise `Version` in the PHP file and update `plugin/changes.txt`. Test with a current WordPress and note that version in `plugin/tested.txt`.
-3. Run `python3 build.py`, check the result, then commit and push. Do not edit `docs/guard/` by hand, and keep the old ZIP files there. Never add logins or backup files to this repository.
+3. Run `python3 build.py`, check the result, then commit and push. Do not edit `docs/plugin/` or `docs/guard/` by hand, and keep the old ZIP files there. Never add logins or backup files to this repository.
