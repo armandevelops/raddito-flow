@@ -1842,7 +1842,7 @@ textarea + label {
   color: var(--sub);
   margin: 6px 0 12px;
 }
-#projectFolder[aria-invalid="true"] + .folderHint {
+.starterForm:has([aria-invalid="true"]) [role="status"] {
   color: #a32330;
 }
 .projectFolders .byHand:last-child {
@@ -2204,6 +2204,12 @@ textarea + label {
 .heroActions .btn {
   border-color: white;
   color: #2f27b4;
+}
+.heroActions a.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
 }
 .heroActions .ghost,
 .heroActions .ghost:not(:disabled):hover {
@@ -2993,7 +2999,7 @@ a.icon {
   min-height: 100vh;
   padding: 24px 16px;
 }
-#lockScreen form {
+#lockScreen > form {
   width: 100%;
   max-width: 400px;
   padding: 28px;
@@ -3001,13 +3007,13 @@ a.icon {
 #lockScreen h1 {
   font-size: 23px;
 }
-#lockScreen form > label:not(.option) {
+#lockScreen > form > label:not(.option) {
   margin-top: 20px;
 }
-#lockScreen .btn {
+#lockScreen > form .btn {
   margin-top: 18px;
 }
-#lockScreen form > .btn {
+#lockScreen > form > .btn {
   width: 100%;
 }
 #lockScreen a {
@@ -3022,6 +3028,108 @@ a.icon {
   color: var(--red);
   font-size: 13px;
   font-weight: 560;
+}
+/* The public starter is separate from the password form. */
+#lockScreen:has(.starterInvite) {
+  grid-template-columns: minmax(0, 440px) minmax(0, 400px);
+  justify-content: center;
+  gap: 24px;
+}
+.starterInvite {
+  grid-area: 1 / 1;
+  padding: 28px;
+  width: 100%;
+  border-top: 4px solid var(--accent);
+}
+.starterInvite h2 {
+  margin-bottom: 8px;
+  font-size: 23px;
+}
+.starterInvite a {
+  display: inline-block;
+  margin-top: 18px;
+  text-decoration: none;
+}
+.starterPage {
+  max-width: 690px;
+  padding-block: clamp(28px, 6vw, 80px);
+}
+.starterBrand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 700;
+  text-decoration: none;
+  margin-bottom: 22px;
+}
+#publicStarter {
+  border-top: 4px solid var(--accent);
+  padding: clamp(20px, 5vw, 34px);
+}
+#publicStarter h1 {
+  line-height: 1.45;
+  letter-spacing: normal;
+  font-size: clamp(22px, 4vw, 30px);
+}
+.starterPage p, .starterInvite p {
+  line-height: 1.7;
+}
+.starterSteps {
+  margin: 28px 8px;
+}
+.starterSteps ol {
+  padding-left: 20px;
+  line-height: 1.85;
+}
+.starterSteps li + li {
+  margin-top: 10px;
+}
+.starterSteps code {
+  color: #4337bf;
+  overflow-wrap: anywhere;
+}
+.starterForm {
+  margin-top: 20px;
+}
+.projectFolders .starterForm {
+  margin: 0 0 14px;
+}
+.starterForm > div {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.starterForm input {
+  min-width: 0;
+  flex: 1;
+}
+.starterForm p[role="status"] {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 800px) {
+  #lockScreen:has(.starterInvite) {
+    grid-template-columns: minmax(0, 440px);
+    align-content: center;
+    gap: 14px;
+  }
+  #lockScreen > form, .starterInvite {
+    max-width: none;
+    padding: 20px;
+  }
+}
+@media (max-width: 520px) {
+  .starterForm > div {
+    flex-direction: column;
+  }
+  .starterForm input {
+    flex: auto;
+    font-size: 16px;
+  }
 }
 #newDone {
   margin-top: 22px;

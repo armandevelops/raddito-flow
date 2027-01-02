@@ -69,7 +69,7 @@ function put16(v, o, x) {
 function put32(v, o, x) {
   v.setUint32(o, x, true)
 }
-async function makeZip(items) {
+async function makeZip(items, report = progress) {
   let offset = 0,
     centralSize = 0
   const localParts = [],
@@ -84,7 +84,7 @@ async function makeZip(items) {
       crc = crc32(data)
     if (name.length > 65535 || offset + data.length + 30 + name.length >= 0xffffffff)
       throw Error('ZIP output is too large.')
-    progress('Creating ZIP · ' + basename(item.outPath), (100 * i) / items.length)
+    if (report) report('Creating ZIP · ' + basename(item.outPath), (100 * i) / items.length)
     const h = new Uint8Array(30),
       v = new DataView(h.buffer)
     put32(v, 0, 0x04034b50)
@@ -113,7 +113,7 @@ async function makeZip(items) {
     centralParts.push(c, name)
     offset += h.length + name.length + data.length
     centralSize += c.length + name.length
-    await pause()
+    if (report || i % 40 === 0) await pause()
   }
   if (offset + centralSize + 22 >= 0xffffffff) throw Error('ZIP output exceeds 4 GB.')
   const end = new Uint8Array(22),

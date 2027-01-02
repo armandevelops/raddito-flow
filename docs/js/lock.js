@@ -97,8 +97,19 @@ if (flowLock && document.documentElement.dataset.lock !== 'off') {
       go.disabled = false
     }
     screen = make('div', { id: 'lockScreen', lang: 'bn' }, form)
+    if (typeof starterForm === 'function') {
+      const starter = make(
+        'section',
+        { className: 'panel starterInvite' },
+        make('h2', { textContent: 'Website Starter' }),
+        make('p', { textContent: 'Password ছাড়াই OpenCode বা Claude Code-এর জন্য project folder নিন।' }),
+        starterForm('visitorWebsite'),
+        make('a', { href: 'starter.html', textContent: 'ZIP নিয়ে কাজ শুরু করবেন যেভাবে →' }),
+      )
+      screen.append(starter)
+    }
     document.body.prepend(screen)
-    field.focus()
+    if (!screen.querySelector('.starterInvite')) field.focus()
   }
 
   // Dropped and pasted files must not reach the page behind the password screen.

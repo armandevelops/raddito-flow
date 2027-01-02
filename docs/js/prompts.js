@@ -344,17 +344,16 @@ function folderField(key, label, example, refresh) {
   return box
 }
 
-// This is a path preview. Only the local Windows launcher creates folders.
+// The ZIP works on any computer. The saved Windows paths are a separate preview.
 function projectFolders() {
   const box = node('div', 'projectFolders')
-  const name = node('input', '')
-  const label = node('label', '', 'Website folder name')
-  label.htmlFor = name.id = 'projectFolder'
-  Object.assign(name, { type: 'text', maxLength: 80, placeholder: 'My-Website', autocomplete: 'off', value: guide.project })
+  const form = starterForm('projectFolder')
+  const name = form.querySelector('input')
+  name.value = guide.project
   const hint = node('p', 'folderHint')
   hint.id = 'folderHint'
   hint.lang = 'bn'
-  name.setAttribute('aria-describedby', hint.id)
+  name.setAttribute('aria-describedby', 'projectFolder-status folderHint')
   const rows = node('div', 'pcPaths')
   function pathRow(title, parent = rows) {
     const row = node('div', 'pcPath')
@@ -402,8 +401,7 @@ function projectFolders() {
     const value = guide.project.trim()
     const folder = root && value ? root + '\\' + value : ''
     // Match Create-Website.py's Windows folder names and keep the master separate.
-    const valid = /^[\p{L}\p{N}_][\p{L}\p{N}_ .&()'-]{0,79}$/u.test(value) && !value.endsWith('.') &&
-      !/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/i.test(value) &&
+    const valid = validStarterName(value) &&
       folder.toLowerCase() !== guide.starter.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase()
     const example = !value && root ? root + '\\My-Website' : ''
     const target = valid ? folder : ''
@@ -412,11 +410,11 @@ function projectFolders() {
     project(target, example)
     design(target && target + '\\design', example && example + '\\design')
     for (const [file, update] of locations) update(target && target + '\\' + file, example && example + '\\' + file)
-    name.setAttribute('aria-invalid', Boolean(value && !valid))
+    name.setAttribute('aria-invalid', Boolean(value && !validStarterName(value)))
     hint.textContent = !root ? 'My folder paths-এ website রাখার মূল folder দিন।'
       : !value ? 'নিচে উদাহরণ দেখুন। নিজের website-এর নাম লিখলে তার path দেখা যাবে।'
-      : !valid ? 'শুধু নতুন folder-এর নাম দিন। পুরো path, Windows-এর সংরক্ষিত নাম বা master-এর নাম ব্যবহার করবেন না।'
-      : 'নামটি এই browser-এ থাকে। PC-তে folder বানাতে নিচের .cmd file চালান।'
+      : !valid ? 'PC-র জন্য নতুন folder-এর নাম দিন। পুরো path, Windows-এর সংরক্ষিত নাম বা master-এর নাম ব্যবহার করবেন না।'
+      : 'নিচের path এই PC-র উদাহরণ। অন্য জায়গায় ZIP extract করলে My folder paths-এ মূল folder বদলান।'
   }
   name.oninput = () => {
     guide.project = name.value
@@ -424,7 +422,9 @@ function projectFolders() {
     saveGuide()
   }
   box.append(
-    label, name, hint, rows,
+    form,
+    bangla('p', 'ZIP extract করে <b>START.md</b> আছে এমন folder খুলুন। <b>design/</b>-এ Figma বা screenshot দিন। শুধু niche থাকলে <b>notes/order.md</b>-তে লিখুন।'),
+    hint, rows,
     more(
       'My folder paths',
       bangla('p', 'PC-তে অন্য জায়গায় রাখলে এখানে path ঠিক করুন। এই browser-এ পরের project-এর জন্যও থাকবে।'),
@@ -462,7 +462,7 @@ function placeGuide() {
     node('h3', '', '1. Create the project folder'),
     folders,
     banglaList([
-      'File Explorer-এ <b>Create-Website.cmd</b> double-click করুন। <b>Website name</b> দেখালে উপরের নামটি লিখে Enter দিন।',
+      'ZIP নিলে সরাসরি ধাপ ২-এ যান। PC-তে master আগে থেকে থাকলে বিকল্প হিসেবে <b>Create-Website.cmd</b> double-click করে website-এর নাম দিন।',
       'নতুন <b>Project folder</b>-এ কাজ করুন। একই নামে folder থাকলে আগে দেখে নিন সেটি এই project-এর কি না। <b>Master starter</b> অক্ষত রাখুন।',
     ]),
     files,

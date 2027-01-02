@@ -46,6 +46,8 @@ There is no build step. The files are in `docs/`:
 | `js/app.js` | Settings, presets, the file list and saving |
 | `js/art.js` | The drawings on the Prompts screen |
 | `js/prompts.js` | The Prompts screen: all steps and prompt texts, and the menu |
+| `starter.html`, `js/starter.js` | Public starter download. The same form is on the sign-in screen and the first Prompts step. |
+| `js/starter-data.js` | Reviewed, portable snapshot of the starter files. Loaded on demand. |
 | `js/kit.js` | The Kit package screen: reads an Elementor export ZIP, writes its README and packs both |
 | `js/audit.js` | The Website audit screen: the bookmark, the texts of all checks, the report and the list for the eye |
 | `js/audit-run.js` | The checks themselves and the pictures of the places. The bookmark loads this file on the website that is checked |
@@ -57,7 +59,13 @@ There is no build step. The files are in `docs/`:
 
 A new check needs two entries: the test in `audit-run.js` (`ran.add` and `hit` with its name) and its texts in `auditChecks` in `audit.js`. The bookmark always loads the newest `audit-run.js` from the web page, so nobody has to make it again.
 
-After a change, raise the version in `index.html`, `sites.html` and `password.html` (the badge and every `?v=`), so browsers load the new files.
+After a change, raise the version in `index.html`, `sites.html`, `password.html`, `starter.html` and `js/starter.js` (the badge and every `?v=`), so browsers load the new files.
+
+### Public starter ZIP
+
+Share `starter.html` directly. Anyone can enter a website name, press Enter or click Download ZIP, extract the named folder and open `START.md`. The public form uses the name locally without storing it. The signed-in Prompts screen still remembers the project name on this device. Downloading never creates files on the maintainer's PC.
+
+The static snapshot works without access to the original computer. When the clean master changes, run `python build_starter.py "path/to/New-Website"` with Python 3.11+ and review the generated `docs/js/starter-data.js` before publishing. **Never run it on a working project.** Keep personal information, accounts, project records and private links out of public files. The builder creates blank notes, replaces machine-specific startup instructions and converts the layout examples to anonymous structure and spacing references with a matching index. These references are for AI-assisted planning, not direct Elementor imports. Normal page changes and plugin releases do not require rebuilding this file.
 
 **About the password:** it keeps visitors out of the screens. It does not hide the code of the page, because this repository is public, and it does not cover the plugin ZIP and `update.json`, which websites need for updates. Do not put anything secret in this repository.
 
