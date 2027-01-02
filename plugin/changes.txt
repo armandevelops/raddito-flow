@@ -1,3 +1,4 @@
+Flow verifies a backup before changing a page template or Hide Title. Undo and Redo restore Full Width, Canvas and Default layouts on pages as well as blog posts.
 Each site cleans up only its own revisions. Flow checks the saved backup before editing and keeps the latest Undo available during cleanup.
 Storage shows plugin, activity log and Elementor revision sizes. Preview a cleanup, choose a revision or log limit, or pause logging. AI design edits reuse matching versions and skip unchanged saves.
 An approved AI app can design blog posts made with Raddito Flow in Elementor, set Full Width and hide the theme title. Each post keeps its own address and featured image.
