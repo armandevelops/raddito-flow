@@ -468,7 +468,8 @@ final class Raddito_Flow_AI_Tools {
         return $last?wp_get_post_revision($last):null;
     }
     private static function matches($post,$revision) {
-        if(!$revision||wp_is_post_autosave($revision))return false;
+        if(!$post||!$revision||$revision->post_type!=='revision'||$revision->post_status!=='inherit'
+            ||(int)$revision->post_parent!==(int)$post->ID||wp_is_post_autosave($revision))return false;
         foreach(array('post_title','post_content','post_excerpt') as $field)if($post->$field!==$revision->$field)return false;
         foreach(array('_elementor_data','_elementor_page_settings') as $key){
             $current=get_post_meta($post->ID,$key,true);
@@ -477,17 +478,65 @@ final class Raddito_Flow_AI_Tools {
         }
         return true;
     }
-    private static function keep($id) {
+    private static function backup_state($post) {
+        $state=array($post->post_title,$post->post_content,$post->post_excerpt);
+        foreach(array('_elementor_data','_elementor_page_settings') as $key)$state[$key]=get_post_meta($post->ID,$key,true);
+        if($post->post_type==='post')$state['_rf_post_layout']=self::post_layout($post->ID);
+        return $state;
+    }
+    // Read through WordPress again, including the revision's own metadata (not its parent's).
+    private static function verified($id,$version,$expected) {
+        foreach(array($id,$version) as $item){
+            wp_cache_delete($item,'posts');
+            wp_cache_delete($item,'post_meta');
+        }
+        $current=get_post($id);
+        $saved=wp_get_post_revision($version);
+        if(!$current||self::backup_state($current)!==$expected||!self::matches($current,$saved))return false;
+        return !isset($expected['_rf_post_layout'])||get_metadata('post',$version,'_rf_post_layout',true)===$expected['_rf_post_layout'];
+    }
+    public static function keep($id,$creating=false) {
         $post=get_post($id);
-        if(!$post||!wp_revisions_enabled($post))return 0;
-        $latest=self::latest($id);
-        if(self::matches($post,$latest)&&($post->post_type!=='post'||get_metadata('post',$latest->ID,'_rf_post_layout',true)===self::post_layout($id)))return (int)$latest->ID;
-        $version=_wp_put_post_revision($post);
-        if(!$version||is_wp_error($version))self::stop('WordPress could not keep the current version. The edit was stopped.');
-        // Elementor copies its data to most versions, but not for the global styles.
-        self::copy_state($id,(int)$version);
-        if($post->post_type==='post')update_metadata('post',$version,'_rf_post_layout',wp_slash(self::post_layout($id)));
-        return (int)$version;
+        if(!$post)self::stop('The design no longer exists. The edit was stopped.');
+        if(!wp_revisions_enabled($post)){
+            if($creating)return 0;
+            self::stop('Revisions are disabled for this design. Flow cannot verify an Undo backup, so the edit was stopped.');
+        }
+        $blog=(int)get_current_blog_id();
+        $expected=self::backup_state($post);
+        $created=0;
+        $complete=false;
+        try{
+            $latest=self::latest($id);
+            if($latest&&self::verified($id,$latest->ID,$expected)){
+                $version=(int)$latest->ID;
+            }else{
+                $version=_wp_put_post_revision($post);
+                if(!$version||is_wp_error($version)||$blog!==(int)get_current_blog_id())self::stop('WordPress could not keep the current version. The edit was stopped.');
+                $created=(int)$version;
+                if((int)wp_is_post_revision($created)!==(int)$id||wp_is_post_autosave($created))self::stop('The backup does not belong to this design. The edit was stopped.');
+                self::copy_state($id,$created);
+                if(isset($expected['_rf_post_layout']))update_metadata('post',$created,'_rf_post_layout',wp_slash($expected['_rf_post_layout']));
+                if(!self::verified($id,$created,$expected))self::stop('The backup did not match the original design or article. The edit was stopped.');
+            }
+            if($blog!==(int)get_current_blog_id())self::stop('The site changed during backup. The edit was stopped.');
+            if(!$creating){
+                $key=Raddito_Flow_Storage::UNDO;
+                update_post_meta($id,$key,(int)$version);
+                wp_cache_delete($id,'post_meta');
+                if((int)get_post_meta($id,$key,true)!==(int)$version)self::stop('WordPress could not protect the Undo revision. The edit was stopped.');
+            }
+            $complete=true;
+            return (int)$version;
+        }finally{
+            if(!$complete){
+                Raddito_Flow_Storage::cancel($blog,$id);
+                // Discard only the incomplete revision from this attempt. Never discard a reused version.
+                if($created&&$blog===(int)get_current_blog_id()&&(int)wp_is_post_revision($created)===(int)$id
+                    &&!wp_is_post_autosave($created)&&(int)get_post_meta($id,Raddito_Flow_Storage::UNDO,true)!==$created)
+                    wp_delete_post_revision($created);
+            }
+        }
     }
     private static function undo($id,$version) {
         if(!$version)return 'Not available, because this site keeps no revisions.';
@@ -527,7 +576,7 @@ final class Raddito_Flow_AI_Tools {
         }
         return $out;
     }
-    private static function save($id,$elements) {
+    private static function save($id,$elements,$creating=false) {
         $missing=self::missing($elements);
         if($missing)self::stop('This design uses elements of a plugin that is not active ('.implode(', ',array_keys($missing)).'). Saving would delete them, so nothing was changed. Ask the user to activate that plugin.');
         $before=get_post_meta($id,'_elementor_data',true);
@@ -535,7 +584,7 @@ final class Raddito_Flow_AI_Tools {
         if($article)$layout=self::post_layout($id);
         $document=self::plugin()->documents->get($id,false);
         if(!$document||!$document->is_editable_by_current_user())self::stop('Elementor does not allow editing this design.');
-        $version=self::keep($id);
+        $version=self::keep($id,$creating);
         $good=false;
         try{
             if(!$document->is_built_with_elementor())$document->set_is_built_with_elementor(true);
@@ -907,7 +956,7 @@ final class Raddito_Flow_AI_Tools {
         if(!$id)self::stop('WordPress could not create it.');
         if($elements){
             // A design that could not be saved leaves no empty page or template behind.
-            try{self::save($id,$elements);}catch(Throwable $ex){wp_delete_post($id,true);throw $ex;}
+            try{self::save($id,$elements,true);}catch(Throwable $ex){wp_delete_post($id,true);throw $ex;}
         }
         if($kind==='page'&&self::flag($args,'hide_title'))self::hide_title($id,true);
         $answer=array('id'=>(int)$id,'status'=>get_post_status($id),'hash'=>self::hash(self::elements($id)),'edit_url'=>admin_url('post.php?post='.$id.'&action=elementor'));
@@ -932,6 +981,12 @@ final class Raddito_Flow_AI_Tools {
         $post=self::design($id);
         $what='Update details of "'.$post->post_title.'"';
         if($post->post_type==='post')return self::update_post_layout($id,$args);
+        return self::locked($id,static function() use($id,$args){
+            return self::page_details($id,$args);
+        });
+    }
+    private static function page_details($id,$args) {
+        $post=self::design($id);
         $part=Raddito_Flow_Setup::part($post);$shell=$part!=='';$own=$post->post_type===Raddito_Flow_Setup::EKIT;$old=array();
         if($shell)self::whole_site();
         elseif($post->post_type!=='page')self::stop('Only pages, blog post layouts, the header and the footer can be changed here.');
@@ -962,6 +1017,7 @@ final class Raddito_Flow_AI_Tools {
             if($template===((string)get_post_meta($id,'_wp_page_template',true)?:'default'))$template='';
             if($hide===self::title_hidden($id))$hide=null;
         }
+        if($hide!==null)self::keep($id);
         if($change){
             $done=wp_update_post(wp_slash(array('ID'=>$id)+$change),true);
             if(is_wp_error($done))self::stop($done->get_error_message());
@@ -972,7 +1028,7 @@ final class Raddito_Flow_AI_Tools {
         }
         foreach($old as $p)wp_update_post(array('ID'=>$p->ID,'post_status'=>'draft'));
         if($template!=='')update_post_meta($id,'_wp_page_template',$template);
-        if($hide!==null)self::hide_title($id,$hide);
+        if($hide!==null)self::write_title($id,$hide);
         $post=get_post($id);
         $answer=array('id'=>$id,'title'=>$post->post_title,'slug'=>$post->post_name,'status'=>$shell?Raddito_Flow_Setup::status($post):$post->post_status);
         if(!$shell&&!$change&&$template===''&&$hide===null)$answer['unchanged']=true;
@@ -1259,7 +1315,8 @@ final class Raddito_Flow_AI_Tools {
                 $old=get_post($id);$lock=self::open_editor($id);
                 if($plan['post']){
                     // Keeps what is there now, also when the user changed it by hand.
-                    wp_save_post_revision($id);
+                    // Plain articles without revisions use the existing text_before response.
+                    if(wp_revisions_enabled($old)||get_post_meta($id,'_elementor_edit_mode',true)==='builder')self::keep($id);
                     $saved=wp_update_post(wp_slash(array('ID'=>$id)+$plan['post']),true);
                     if(is_wp_error($saved))self::stop('Post '.$id.': '.$saved->get_error_message().' Changed before that: '.(implode(', ',array_column($done,'id'))?:'none').'.');
                 }
@@ -1330,7 +1387,8 @@ final class Raddito_Flow_AI_Tools {
     private static function hide_title($id,$hide) {
         self::locked($id,static function() use ($id,$hide){
             if(self::title_hidden($id)===$hide)return;
-            self::keep($id);
+            // Only used while creating a new page. Existing pages use page_details().
+            self::keep($id,true);
             self::write_title($id,$hide);
         });
     }

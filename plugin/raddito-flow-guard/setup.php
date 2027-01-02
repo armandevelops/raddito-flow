@@ -753,7 +753,7 @@ final class Raddito_Flow_Setup {
         }
         foreach(array('custom_colors','custom_typography','__globals__') as $key)if(!$s[$key]&&!isset($raw[$key]))unset($s[$key]);
         if($s===$raw)return;
-        if($raw&&wp_revisions_enabled(get_post($id)))_wp_put_post_revision($id);
+        if($raw)Raddito_Flow_AI_Tools::keep($id);
         if(!$kit->save(array('settings'=>$s)))self::stop('Elementor did not save the Global Kit.',503);
         if(get_post_meta($id,self::KIT,true)==$raw)self::stop('Elementor did not save the Global Kit.',503);
     }

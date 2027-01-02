@@ -7,6 +7,8 @@ final class Raddito_Flow_Storage {
     const KEEP=array(5,10,20);
     const LOG=array(0,10,20,60);
     const BATCH=50;
+    // One ID per design, never a second copy of its contents.
+    const UNDO='_rf_undo_revision';
     private static $pending=array();
 
     public static function log_limit() {
@@ -28,18 +30,38 @@ final class Raddito_Flow_Storage {
     // Wait until all restore hooks have copied the design. Keep core's own policy intact.
     public static function queue($revision) {
         if(!self::limit()||wp_is_post_autosave($revision))return;
-        $id=wp_is_post_revision($revision);
-        if($id)self::$pending[(int)$id]=(int)$revision;
+        $blog=(int)get_current_blog_id();
+        $id=(int)wp_is_post_revision($revision);
+        if($id)self::$pending[$blog.':'.$id]=array('blog'=>$blog,'post'=>$id,'revision'=>(int)$revision);
+    }
+    public static function cancel($blog,$id) {
+        unset(self::$pending[$blog.':'.$id]);
+    }
+    private static function context($blog) {
+        global $wpdb;
+        if((int)get_current_blog_id()!==$blog||$wpdb->prefix!==$wpdb->get_blog_prefix($blog))return false;
+        if(!is_multisite())return true;
+        $site=get_site($blog);
+        if(!$site||$site->deleted||$site->archived||$site->spam)return false;
+        $plugin=plugin_basename(__DIR__.'/raddito-flow-guard.php');
+        return in_array($plugin,(array)get_option('active_plugins',array()),true)
+            ||isset(get_network_option($site->network_id,'active_sitewide_plugins',array())[$plugin]);
     }
     public static function finish() {
         $pending=self::$pending;
         self::$pending=array();
-        if(!$pending||!self::limit())return;
+        if(!$pending)return;
         $error=error_get_last();
         if($error&&in_array($error['type'],array(E_ERROR,E_PARSE,E_CORE_ERROR,E_COMPILE_ERROR,E_USER_ERROR),true))return;
-        foreach($pending as $id=>$revision){
+        foreach($pending as $item){
+            $blog=$item['blog'];$id=$item['post'];$revision=$item['revision'];
+            $switch=$blog!==(int)get_current_blog_id();
+            if($switch&&(!is_multisite()||!get_site($blog)))continue;
             try{
-                Raddito_Flow_AI_Tools::locked($id,static function() use($id,$revision){
+                if($switch)switch_to_blog($blog);
+                if(!self::context($blog)||!self::limit())continue;
+                Raddito_Flow_AI_Tools::locked($id,static function() use($blog,$id,$revision){
+                    if(!self::context($blog)||(int)wp_is_post_revision($revision)!==$id||wp_is_post_autosave($revision))return;
                     $post=get_post($id);
                     if(!self::design($post)||!wp_revisions_enabled($post))return;
                     $plan=self::plan($id,self::limit());
@@ -49,8 +71,22 @@ final class Raddito_Flow_Storage {
             }catch(RuntimeException $e){
                 // A busy design or missing permissions can wait for the next save.
                 continue;
+            }finally{
+                if($switch)restore_current_blog();
             }
         }
+    }
+    // WordPress can also prune revisions during a save, before Flow runs its own cleanup.
+    public static function protect_undo($rows,$id) {
+        $undo=(int)get_post_meta($id,self::UNDO,true);
+        if(!$undo||!self::context((int)get_current_blog_id()))return $rows;
+        $keep=wp_revisions_to_keep(get_post($id));
+        if($keep<1||count($rows)<=$keep)return $rows;
+        // Excluding a revision already inside the retention window would inflate the limit.
+        foreach(array_slice($rows,0,count($rows)-$keep,true) as $key=>$row){
+            if((int)$row->ID===$undo)unset($rows[$key]);
+        }
+        return $rows;
     }
     // Count text and metadata once per revision. Never bring the design JSON into PHP.
     private static function bytes() {
@@ -90,11 +126,16 @@ final class Raddito_Flow_Storage {
         if($wpdb->last_error)throw new RuntimeException('Could not check the latest revisions. Try again later.');
         if(count($protected)<$keep)return array();
         $edge=(int)end($protected);
+        $undo=(int)get_post_meta($id,self::UNDO,true);
+        if($undo){
+            $where.=$wpdb->prepare(' AND r.ID<>%d',$undo);
+            $protected[]=$undo;
+        }
         $rows=$wpdb->get_results("SELECT r.ID,r.post_date,".self::bytes()." AS bytes FROM {$wpdb->posts} r
             WHERE $where AND r.ID<$edge ORDER BY r.ID ASC LIMIT ".self::BATCH,ARRAY_A);
         if($wpdb->last_error)throw new RuntimeException('Could not check older revisions. Try again later.');
         if(!$rows)return array();
-        return array('protected'=>$protected,'rows'=>$rows,'bytes'=>(int)array_sum(array_column($rows,'bytes')));
+        return array('blog'=>(int)get_current_blog_id(),'protected'=>$protected,'rows'=>$rows,'bytes'=>(int)array_sum(array_column($rows,'bytes')));
     }
     private static function confirmation($id,$keep,$plan) {
         return self::SLUG.':'.$id.':'.$keep.':'.hash('sha256',wp_json_encode($plan));
@@ -111,10 +152,13 @@ final class Raddito_Flow_Storage {
     }
     private static function remove($id,$plan) {
         $count=0;
+        $protected=array_map('intval',$plan['protected']);
         foreach($plan['rows'] as $row){
+            if(!self::context($plan['blog'])||in_array((int)$row['ID'],$protected,true))break;
             $r=wp_get_post_revision($row['ID']);
             // Permissions belong to the parent checked by plan(). Revisions are never standalone posts.
-            if(!$r||(int)$r->post_parent!==$id||wp_is_post_autosave($r)||!current_user_can('delete_post',$id))break;
+            if(!$r||(int)$r->post_parent!==$id||$r->post_status!=='inherit'||wp_is_post_autosave($r)||!current_user_can('delete_post',$id))break;
+            if((int)get_post_meta($id,self::UNDO,true)===(int)$r->ID||!self::context($plan['blog']))break;
             $result=wp_delete_post_revision($r->ID);
             if(!$result||is_wp_error($result)||get_post($r->ID))break;
             ++$count;
@@ -131,7 +175,7 @@ final class Raddito_Flow_Storage {
     }
     public static function save() {
         if(!Raddito_Flow_Media_Guard_15::allowed()||($_SERVER['REQUEST_METHOD']??'')!=='POST')wp_die('Administrator access required.','',array('response'=>403));
-        check_admin_referer(self::SLUG);
+        check_admin_referer(self::SLUG.':'.get_current_blog_id());
         $do=$_POST['do']??'';
         $count=0;
         try{
@@ -169,7 +213,7 @@ final class Raddito_Flow_Storage {
     }
     private static function form($do) {
         echo '<form method="post" action="'.esc_url(admin_url('admin-post.php')).'"><input type="hidden" name="action" value="'.self::SLUG.'"><input type="hidden" name="do" value="'.esc_attr($do).'">';
-        echo '<input type="hidden" name="_wpnonce" value="'.esc_attr(wp_create_nonce(self::SLUG)).'">';
+        echo '<input type="hidden" name="_wpnonce" value="'.esc_attr(wp_create_nonce(self::SLUG.':'.get_current_blog_id())).'">';
     }
     private static function select($name,$values,$current,$zero) {
         echo '<select name="'.esc_attr($name).'">';
@@ -184,7 +228,7 @@ final class Raddito_Flow_Storage {
         echo '<div class="rf-box"><h2>Cleanup preview · '.esc_html(get_the_title($id)).' (#'.$id.')</h2>';
         if(!$plan){echo '<p>No eligible revisions found. Nothing will be removed.</p></div>';return;}
         $n=count($plan['rows']);
-        echo '<p>Keep the latest <b>'.$keep.'</b> regular revisions and all autosaves. Permanently remove the oldest <b>'.$n.'</b> revisions (about <b>'.esc_html(self::size($plan['bytes'])).'</b> of data). This includes manual edits. Up to '.self::BATCH.' at a time.</p>';
+        echo '<p>Keep the latest <b>'.$keep.'</b> regular revisions, the latest Flow Undo and all autosaves. Permanently remove the oldest <b>'.$n.'</b> eligible revisions (about <b>'.esc_html(self::size($plan['bytes'])).'</b> of data). This includes manual edits. Up to '.self::BATCH.' at a time.</p>';
         echo '<details><summary>Review revision IDs and dates</summary><ul>';
         foreach($plan['rows'] as $row)echo '<li>#'.(int)$row['ID'].' · '.esc_html($row['post_date']).' · '.esc_html(self::size((int)$row['bytes'])).'</li>';
         echo '</ul></details>';
@@ -257,4 +301,5 @@ final class Raddito_Flow_Storage {
 add_action('admin_menu',array('Raddito_Flow_Storage','menu'));
 add_action('admin_post_'.Raddito_Flow_Storage::SLUG,array('Raddito_Flow_Storage','save'));
 add_action('_wp_put_post_revision',array('Raddito_Flow_Storage','queue'),100);
+add_filter('wp_save_post_revision_revisions_before_deletion',array('Raddito_Flow_Storage','protect_undo'),90,2);
 add_action('shutdown',array('Raddito_Flow_Storage','finish'),20);

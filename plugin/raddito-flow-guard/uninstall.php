@@ -12,8 +12,11 @@ $raddito_flow_clean=static function(){
 };
 if(is_multisite()){
     foreach(get_sites(array('fields'=>'ids','number'=>0)) as $raddito_flow_site){
-        switch_to_blog($raddito_flow_site);
-        $raddito_flow_clean();
-        restore_current_blog();
+        try{
+            switch_to_blog($raddito_flow_site);
+            $raddito_flow_clean();
+        }finally{
+            restore_current_blog();
+        }
     }
 }else $raddito_flow_clean();

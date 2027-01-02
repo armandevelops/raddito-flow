@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 1.0.3
+ * Version: 1.0.4
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/plugin/
@@ -1039,7 +1039,7 @@ final class Raddito_Flow_Kit_Prep {
             if(self::differs(self::ready(self::design($source)),self::design($copy))){
                 if(($body['replace']??false)===true){
                     // Elementor stores the old design in this revision, so it can be restored from its History panel.
-                    if(wp_revisions_enabled($old))_wp_put_post_revision($copy);
+                    Raddito_Flow_AI_Tools::keep($copy);
                     self::write($copy,$source);
                     $done='replaced';
                 }else $done='kept';
