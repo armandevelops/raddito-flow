@@ -4,7 +4,7 @@ function loadStarterFiles() {
   if (!starterLoading) {
     starterLoading = new Promise((resolve, reject) => {
       const script = document.createElement('script')
-      script.src = 'js/starter-data.js?v=2.14.1'
+      script.src = 'js/starter-data.js?v=2.14.2'
       script.onload = () => {
         const files = window.websiteStarterFiles
         if (!files?.['START.md'] || !files['AGENTS.md'] || !files['CLAUDE.md']) return reject(Error('Missing starter'))
@@ -72,7 +72,7 @@ function starterForm(id) {
       })
       const zip = await makeZip(items, null)
       download(zip, name + '.zip')
-      status.textContent = `পরের কাজ: ${name}.zip extract করে ভেতরের START.md খুলুন।`
+      status.textContent = `পরের কাজ: ${name}.zip-এ right-click করে Extract All… চাপুন। তারপর বের হওয়া folder খুলুন।`
     } catch {
       status.textContent = 'ZIP তৈরি করা যায়নি। সংযোগ দেখে আবার Download ZIP চাপুন।'
     } finally {
@@ -82,5 +82,29 @@ function starterForm(id) {
   return form
 }
 
+function starterPrompt() {
+  const box = document.createElement('div')
+  box.className = 'starterPrompt'
+  const text = document.createElement('p')
+  text.lang = 'en'
+  text.textContent = 'Read START.md, AGENTS.md and PROGRESS.md in this folder. Review design/ or notes/order.md and help me start my website.'
+  const copy = document.createElement('button')
+  copy.type = 'button'
+  copy.className = 'btn'
+  copy.textContent = 'Copy first prompt'
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(text.textContent)
+      copy.textContent = 'Copied'
+    } catch {
+      window.getSelection().selectAllChildren(text)
+      copy.textContent = 'Press Ctrl+C'
+    }
+  }
+  box.append(text, copy)
+  return box
+}
+
 const publicStarter = document.getElementById('publicStarter')
 if (publicStarter) publicStarter.append(starterForm('websiteName'))
+document.getElementById('publicStarterPrompt')?.append(starterPrompt())

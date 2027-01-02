@@ -3064,6 +3064,18 @@ a.icon {
   color: #4337bf;
   overflow-wrap: anywhere;
 }
+.starterPrompt {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #f9faff;
+}
+.starterPrompt p {
+  margin: 0 0 8px;
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
 .starterForm {
   margin-top: 20px;
 }

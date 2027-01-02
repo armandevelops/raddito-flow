@@ -150,7 +150,7 @@ const apps = {
     connectArt: 'powershell',
     steps: [
       'OpenCode-এ project folder খুলে <b>New session</b> নিন।',
-      '<b>START.md</b>-এর প্রথম prompt দিন। পরে একই folder-এ নতুন chat খুলে <b>PROGRESS.md</b> থেকে চালিয়ে যেতে বলুন।',
+      'উপরের <b>Copy first prompt</b> থেকে prompt নিয়ে নতুন chat-এ দিন। পরে একই folder-এ নতুন chat খুলে <b>PROGRESS.md</b> থেকে চালিয়ে যেতে বলুন।',
     ],
     more: [
       'Folder-এর নিয়ম OpenCode নিজে পড়ে নেবে।',
@@ -455,10 +455,11 @@ function placeGuide() {
   box.append(
     downloadCard,
     banglaList([
-      '<b>ZIP extract করুন।</b> ভেতরে <code>START.md</code> আছে যে folder-এ, সেটি খুলুন।',
+      '<b>ZIP থেকে folder বের করুন।</b> Windows-এ right-click → <b>Extract All… → Extract</b>। বের হওয়া যে folder-এ <code>START.md</code> আর <code>design/</code> আছে, সেটিই project folder।',
       design,
-      '<b>OpenCode বা Claude Code-এ</b> সেই folder খুলে নতুন chat নিন। <code>START.md</code>-এর প্রথম prompt দিন।',
+      '<b>OpenCode বা Claude Code-এ পুরো folder খুলুন।</b> নতুন chat-এ নিচের prompt paste করুন। AI নিজেই <code>START.md</code> পড়বে।',
     ]),
+    starterPrompt(),
     more(
       'আরও সাহায্য',
       more('AI app-এ folder খুলবেন যেভাবে', appTabs((app) => [

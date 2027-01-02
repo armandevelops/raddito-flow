@@ -6,7 +6,7 @@
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'" />
     <title>Website Starter — Raddito Flow</title>
     <link rel="icon" href="img/icon.webp" />
-    <link rel="stylesheet" href="css/style.css?v=2.14.1" />
+    <link rel="stylesheet" href="css/style.css?v=2.14.2" />
   </head>
   <body>
     <main class="starterPage">
@@ -17,18 +17,19 @@
         <noscript>ZIP তৈরি করতে JavaScript চালু করুন।</noscript>
       </section>
       <section class="starterSteps">
-        <h2>Download-এর পর কী করবেন?</h2>
+        <h2>ZIP download হয়েছে? এবার এই ৩টি কাজ করুন</h2>
         <ol>
-          <li><b>ZIP extract করুন।</b> ভেতরে website-এর নামে যে folder-এ <code>START.md</code> আছে, সেটি খুলুন।</li>
-          <li><b>Design বা niche দিন।</b> <code>design/</code>-এ Figma file, screenshot বা HTML রাখুন। Design না থাকলে <code>notes/order.md</code>-তে niche বা idea লিখুন। ছবি রাখুন <code>images/</code>-এ।</li>
-          <li><b>OpenCode বা Claude Code-এ</b> সেই project folder খুলে নতুন session নিন। <code>START.md</code>-এর প্রথম prompt দিন। পরে <code>PROGRESS.md</code> থেকে আবার শুরু করতে পারবেন।</li>
+          <li><b>ZIP থেকে folder বের করুন।</b> Windows-এ ZIP-এ right-click → <b>Extract All… → Extract</b>। বের হওয়া যে folder-এ <code>START.md</code> আর <code>design/</code> আছে, সেটিই project folder।</li>
+          <li><b>Design বা niche যোগ করুন।</b> Figma file, screenshot বা HTML রাখুন <code>design/</code>-এ। Design না থাকলে <code>notes/order.md</code>-তে website কী নিয়ে হবে, তা কয়েক লাইনে লিখুন।</li>
+          <li><b>নতুন chat শুরু করুন।</b> OpenCode বা Claude Code-এ <b>পুরো project folder</b> খুলুন। নিচের prompt copy করে chat-এ paste করুন।</li>
         </ol>
-        <p>আপনার নাম ও file এই browser-এই থাকে। এই ZIP সরাসরি WordPress-এ import করার জন্য নয়।</p>
+        <div id="publicStarterPrompt"></div>
+        <p>AI নিজেই <code>START.md</code> পড়বে। WordPress connection পরে করবেন।</p>
       </section>
     </main>
-    <script src="js/encoder.js?v=2.14.1"></script>
-    <script src="js/zip.js?v=2.14.1"></script>
-    <script src="js/files.js?v=2.14.1"></script>
-    <script src="js/starter.js?v=2.14.1"></script>
+    <script src="js/encoder.js?v=2.14.2"></script>
+    <script src="js/zip.js?v=2.14.2"></script>
+    <script src="js/files.js?v=2.14.2"></script>
+    <script src="js/starter.js?v=2.14.2"></script>
   </body>
 </html>
