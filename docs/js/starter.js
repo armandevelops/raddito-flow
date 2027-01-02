@@ -4,7 +4,7 @@ function loadStarterFiles() {
   if (!starterLoading) {
     starterLoading = new Promise((resolve, reject) => {
       const script = document.createElement('script')
-      script.src = 'js/starter-data.js?v=2.14.0'
+      script.src = 'js/starter-data.js?v=2.14.1'
       script.onload = () => {
         const files = window.websiteStarterFiles
         if (!files?.['START.md'] || !files['AGENTS.md'] || !files['CLAUDE.md']) return reject(Error('Missing starter'))
@@ -46,7 +46,7 @@ function starterForm(id) {
   input.setAttribute('aria-describedby', status.id)
   function reset() {
     input.removeAttribute('aria-invalid')
-    status.textContent = 'নাম লিখে Enter চাপুন। ZIP তৈরি হবে আপনার browser-এ।'
+    status.textContent = 'Website-এর নাম লিখে Enter চাপুন।'
   }
   reset()
   input.addEventListener('input', reset)
@@ -72,7 +72,7 @@ function starterForm(id) {
       })
       const zip = await makeZip(items, null)
       download(zip, name + '.zip')
-      status.textContent = `${name}.zip extract করুন। ${name} folder-এ START.md খুলুন। design/ এ Figma বা screenshot দিন, অথবা notes/order.md-তে niche লিখুন।`
+      status.textContent = `পরের কাজ: ${name}.zip extract করে ভেতরের START.md খুলুন।`
     } catch {
       status.textContent = 'ZIP তৈরি করা যায়নি। সংযোগ দেখে আবার Download ZIP চাপুন।'
     } finally {

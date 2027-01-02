@@ -149,9 +149,8 @@ const apps = {
     name: 'OpenCode',
     connectArt: 'powershell',
     steps: [
-      'OpenCode-এ উপরের <b>Project folder</b> খুলুন। নতুন project হলে <b>New session</b> নিন।',
-      'ধাপ ৩ শেষ করে <b>Done, next step</b> চাপুন। পরের ধাপের prompt দিন। বিকল্প হিসেবে <b>START.md</b>-এর প্রথম prompt ব্যবহার করতে পারেন।',
-      'পরে একই folder-এ নতুন chat খুলে লিখুন: <b>Read PROGRESS.md and go on with the next step.</b>',
+      'OpenCode-এ project folder খুলে <b>New session</b> নিন।',
+      '<b>START.md</b>-এর প্রথম prompt দিন। পরে একই folder-এ নতুন chat খুলে <b>PROGRESS.md</b> থেকে চালিয়ে যেতে বলুন।',
     ],
     more: [
       'Folder-এর নিয়ম OpenCode নিজে পড়ে নেবে।',
@@ -291,17 +290,6 @@ function banglaList(lines) {
   list.append(...lines.map((html) => bangla('li', html)))
   return list
 }
-// A list whose items each have a drawing: [name of the drawing, text].
-function pictureList(items) {
-  const list = node('ol', 'pictures')
-  list.lang = 'bn'
-  for (const [name, html] of items) {
-    const item = node('li', '')
-    item.append(drawing(name), bangla('p', html))
-    list.append(item)
-  }
-  return list
-}
 // Text with its drawing beside it, or above it on a phone.
 function withArt(content, name) {
   const box = node('div', 'withArt')
@@ -346,14 +334,12 @@ function folderField(key, label, example, refresh) {
 
 // The ZIP works on any computer. The saved Windows paths are a separate preview.
 function projectFolders() {
-  const box = node('div', 'projectFolders')
   const form = starterForm('projectFolder')
   const name = form.querySelector('input')
   name.value = guide.project
   const hint = node('p', 'folderHint')
   hint.id = 'folderHint'
   hint.lang = 'bn'
-  name.setAttribute('aria-describedby', 'projectFolder-status folderHint')
   const rows = node('div', 'pcPaths')
   function pathRow(title, parent = rows) {
     const row = node('div', 'pcPath')
@@ -382,7 +368,7 @@ function projectFolders() {
   const starter = pathRow('Master starter')
   const project = pathRow('Project folder')
   const design = pathRow('Design folder')
-  const files = more('কোন file কোথায় রাখবেন')
+  const files = more('সব file-এর path')
   const locations = [
     ['images', 'Original photos'],
     ['notes\\order.md', 'Project brief'],
@@ -421,9 +407,8 @@ function projectFolders() {
     refresh()
     saveGuide()
   }
-  box.append(
-    form,
-    bangla('p', 'ZIP extract করে <b>START.md</b> আছে এমন folder খুলুন। <b>design/</b>-এ Figma বা screenshot দিন। শুধু niche থাকলে <b>notes/order.md</b>-তে লিখুন।'),
+  const paths = more(
+    'PC-র folder ও path',
     hint, rows,
     more(
       'My folder paths',
@@ -432,65 +417,59 @@ function projectFolders() {
       folderField('starter', 'My starter folder', defaultStarter, refresh),
       bangla('p', 'Folder খুলতে path copy করে File Explorer-এর address bar-এ paste করে Enter দিন।'),
     ),
-  )
-  refresh()
-  return [box, files]
-}
-
-function designGuide() {
-  if (guide.start === 'html') return bangla('p', 'অনুমোদিত HTML, CSS, ছবি ও অন্যান্য asset একই structure-এ <b>design</b> folder-এ রাখুন।')
-  if (!isDesigned()) return bangla('p', 'Niche বা idea <b>notes\\order.md</b> বা <b>Your project</b>-এ লিখুন। Plan অনুমোদনের পর final HTML রাখুন <b>design</b> folder-এ।')
-  const box = node('div', '')
-  box.append(
-    bangla('p', 'Figma-তে পরিবর্তন থাকলে আগে শেষ করুন। তারপর <b>File → Save local copy</b> দিয়ে final <b>.fig</b> উপরের <b>Design folder</b>-এ রাখুন। Desktop ও phone screenshot থাকলে সেগুলোও একই folder-এ রাখুন।'),
+    files,
+    bangla('p', 'Master আগে থেকেই থাকলে <b>Create-Website.cmd</b> চালিয়ে নতুন নাম দিন। এটি না চললে <b>Master starter</b> copy করে শুধু copy-টির নাম বদলান।'),
     more(
-      'OpenCode দিয়ে আগে Figma edit করতে চাইলে',
-      banglaList([
-        'Project folder থেকে PowerShell খুলে <b>opencode mcp list</b> চালান। <b>figma</b> না থাকলে একবার চালান: <code>opencode mcp add figma --url https://mcp.figma.com/mcp</code>',
-        'OpenCode-এ ওই folder-এ নতুন session নিন। <b>/mcps → figma</b> থেকে sign in করে অনুমতি দিন। File-এ edit access আর উপযুক্ত Figma plan লাগবে।',
-        'Original-এর একটি copy রাখুন। AI-কে যে file-এ কাজ করবেন তার link, frame আর কী বদলাতে হবে বলুন। ফল দেখে তারপর local copy save করুন।',
-      ]),
+      'নিজে starter বানাতে চাইলে',
+      treeView(),
+      bangla('p', 'এই instructions <b>AGENTS.md</b>-তে বসান। <b>CLAUDE.md</b>-তে শুধু <b>@AGENTS.md</b> লিখুন।'),
+      promptBox(projectInstructions, 'Copy instructions'),
     ),
   )
-  return box
+  refresh()
+  return [form, paths]
+}
+
+function figmaHelp() {
+  return more(
+    'Figma save ও edit করার নিয়ম',
+    banglaList([
+      'Figma-তে <b>File → Save local copy</b> থেকে <b>.fig</b> file <b>design/</b>-এ রাখুন।',
+      'OpenCode দিয়ে আগে edit করতে চাইলে project terminal-এ <b>opencode mcp list</b> চালান। <b>figma</b> না থাকলে চালান: <code>opencode mcp add figma --url https://mcp.figma.com/mcp</code>',
+      'নতুন session-এ <b>/mcps → figma</b> থেকে sign in করুন। File edit access ও উপযুক্ত plan লাগবে।',
+      'Original-এর একটি copy রাখুন। AI-কে link, frame আর পরিবর্তনগুলো বলুন। ফল দেখে তারপর local copy save করুন।',
+    ]),
+  )
 }
 
 function placeGuide() {
   const box = node('div', 'place')
-  const [folders, files] = projectFolders()
+  const [form, paths] = projectFolders()
+  const downloadCard = node('div', 'projectFolders')
+  downloadCard.append(form)
+  const design = guide.start === 'html'
+    ? '<b>Design দিন।</b> HTML, CSS ও assets একই structure-এ <code>design/</code>-এ রাখুন।'
+    : !isDesigned()
+      ? '<b>Niche বা idea দিন।</b> <code>notes/order.md</code>-তে কয়েক লাইন লিখুন। Design file লাগবে না।'
+      : '<b>যা আছে, যোগ করুন।</b> Figma বা screenshot রাখুন <code>design/</code>-এ। শুধু niche বা idea থাকলে <code>notes/order.md</code>-তে লিখুন।'
   box.append(
-    node('h3', '', '1. Create the project folder'),
-    folders,
+    downloadCard,
     banglaList([
-      'ZIP নিলে সরাসরি ধাপ ২-এ যান। PC-তে master আগে থেকে থাকলে বিকল্প হিসেবে <b>Create-Website.cmd</b> double-click করে website-এর নাম দিন।',
-      'নতুন <b>Project folder</b>-এ কাজ করুন। একই নামে folder থাকলে আগে দেখে নিন সেটি এই project-এর কি না। <b>Master starter</b> অক্ষত রাখুন।',
+      '<b>ZIP extract করুন।</b> ভেতরে <code>START.md</code> আছে যে folder-এ, সেটি খুলুন।',
+      design,
+      '<b>OpenCode বা Claude Code-এ</b> সেই folder খুলে নতুন chat নিন। <code>START.md</code>-এর প্রথম prompt দিন।',
     ]),
-    files,
     more(
-      'Create-Website.cmd না চললে',
-      bangla('p', 'এই PC-তে <b>Create-Website.cmd</b>, <b>Create-Website.py</b> ও <b>New-Website</b> একই folder-এ থাকে। Python বা এই file দুটো না থাকলে, অথবা master অন্য জায়গায় থাকলে নিজে copy করুন।'),
-      pictureList([
-        ['copyFolder', '<b>Master starter</b> copy করে <b>My websites are in</b> folder-এ paste করুন।'],
-        ['rename', 'শুধু কপির নাম বদলে নতুন website-এর নাম দিন।'],
-        ['openFolder', 'নতুন folder খুলে <b>START.md</b> ও <b>PROGRESS.md</b> দেখে নিন।'],
-      ]),
-      bangla('p', 'পুরোনো project-এর progress, ছবি বা connection copy করবেন না।'),
+      'আরও সাহায্য',
+      more('AI app-এ folder খুলবেন যেভাবে', appTabs((app) => [
+        banglaList(app.steps),
+        ...(app.instructions ? [promptBox(projectInstructions, 'Copy instructions')] : []),
+        more('More help', banglaList(app.more)),
+      ])),
+      ...(guide.start === 'figma' ? [figmaHelp()] : []),
+      paths,
+      bangla('p', 'কাউকে পাঠাতে চাইলে <a href="starter.html">Public Starter link</a> দিন। Password লাগবে না।'),
     ),
-    more(
-      'No starter folder?',
-      bangla('p', 'Website-এর নামে একটা folder বানান। ভেতরে এগুলো রাখুন:'),
-      treeView(),
-      bangla('p', 'এই লেখাটা <b>AGENTS.md</b> file-এ বসান। <b>CLAUDE.md</b>-এ শুধু <b>@AGENTS.md</b> লিখুন।'),
-      promptBox(projectInstructions, 'Copy instructions'),
-    ),
-    node('h3', '', '2. Open it in your AI app'),
-    appTabs((app) => [
-      withArt(banglaList(app.steps), 'openFolder'),
-      ...(app.instructions ? [promptBox(projectInstructions, 'Copy instructions')] : []),
-      more('More help', banglaList(app.more)),
-    ]),
-    node('h3', '', '3. ' + (isDesigned() ? 'Save the design' : 'Add the brief')),
-    designGuide(),
   )
   return box
 }
@@ -542,7 +521,7 @@ function handoverGuide() {
 const guideSteps = [
   {
     id: 'place',
-    title: () => 'Start a new website: folders and files',
+    title: () => 'Project folder তৈরি করুন',
     guide: placeGuide,
   },
   {
@@ -921,8 +900,9 @@ function stepCard(step, index, current) {
   const row = node('div', 'stepActions')
   if (step.go === 'audit') row.append(button('btn', 'eye', 'Open Audit', () => showPage('audit')))
   else if (step.go) row.append(button('btn', 'image', 'Open Compressor', () => showPage('compressor')))
+  const nextLabel = step.id === 'place' ? 'Folder প্রস্তুত, পরের ধাপ' : 'Done, next step'
   row.append(
-    button('btn', done ? '' : 'check', done ? 'Not done yet' : 'Done, next step', () => {
+    button('btn', done ? '' : 'check', done ? 'Not done yet' : nextLabel, () => {
       guide.done = done ? guide.done.filter((x) => x !== step.id) : [...guide.done, step.id]
       saveGuide()
       const next = renderGuide()
@@ -990,6 +970,7 @@ function renderGuide() {
   const current = steps.find((s) => !guide.done.includes(s.id))?.id || ''
   const finished = steps.filter((s) => guide.done.includes(s.id)).length
   $('guideCount').textContent = current ? finished + ' of ' + steps.length + ' steps done' : 'All steps done'
+  $('goOn').textContent = current === 'place' ? 'Project শুরু করুন' : 'কাজ চালিয়ে যান'
   renderRoad(current)
   $('guideSteps').replaceChildren(...steps.map((s, i) => stepCard(s, i, current)))
   showPart(current ? partOf(current) : road.length - 1)
@@ -1028,8 +1009,8 @@ for (const key of ['brief', 'site']) {
 }
 $('newProject').onclick = async () => {
   const text =
-    'This clears the project name, ticks, brief and site address on this page. Your saved base paths, folders, websites and chats stay as they are.'
-  if (!(await ask('Start a new project?', text, 'Start new'))) return
+    'এতে এই guide-এর project name, brief, site address ও টিক মুছবে। PC-র folder এবং save করা মূল path থাকবে।'
+  if (!(await ask('Guide reset করবেন?', text, 'Reset guide'))) return
   Object.assign(guide, { project: '', brief: '', site: '', done: [] })
   $('brief').value = $('site').value = ''
   saveGuide()
@@ -1085,9 +1066,11 @@ $('anytime').append(
   }),
 )
 renderGuide()
-$('handover').onclick = () => openStep('handover')
-$('showFolders').onclick = () => openStep('place')
-$('goOn').onclick = () => openStep(guideList().find((s) => !guide.done.includes(s.id))?.id || 'deliver')
+$('goOn').onclick = () => {
+  const current = guideList().find((s) => !guide.done.includes(s.id))?.id || 'deliver'
+  openStep(current)
+  if (current === 'place') $('projectFolder').focus()
+}
 // Without an address the picture only says that the video is coming.
 if (videoId) $('guideVideo').href = 'https://youtu.be/' + videoId
 $('guideVideo').onclick = (e) => {

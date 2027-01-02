@@ -1772,10 +1772,24 @@ textarea + label {
   gap: 10px;
   margin-top: 14px;
 }
-@media (max-width: 800px) {
-  .guideGrid .right {
-    order: -1;
-  }
+.projectDetails {
+  margin: 16px 0;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.projectDetails > summary {
+  cursor: pointer;
+  color: var(--accent);
+  font-weight: 600;
+}
+.projectDetails[open] > summary {
+  margin-bottom: 12px;
+}
+#newProject {
+  min-height: 36px;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 @media (max-width: 940px) {
   nav button,
@@ -1832,7 +1846,7 @@ textarea + label {
 }
 .projectFolders {
   padding: 14px 16px;
-  margin: 12px 0 16px;
+  margin: 0 0 16px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: #f9faff;
@@ -1844,9 +1858,6 @@ textarea + label {
 }
 .starterForm:has([aria-invalid="true"]) [role="status"] {
   color: #a32330;
-}
-.projectFolders .byHand:last-child {
-  margin-bottom: 0;
 }
 .pcPath {
   display: flex;
@@ -2049,41 +2060,6 @@ textarea + label {
   width: 100%;
   height: auto;
 }
-.stepBody .pictures {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 18px 16px;
-  margin-top: 14px;
-  padding: 0;
-  list-style: none;
-  counter-reset: picture;
-}
-.pictures li {
-  position: relative;
-  counter-increment: picture;
-}
-.stepBody .pictures li + li {
-  margin-top: 0;
-}
-.pictures li::before {
-  content: counter(picture);
-  position: absolute;
-  top: -8px;
-  left: -8px;
-  display: grid;
-  place-items: center;
-  width: 26px;
-  height: 26px;
-  border: 2px solid white;
-  border-radius: 50%;
-  background: var(--accent);
-  color: white;
-  font-size: 12.5px;
-  font-weight: 700;
-}
-.pictures p {
-  margin: 8px 0 0;
-}
 .withArt {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 250px);
@@ -2145,8 +2121,7 @@ textarea + label {
   #road li + li::before {
     display: none;
   }
-  .withArt,
-  .stepBody .pictures {
+  .withArt {
     grid-template-columns: minmax(0, 1fr);
   }
   .withArt .drawing {
@@ -2163,11 +2138,6 @@ textarea + label {
 .place + .promptBox {
   margin-top: 16px;
 }
-@media (max-width: 760px) {
-  .guideGrid .left {
-    order: -1;
-  }
-}
 /* A bookmark to #prompts opens at the top of the page, with the menu in view. */
 #prompts {
   scroll-margin-top: 240px;
@@ -2175,7 +2145,7 @@ textarea + label {
 /* The top of the Prompts screen */
 .guideHero {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 380px);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 310px);
   align-items: center;
   gap: 32px;
   margin-bottom: 22px;
@@ -2204,21 +2174,6 @@ textarea + label {
 .heroActions .btn {
   border-color: white;
   color: #2f27b4;
-}
-.heroActions a.btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  text-decoration: none;
-}
-.heroActions .ghost,
-.heroActions .ghost:not(:disabled):hover {
-  border-color: #5e5ab0;
-  background: none;
-  color: white;
-}
-.heroActions .ghost:not(:disabled):hover {
-  border-color: white;
 }
 .guideHero :focus-visible {
   outline: 3px solid #a9a4ff;
@@ -2292,6 +2247,11 @@ textarea + label {
 #anytime {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
+@media (min-width: 801px) {
+  #anytime {
+    margin-right: calc(clamp(316px, 32%, 365px) + 22px);
+  }
+}
 #anytime h2,
 #anytime .step[open],
 #anytime .step:last-child:nth-child(even) {
@@ -2305,6 +2265,20 @@ textarea + label {
   }
   .guideHero h1 {
     font-size: 26px;
+  }
+  .guideVideo {
+    display: flex;
+    align-items: center;
+  }
+  .guideVideo img {
+    width: 78px;
+    align-self: stretch;
+    flex: none;
+    object-fit: cover;
+  }
+  .guideVideo span {
+    padding: 8px 10px;
+    font-size: 13px;
   }
   #anytime {
     grid-template-columns: minmax(0, 1fr);
@@ -3094,7 +3068,7 @@ a.icon {
   margin-top: 20px;
 }
 .projectFolders .starterForm {
-  margin: 0 0 14px;
+  margin: 0;
 }
 .starterForm > div {
   display: flex;
