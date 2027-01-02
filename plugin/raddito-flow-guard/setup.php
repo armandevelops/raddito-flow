@@ -752,7 +752,8 @@ final class Raddito_Flow_Setup {
             if(!self::row($s,$lists,$m[2])&&($raw['__globals__'][$key]??'')!==$ref)self::stop('A style needs a Global '.($m[1]==='colors'?'Color':'Font').' that is not ticked. Tick the new colors and fonts too.',400);
         }
         foreach(array('custom_colors','custom_typography','__globals__') as $key)if(!$s[$key]&&!isset($raw[$key]))unset($s[$key]);
-        if($raw)_wp_put_post_revision($id);
+        if($s===$raw)return;
+        if($raw&&wp_revisions_enabled(get_post($id)))_wp_put_post_revision($id);
         if(!$kit->save(array('settings'=>$s)))self::stop('Elementor did not save the Global Kit.',503);
         if(get_post_meta($id,self::KIT,true)==$raw)self::stop('Elementor did not save the Global Kit.',503);
     }

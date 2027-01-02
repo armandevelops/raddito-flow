@@ -1,3 +1,4 @@
+Storage shows plugin, activity log and Elementor revision sizes. Preview a cleanup, choose a revision or log limit, or pause logging. AI design edits reuse matching versions and skip unchanged saves.
 An approved AI app can design blog posts made with Raddito Flow in Elementor, set Full Width and hide the theme title. Each post keeps its own address and featured image.
 In Template export, click a screenshot or cover to see it larger, zoom in and scroll through the whole page.
 The version numbers start again at 1.0.0. Everything works as in 2.10.3. A site that still has 2.x does not get this version by itself: upload the ZIP once and choose "Replace current with uploaded".

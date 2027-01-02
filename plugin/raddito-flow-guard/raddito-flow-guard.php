@@ -3,7 +3,7 @@
  * Plugin Name: Raddito Flow
  * Plugin URI: https://github.com/armandevelops/raddito-flow
  * Description: Set up a new site, compress and upload images, clean up unused media, and prepare Elementor designs for Envato Template Kit export. AI apps can connect if you allow it. Open it from Raddito Flow in the admin menu. For administrators only. Updates come from the armandevelops/raddito-flow repository on GitHub.
- * Version: 1.0.2
+ * Version: 1.0.3
  * Author: Arman Ahmed
  * Author URI: https://github.com/armandevelops
  * Update URI: https://armandevelops.github.io/raddito-flow/plugin/
@@ -1274,3 +1274,4 @@ require_once __DIR__.'/project-screen.php';
 // The AI connection. It stays off until an administrator turns it on.
 foreach(array('connect','tools','screen') as $part)require_once __DIR__.'/ai-'.$part.'.php';
 unset($part);
+require_once __DIR__.'/storage.php';

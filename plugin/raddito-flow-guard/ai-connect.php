@@ -8,7 +8,7 @@ final class Raddito_Flow_AI {
     // Set by an administrator: apps with View and edit also get what later versions add.
     const ALWAYS = 'raddito_flow_ai_always';
     // What came after the first version. A new entry here also needs its line in lacks().
-    const POWERS = array('site'=>1,'setup'=>1,'themes'=>1,'pages'=>1,'images'=>1,'basics'=>1,'posts'=>1,'importer'=>1,'post_design'=>1);
+    const POWERS = array('site'=>1,'setup'=>1,'themes'=>1,'pages'=>1,'images'=>1,'basics'=>1,'posts'=>1,'importer'=>1,'post_design'=>1,'storage'=>1);
     const CONNECTION = 'rf_ai_conn_';
     const CODE = 'rf_ai_code_';
     const UPLOAD = 'rf_ai_up_';
@@ -182,6 +182,7 @@ final class Raddito_Flow_AI {
     public static function lacks($record) {
         if(($record['level']??'')!=='edit'||self::always())return array();
         return array_merge(empty($record['site'])?array('change menus, the header and footer, and the site title, tagline, homepage and icon'):array(),
+            empty($record['storage'])?array('read storage totals for plugin files, activity log and Elementor revisions'):array(),
             empty($record['setup'])?array('install and activate Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the starter content of WordPress to Trash, and set permalinks, timezone, search engine visibility and the basic Elementor settings'):array(),
             empty($record['themes'])?array('delete unused themes, so that the active theme and one backup are left'):array(),
             empty($record['pages'])?array('move pages to Trash after you say yes, and restore them'):array(),
@@ -212,10 +213,12 @@ final class Raddito_Flow_AI {
         if($now&&$old&&$now->user_pass!==$old->user_pass)self::disconnect_user($user);
     }
     public static function log($connection,$what,$status) {
+        $limit=Raddito_Flow_Storage::log_limit();
+        if(!$limit)return;
         $list=json_decode((string)get_option(self::LOG,''),true);
         $list=is_array($list)?$list:array();
         array_unshift($list,array('at'=>time(),'app'=>$connection['app'],'what'=>$what,'ok'=>$status));
-        update_option(self::LOG,self::encode(array_slice($list,0,60)),false);
+        update_option(self::LOG,self::encode(array_slice($list,0,$limit)),false);
     }
     public static function history() {
         $list=json_decode((string)get_option(self::LOG,''),true);
@@ -399,7 +402,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         if($edit)echo '<label><input type="radio" name="level" value="edit" aria-describedby="can-edit" checked><span><b>View and edit</b>Changes to anything published go live at once.'.(self::always()?' This site also allows what later versions of Raddito Flow add.':'').'</span></label>';
         echo '<label><input type="radio" name="level" value="read" aria-describedby="can-read"'.($edit?'':' checked').'><span><b>View only</b>Cannot change anything.</span></label></fieldset><div class="lists"><div>';
         if($edit)$list('can-edit','can','With View and edit, it can',array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Write and publish blog posts, and change the ones it wrote','Design posts made with Raddito Flow in Elementor and change their layout and title visibility','Change the header, footer and global styles','Add images, change their title and alt text, and move unused images to Trash','Change the site title, tagline, homepage, logo and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, delete Akismet and Hello Dolly when they are not active, delete WordPress Importer after you say yes, and set the WordPress basics'));
-        $list('can-read','can','With View only, it can',array('Read designs, blog posts, menus, styles and the image list, drafts included'));
+        $list('can-read','can','With View only, it can',array('Read designs, blog posts, menus, styles and the image list, drafts included','Read storage totals for plugin files, activity log and Elementor revisions'));
         echo '</div>';
         $list('never','never','It can never',array('Delete pages or images for good','Install any other plugin','Edit files or run code','See passwords'));
         echo '</div><div class="end"><p>'.($local?'<b>Continue only if you just started this from an app on this computer.</b> The sign-in returns to that app.':'After you allow it, the sign-in returns to <b>'.esc_html($host).'</b>.').' You can disconnect it at any time in Raddito Flow → AI connection.</p>';

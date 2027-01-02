@@ -186,6 +186,7 @@ if(navigator.clipboard)navigator.clipboard.writeText(b.dataset.copy).then(functi
             echo '</div>';
             if($list)echo '<div class="rf-box rf-row"><div><h2>Project steps</h2><p>Let the AI app check the site and take you through the project: setup, header, footer, home page, inner pages, final check and export.</p></div><a class="rf-btn main" href="'.esc_url(admin_url('admin.php?page='.Raddito_Flow_Project_Screen::SLUG)).'">Open project steps</a></div>';
         }
+        echo '<p class="rf-hint"><a href="'.esc_url(admin_url('admin.php?page='.Raddito_Flow_Storage::SLUG)).'">Storage and activity log settings</a> · '.(Raddito_Flow_Storage::log_limit()?'Showing up to 20 recent entries.':'Logging is paused.').'</p>';
         $log=Raddito_Flow_AI::history();
         if($log){
             echo '<div class="rf-box"><h2>Recent changes by AI</h2><table><tbody>';
