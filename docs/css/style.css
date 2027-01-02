@@ -1830,6 +1830,62 @@ textarea + label {
   margin: 0 0 12px;
   max-width: 420px;
 }
+.projectFolders {
+  padding: 14px 16px;
+  margin: 12px 0 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #f9faff;
+}
+.place .folderHint {
+  font-size: 13px;
+  color: var(--sub);
+  margin: 6px 0 12px;
+}
+#projectFolder[aria-invalid="true"] + .folderHint {
+  color: #a32330;
+}
+.projectFolders .byHand:last-child {
+  margin-bottom: 0;
+}
+.pcPath {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  gap: 10px;
+  border-top: 1px solid var(--line);
+}
+.pcPath b {
+  display: block;
+  margin-bottom: 3px;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 550;
+}
+.place code {
+  font: 13px/1.55 Consolas, Menlo, monospace;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.pcPath .btn {
+  flex: none;
+  padding: 0 10px;
+  height: 34px;
+  font-size: 12px;
+}
+.pcPath .btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+@media (max-width: 480px) {
+  .projectFolders {
+    padding: 12px;
+  }
+  .pcPath .btn i {
+    display: none;
+  }
+}
 .folderField {
   margin: 0 0 12px;
 }

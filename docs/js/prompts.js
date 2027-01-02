@@ -2,7 +2,9 @@
 // The texts are plain templates. Nothing here is sent anywhere; the choices are kept in this browser only.
 const videoId = 'Jx0ehqt8nLs' // the explainer on YouTube
 const guideKey = 'raddito.prompts.v1'
-const guide = { start: 'figma', kind: 'kit', app: 'code', brief: '', site: '', starter: '', sites: '', done: [] }
+const defaultSites = 'D:\\Raddito'
+const defaultStarter = defaultSites + '\\New-Website'
+const guide = { start: 'figma', kind: 'kit', app: 'opencode', brief: '', site: '', project: '', starter: defaultStarter, sites: defaultSites, done: [] }
 
 const talk = `If you can work in my project folder, read PROGRESS.md there first. After each finished part, update it: done, next, decisions, site address, open problems. Never write a password in it.
 Talk to me in simple Bangla and keep technical words in English.`
@@ -146,7 +148,11 @@ const apps = {
   opencode: {
     name: 'OpenCode',
     connectArt: 'powershell',
-    steps: ['OpenCode-এ website-এর folder খুলুন।', '<b>নতুন session</b> নিন।'],
+    steps: [
+      'OpenCode-এ উপরের <b>Project folder</b> খুলুন। নতুন project হলে <b>New session</b> নিন।',
+      'ধাপ ৩ শেষ করে <b>Done, next step</b> চাপুন। পরের ধাপের prompt দিন। বিকল্প হিসেবে <b>START.md</b>-এর প্রথম prompt ব্যবহার করতে পারেন।',
+      'পরে একই folder-এ নতুন chat খুলে লিখুন: <b>Read PROGRESS.md and go on with the next step.</b>',
+    ],
     more: [
       'Folder-এর নিয়ম OpenCode নিজে পড়ে নেবে।',
       'Terminal-এ চালালে: folder-এর address bar-এ <b>cmd</b> লিখে Enter, তারপর <b>opencode</b> লিখে Enter।',
@@ -154,13 +160,13 @@ const apps = {
     ],
     connect: [
       'WordPress-এর <b>AI connection</b> পাতায় <b>OpenCode</b> tab খুলুন। ওখানে দুটো command আছে।',
-      'Start menu থেকে <b>PowerShell</b> খুলে প্রথমটা paste করুন। OpenCode 2 হলে শেষে <b> --global</b> লিখুন। Enter দিন।',
+      'নতুন website-এর <b>Project folder</b> খুলুন। File Explorer-এর address bar-এ <b>powershell</b> লিখে Enter দিন। প্রথম command চালান। এই project-এর জন্য <b>--global</b> বাদ রাখুন।',
       'দ্বিতীয়টাও paste করে Enter দিন। ' + allowAccess,
       'OpenCode বন্ধ করে আবার খুলে <b>নতুন session</b> নিন।',
     ],
     connectMore: [
       'ঠিক হয়েছে কি না দেখতে PowerShell-এ <b>opencode mcp list</b> লিখুন। Site-টা connected দেখাবে।',
-      '<b>--global</b> দিলে site-টা সব folder-এ চলে।',
+      'অন্য site-ও connected থাকতে পারে। কাজ শুরুর আগে এই project-এর URL আর connection মিলিয়ে নিন। পুরোনো project থেকে <b>opencode.json</b> copy করবেন না।',
       'পুরোনো session নতুন connection চেনে না।',
     ],
   },
@@ -309,7 +315,7 @@ function more(title, ...content) {
   return box
 }
 // A folder on the user's computer. It is typed in once and stays in this browser, also for the next project.
-function folderField(key, label, example) {
+function folderField(key, label, example, refresh) {
   const box = node('div', 'folderField')
   const name = node('label', '', label)
   const input = node('input', '')
@@ -329,6 +335,7 @@ function folderField(key, label, example) {
   copy.setAttribute('aria-label', 'Copy: ' + label)
   input.oninput = () => {
     guide[key] = input.value.trim().replace(/^"|"$/g, '') // Windows copies a path with quotes
+    refresh()
     saveGuide()
   }
   const row = node('div', '')
@@ -337,21 +344,137 @@ function folderField(key, label, example) {
   return box
 }
 
-function placeGuide() {
-  const box = node('div', 'place')
+// This is a path preview. Only the local Windows launcher creates folders.
+function projectFolders() {
+  const box = node('div', 'projectFolders')
+  const name = node('input', '')
+  const label = node('label', '', 'Website folder name')
+  label.htmlFor = name.id = 'projectFolder'
+  Object.assign(name, { type: 'text', maxLength: 80, placeholder: 'My-Website', autocomplete: 'off', value: guide.project })
+  const hint = node('p', 'folderHint')
+  hint.id = 'folderHint'
+  hint.lang = 'bn'
+  name.setAttribute('aria-describedby', hint.id)
+  const rows = node('div', 'pcPaths')
+  function pathRow(title, parent = rows) {
+    const row = node('div', 'pcPath')
+    const path = node('code', '')
+    const text = node('div', '')
+    text.append(node('b', '', title), path)
+    const copy = button('btn', 'copy', 'Copy', async () => {
+      try {
+        await navigator.clipboard.writeText(path.textContent)
+        copy.lastChild.textContent = 'Copied'
+      } catch {
+        window.getSelection().selectAllChildren(path)
+        copy.lastChild.textContent = 'Ctrl+C'
+      }
+      setTimeout(() => (copy.lastChild.textContent = 'Copy'), 1600)
+    })
+    copy.setAttribute('aria-label', 'Copy: ' + title)
+    row.append(text, copy)
+    parent.append(row)
+    return (value, example = '') => {
+      path.textContent = value || example || '—'
+      copy.disabled = !value
+    }
+  }
+  const launcher = pathRow('Create a website')
+  const starter = pathRow('Master starter')
+  const project = pathRow('Project folder')
+  const design = pathRow('Design folder')
+  const files = more('কোন file কোথায় রাখবেন')
+  const locations = [
+    ['images', 'Original photos'],
+    ['notes\\order.md', 'Project brief'],
+    ['json\\INDEX.md', 'Elementor layouts'],
+    ['rules', 'Step-by-step rules'],
+    ['START.md', 'First prompts'],
+    ['AGENTS.md', 'AI instructions'],
+    ['LESSONS.md', 'Lessons from previous work'],
+    ['PROGRESS.md', 'Resume in a new chat'],
+  ].map(([file, title]) => [file, pathRow(title, files)])
+  const library = pathRow('Global Library · OpenCode', files)
+  files.append(bangla('p', 'এই PC-তে Global Library-এর <b>Projects</b> folder-এ প্রতিটি website-এর আলাদা record থাকে।'))
+  library(defaultSites + '\\Elementor Automation — Prompt Library\\OpenCode')
+  function refresh() {
+    const root = guide.sites.replace(/[\\/]+$/, '')
+    const value = guide.project.trim()
+    const folder = root && value ? root + '\\' + value : ''
+    // Match Create-Website.py's Windows folder names and keep the master separate.
+    const valid = /^[\p{L}\p{N}_][\p{L}\p{N}_ .&()'-]{0,79}$/u.test(value) && !value.endsWith('.') &&
+      !/^(?:con|prn|aux|nul|com[1-9¹²³]|lpt[1-9¹²³]) *(?:\.|$)/i.test(value) &&
+      folder.toLowerCase() !== guide.starter.replace(/\//g, '\\').replace(/\\+$/, '').toLowerCase()
+    const example = !value && root ? root + '\\My-Website' : ''
+    const target = valid ? folder : ''
+    launcher(root && root + '\\Create-Website.cmd')
+    starter(guide.starter)
+    project(target, example)
+    design(target && target + '\\design', example && example + '\\design')
+    for (const [file, update] of locations) update(target && target + '\\' + file, example && example + '\\' + file)
+    name.setAttribute('aria-invalid', Boolean(value && !valid))
+    hint.textContent = !root ? 'My folder paths-এ website রাখার মূল folder দিন।'
+      : !value ? 'নিচে উদাহরণ দেখুন। নিজের website-এর নাম লিখলে তার path দেখা যাবে।'
+      : !valid ? 'শুধু নতুন folder-এর নাম দিন। পুরো path, Windows-এর সংরক্ষিত নাম বা master-এর নাম ব্যবহার করবেন না।'
+      : 'নামটি এই browser-এ থাকে। PC-তে folder বানাতে নিচের .cmd file চালান।'
+  }
+  name.oninput = () => {
+    guide.project = name.value
+    refresh()
+    saveGuide()
+  }
   box.append(
-    node('h3', '', '1. Copy the folder'),
-    pictureList([
-      ['copyFolder', '<b>Starter folder</b> copy করে নিজের website-গুলোর পাশে paste করুন।'],
-      ['rename', 'নাম বদলে <b>website-এর নাম</b> দিন।'],
-      ['design', 'Figma file আর screenshot <b>design</b> folder-এ রাখুন।'],
-    ]),
+    label, name, hint, rows,
     more(
       'My folder paths',
-      bangla('p', 'একবার লিখে রাখুন, পরের বার শুধু Copy চাপবেন। শুধু এই browser-এ থাকে।'),
-      folderField('starter', 'My starter folder', 'D:\\Websites\\Starter\\New-Website'),
-      folderField('sites', 'My websites are in', 'D:\\Websites'),
-      bangla('p', 'File Explorer-এর উপরের address bar-এ path paste করে Enter দিলে folder-টা খুলবে।'),
+      bangla('p', 'PC-তে অন্য জায়গায় রাখলে এখানে path ঠিক করুন। এই browser-এ পরের project-এর জন্যও থাকবে।'),
+      folderField('sites', 'My websites are in', defaultSites, refresh),
+      folderField('starter', 'My starter folder', defaultStarter, refresh),
+      bangla('p', 'Folder খুলতে path copy করে File Explorer-এর address bar-এ paste করে Enter দিন।'),
+    ),
+  )
+  refresh()
+  return [box, files]
+}
+
+function designGuide() {
+  if (guide.start === 'html') return bangla('p', 'অনুমোদিত HTML, CSS, ছবি ও অন্যান্য asset একই structure-এ <b>design</b> folder-এ রাখুন।')
+  if (!isDesigned()) return bangla('p', 'Niche বা idea <b>notes\\order.md</b> বা <b>Your project</b>-এ লিখুন। Plan অনুমোদনের পর final HTML রাখুন <b>design</b> folder-এ।')
+  const box = node('div', '')
+  box.append(
+    bangla('p', 'Figma-তে পরিবর্তন থাকলে আগে শেষ করুন। তারপর <b>File → Save local copy</b> দিয়ে final <b>.fig</b> উপরের <b>Design folder</b>-এ রাখুন। Desktop ও phone screenshot থাকলে সেগুলোও একই folder-এ রাখুন।'),
+    more(
+      'OpenCode দিয়ে আগে Figma edit করতে চাইলে',
+      banglaList([
+        'Project folder থেকে PowerShell খুলে <b>opencode mcp list</b> চালান। <b>figma</b> না থাকলে একবার চালান: <code>opencode mcp add figma --url https://mcp.figma.com/mcp</code>',
+        'OpenCode-এ ওই folder-এ নতুন session নিন। <b>/mcps → figma</b> থেকে sign in করে অনুমতি দিন। File-এ edit access আর উপযুক্ত Figma plan লাগবে।',
+        'Original-এর একটি copy রাখুন। AI-কে যে file-এ কাজ করবেন তার link, frame আর কী বদলাতে হবে বলুন। ফল দেখে তারপর local copy save করুন।',
+      ]),
+    ),
+  )
+  return box
+}
+
+function placeGuide() {
+  const box = node('div', 'place')
+  const [folders, files] = projectFolders()
+  box.append(
+    node('h3', '', '1. Create the project folder'),
+    folders,
+    banglaList([
+      'File Explorer-এ <b>Create-Website.cmd</b> double-click করুন। <b>Website name</b> দেখালে উপরের নামটি লিখে Enter দিন।',
+      'নতুন <b>Project folder</b>-এ কাজ করুন। একই নামে folder থাকলে আগে দেখে নিন সেটি এই project-এর কি না। <b>Master starter</b> অক্ষত রাখুন।',
+    ]),
+    files,
+    more(
+      'Create-Website.cmd না চললে',
+      bangla('p', 'এই PC-তে <b>Create-Website.cmd</b>, <b>Create-Website.py</b> ও <b>New-Website</b> একই folder-এ থাকে। Python বা এই file দুটো না থাকলে, অথবা master অন্য জায়গায় থাকলে নিজে copy করুন।'),
+      pictureList([
+        ['copyFolder', '<b>Master starter</b> copy করে <b>My websites are in</b> folder-এ paste করুন।'],
+        ['rename', 'শুধু কপির নাম বদলে নতুন website-এর নাম দিন।'],
+        ['openFolder', 'নতুন folder খুলে <b>START.md</b> ও <b>PROGRESS.md</b> দেখে নিন।'],
+      ]),
+      bangla('p', 'পুরোনো project-এর progress, ছবি বা connection copy করবেন না।'),
     ),
     more(
       'No starter folder?',
@@ -366,6 +489,8 @@ function placeGuide() {
       ...(app.instructions ? [promptBox(projectInstructions, 'Copy instructions')] : []),
       more('More help', banglaList(app.more)),
     ]),
+    node('h3', '', '3. ' + (isDesigned() ? 'Save the design' : 'Add the brief')),
+    designGuide(),
   )
   return box
 }
@@ -417,7 +542,7 @@ function handoverGuide() {
 const guideSteps = [
   {
     id: 'place',
-    title: () => 'Start a new website: copy the folder',
+    title: () => 'Start a new website: folders and files',
     guide: placeGuide,
   },
   {
@@ -812,7 +937,7 @@ function stepCard(step, index, current) {
 // The whole way in six pictures. Only the steps of one picture are shown at a time.
 let part = 0 // the picture whose steps are shown
 const road = [
-  ['folder', 'Folder', 'Copy করুন', ['place']],
+  ['folder', 'Folder', 'শুরু করুন', ['place']],
   ['palette', 'Design', 'AI-কে দেখান', ['plan', 'design']],
   ['app-window', 'WordPress', 'Install করুন', ['install']],
   ['plug', 'Connect', 'AI যুক্ত করুন', ['connect', 'setup', 'images']],
@@ -903,9 +1028,9 @@ for (const key of ['brief', 'site']) {
 }
 $('newProject').onclick = async () => {
   const text =
-    'This clears the ticks, the brief and the site address on this page. Your folders, websites and chats stay as they are.'
+    'This clears the project name, ticks, brief and site address on this page. Your saved base paths, folders, websites and chats stay as they are.'
   if (!(await ask('Start a new project?', text, 'Start new'))) return
-  Object.assign(guide, { brief: '', site: '', done: [] })
+  Object.assign(guide, { project: '', brief: '', site: '', done: [] })
   $('brief').value = $('site').value = ''
   saveGuide()
   renderGuide()
@@ -935,7 +1060,9 @@ try {
   if (['kit', 'client'].includes(saved.kind)) guide.kind = saved.kind
   if (apps[saved.app]) guide.app = saved.app
   if (typeof saved.brief === 'string') guide.brief = saved.brief
-  for (const key of ['site', 'starter', 'sites']) if (typeof saved[key] === 'string') guide[key] = saved[key]
+  for (const key of ['site', 'project', 'starter', 'sites']) {
+    if (typeof saved[key] === 'string' && saved[key].trim()) guide[key] = saved[key]
+  }
   if (Array.isArray(saved.done)) guide.done = saved.done.filter((x) => guideSteps.some((s) => s.id === x))
 } catch {}
 $('brief').value = guide.brief
@@ -959,6 +1086,7 @@ $('anytime').append(
 )
 renderGuide()
 $('handover').onclick = () => openStep('handover')
+$('showFolders').onclick = () => openStep('place')
 $('goOn').onclick = () => openStep(guideList().find((s) => !guide.done.includes(s.id))?.id || 'deliver')
 // Without an address the picture only says that the video is coming.
 if (videoId) $('guideVideo').href = 'https://youtu.be/' + videoId
