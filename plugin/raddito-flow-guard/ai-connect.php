@@ -8,7 +8,7 @@ final class Raddito_Flow_AI {
     // Set by an administrator: apps with View and edit also get what later versions add.
     const ALWAYS = 'raddito_flow_ai_always';
     // What came after the first version. A new entry here also needs its line in lacks().
-    const POWERS = array('site'=>1,'setup'=>1,'themes'=>1,'pages'=>1,'images'=>1,'basics'=>1,'posts'=>1,'importer'=>1);
+    const POWERS = array('site'=>1,'setup'=>1,'themes'=>1,'pages'=>1,'images'=>1,'basics'=>1,'posts'=>1,'importer'=>1,'post_design'=>1);
     const CONNECTION = 'rf_ai_conn_';
     const CODE = 'rf_ai_code_';
     const UPLOAD = 'rf_ai_up_';
@@ -188,6 +188,7 @@ final class Raddito_Flow_AI {
             empty($record['images'])?array('change the title and alt text of images, move unused images to Trash and restore them'):array(),
             empty($record['basics'])?array('delete Akismet and Hello Dolly when they are not active, install a backup theme, set the site logo, and set membership, new user role, start of the week, blog and feed settings'):array(),
             empty($record['posts'])?array('write and publish blog posts with categories, tags and a featured image, and change the posts that it wrote'):array(),
+            empty($record['post_design'])?array('design blog posts made with Raddito Flow in Elementor, change their layout and hide the theme title'):array(),
             empty($record['importer'])?array('switch off and delete the plugin WordPress Importer after you say yes'):array());
     }
     // An administrator adds the rest with one click, or says not now, which only ends the notice.
@@ -397,7 +398,7 @@ button:focus-visible,input:focus-visible{outline:3px solid #a9a4ff;outline-offse
         echo '<fieldset class="levels'.($edit?'':' one').'"><legend>What may it do?</legend>';
         if($edit)echo '<label><input type="radio" name="level" value="edit" aria-describedby="can-edit" checked><span><b>View and edit</b>Changes to anything published go live at once.'.(self::always()?' This site also allows what later versions of Raddito Flow add.':'').'</span></label>';
         echo '<label><input type="radio" name="level" value="read" aria-describedby="can-read"'.($edit?'':' checked').'><span><b>View only</b>Cannot change anything.</span></label></fieldset><div class="lists"><div>';
-        if($edit)$list('can-edit','can','With View and edit, it can',array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Write and publish blog posts, and change the ones it wrote','Change the header, footer and global styles','Add images, change their title and alt text, and move unused images to Trash','Change the site title, tagline, homepage, logo and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, delete Akismet and Hello Dolly when they are not active, delete WordPress Importer after you say yes, and set the WordPress basics'));
+        if($edit)$list('can-edit','can','With View and edit, it can',array('Build, change and publish pages, sections, forms and menus','Move pages to Trash and restore them','Write and publish blog posts, and change the ones it wrote','Design posts made with Raddito Flow in Elementor and change their layout and title visibility','Change the header, footer and global styles','Add images, change their title and alt text, and move unused images to Trash','Change the site title, tagline, homepage, logo and icon','Set up a new site: install Hello Elementor, Elementor, ElementsKit, Jeg Kit and MetForm, move the WordPress starter content to Trash, delete unused themes except one backup, delete Akismet and Hello Dolly when they are not active, delete WordPress Importer after you say yes, and set the WordPress basics'));
         $list('can-read','can','With View only, it can',array('Read designs, blog posts, menus, styles and the image list, drafts included'));
         echo '</div>';
         $list('never','never','It can never',array('Delete pages or images for good','Install any other plugin','Edit files or run code','See passwords'));

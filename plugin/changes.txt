@@ -1,3 +1,4 @@
+An approved AI app can design blog posts made with Raddito Flow in Elementor, set Full Width and hide the theme title. Each post keeps its own address and featured image.
 In Template export, click a screenshot or cover to see it larger, zoom in and scroll through the whole page.
 The version numbers start again at 1.0.0. Everything works as in 2.10.3. A site that still has 2.x does not get this version by itself: upload the ZIP once and choose "Replace current with uploaded".
 The page where you allow an AI app looks new. A picture shows what may flow between the app and your site: with View and edit the site is read and changed, with View only the line for changes is locked. Below it stands what the app can do with your choice and what it can never do. The name for OpenCode and Muse on the AI connection page now holds the folder of the site too, so two sites on one domain no longer get the same name. A connection that you already have keeps working.
